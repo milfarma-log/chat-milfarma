@@ -786,6 +786,77 @@
       return TWITCH_COLORS[Math.abs(hash) % TWITCH_COLORS.length];
     }
 
+    // ===== NOTIFICAÇÃO NA ABA ESTILO WHATSAPP =====
+    const BASE_TITLE = "Chat Operacional — Milfarma";
+    const BASE_ICON_SRC = "logo.png.jpeg.png";
+    let unreadCount = 0;
+
+    document.addEventListener("click", () => {
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+    }, { once: true });
+
+    function updateTabBadge(count) {
+      document.title = count > 0 ? `(${count}) ${BASE_TITLE}` : BASE_TITLE;
+      const link = document.querySelector('link[rel="icon"]');
+      if (!link) return;
+
+      if (count <= 0) {
+        link.href = BASE_ICON_SRC;
+        return;
+      }
+
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = 64; c.height = 64;
+        const ctx = c.getContext("2d");
+        ctx.drawImage(img, 0, 0, 64, 64);
+
+        // Bolinha vermelha no canto superior direito
+        ctx.beginPath();
+        ctx.arc(48, 16, 15, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#05382c";
+        ctx.stroke();
+
+        // Número
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 20px Arial, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(count > 9 ? "9+" : String(count), 48, 17);
+
+        link.href = c.toDataURL("image/png");
+      };
+      img.src = BASE_ICON_SRC;
+    }
+
+    function notifyNewMessage(msg) {
+      if (!document.hidden) return;
+      unreadCount++;
+      updateTabBadge(unreadCount);
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        const n = new Notification(`${msg.sender} — ${currentRoomName}`, {
+          body: msg.text || (msg.fileName ? `Arquivo: ${msg.fileName}` : "Nova mensagem"),
+          icon: BASE_ICON_SRC
+        });
+        n.onclick = () => { window.focus(); n.close(); };
+      }
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && unreadCount > 0) {
+        unreadCount = 0;
+        updateTabBadge(0);
+      }
+    });
+
     let isFirstSetup = false;
     let currentUser = null;
     let currentRoomId = "geral";
@@ -1177,7 +1248,10 @@
 
         if (!isFirstMsgLoad) {
           const last = items[items.length - 1];
-          if (last && last.sender !== currentUser.username) playBeep();
+          if (last && last.sender !== currentUser.username) {
+            playBeep();
+            notifyNewMessage(last);
+          }
         }
         isFirstMsgLoad = false;
       });
