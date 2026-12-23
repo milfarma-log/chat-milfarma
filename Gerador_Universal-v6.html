@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Gerador Universal Code 128 e QR Code - Ítalo Laurindo</title>
+<style>
+  * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+  body {
+    background-color: #141414;
+    color: #ffffff;
+    margin: 0;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .container {
+    background-color: #1e1e1e;
+    border: 1.5px solid #ffffff;
+    border-radius: 12px;
+    padding: 24px 32px;
+    max-width: 960px;
+    width: 100%;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.65);
+  }
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #ffffff;
+    padding-bottom: 14px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .header h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    color: #ffffff;
+    letter-spacing: 0.4px;
+  }
+  .badge {
+    background-color: #262626;
+    border: 1px solid #ffffff;
+    color: #ffffff;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .mode-selector {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .mode-btn {
+    background-color: #161616;
+    border: 1.5px solid rgba(255, 255, 255, 0.45);
+    color: #d4d4d4;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: center;
+  }
+  .mode-btn:hover {
+    border-color: #ffffff;
+    color: #ffffff;
+    background-color: #262626;
+  }
+  .mode-btn.active {
+    background-color: #333333;
+    border: 2px solid #ffffff;
+    color: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.18);
+  }
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr auto auto auto;
+    gap: 10px;
+    margin-bottom: 18px;
+  }
+  input[type="text"] {
+    background-color: #121212;
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    font-size: 1.3rem;
+    font-weight: bold;
+    padding: 12px 16px;
+    border-radius: 8px;
+    letter-spacing: 1px;
+    outline: none;
+    min-width: 0;
+  }
+  input[type="text"]::placeholder {
+    color: #8c8c8c;
+    font-weight: normal;
+  }
+  input[type="text"]:focus {
+    background-color: #181818;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25);
+  }
+  button.action-btn {
+    background-color: #2e2e2e;
+    color: #ffffff;
+    border: 1.5px solid #ffffff;
+    border-radius: 8px;
+    padding: 0 18px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    height: 50px;
+  }
+  button.action-btn:hover {
+    background-color: #ffffff;
+    color: #141414;
+  }
+  button.download-btn { background-color: #242424; }
+  button.print-btn { background-color: #181818; }
+  .sliders {
+    display: flex;
+    gap: 24px;
+    background-color: #161616;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    padding: 12px 18px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.9rem;
+    color: #ffffff;
+  }
+  input[type="range"], input[type="checkbox"] {
+    accent-color: #ffffff;
+    cursor: pointer;
+  }
+  .status-bar {
+    font-size: 0.95rem;
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+  .status-ok { background-color: #242424; border: 1px solid #ffffff; }
+  .status-err { background-color: #3a1818; border: 1px solid #ffffff; }
+  .canvas-wrapper {
+    background-color: #000000;
+    border: 1.5px solid #ffffff;
+    border-radius: 10px;
+    padding: 28px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: auto;
+    min-height: 280px;
+  }
+  canvas {
+    display: block;
+    image-rendering: pixelated;
+  }
+  .history-section {
+    margin-top: 22px;
+    background-color: #161616;
+    border: 1px solid #ffffff;
+    border-radius: 10px;
+    padding: 16px 20px;
+  }
+  .history-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+    padding-bottom: 8px;
+  }
+  .history-header h2 {
+    margin: 0;
+    font-size: 0.98rem;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .history-count {
+    background-color: #2b2b2b;
+    border: 1px solid #ffffff;
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.78rem;
+  }
+  .clear-history-btn {
+    background-color: transparent;
+    border: 1px solid #ffffff;
+    color: #ffffff;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .clear-history-btn:hover {
+    background-color: #ffffff;
+    color: #141414;
+  }
+  .history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+  .history-empty {
+    color: #b5b5b5;
+    font-size: 0.88rem;
+    font-style: italic;
+  }
+  .history-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-color: #242424;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    color: #ffffff;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    font-family: Consolas, monospace;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .history-chip:hover {
+    border-color: #ffffff;
+    background-color: #363636;
+  }
+  .history-chip.active-item {
+    border: 1.5px solid #ffffff;
+    background-color: #3a3a3a;
+  }
+  .chip-tag {
+    font-family: 'Segoe UI', sans-serif;
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 5px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    border: 1px solid #ffffff;
+  }
+  .tag-bar { background-color: #ffffff; color: #141414; }
+  .tag-qr { background-color: #141414; color: #ffffff; }
+  .chip-del {
+    color: #ffffff;
+    font-weight: bold;
+    padding-left: 4px;
+    font-family: sans-serif;
+    opacity: 0.75;
+  }
+  .chip-del:hover { opacity: 1; }
+  .footer {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 0.82rem;
+    color: #e5e5e5;
+  }
+  @media (max-width: 720px) {
+    .controls { grid-template-columns: 1fr; }
+    .mode-selector { grid-template-columns: 1fr; }
+  }
+  @media print {
+    body { background: #000000; padding: 0; }
+    .container { box-shadow: none; border: none; background: #000000; max-width: 100%; }
+    .header, .mode-selector, .controls, .sliders, .status-bar, .history-section, .footer { display: none !important; }
+    .canvas-wrapper { padding: 0; border: none; background: #000000; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <h1>Gerador Universal (Código de Barras & QR Code)</h1>
+    <span class="badge">Desenvolvido por Ítalo Laurindo</span>
+  </div>
+
+  <div class="mode-selector">
+    <div id="btnModeBarcode" class="mode-btn active" onclick="setModo('barcode')">
+      ||||| CÓDIGO DE BARRAS (Code 128)
+    </div>
+    <div id="btnModeQr" class="mode-btn" onclick="setModo('qrcode')">
+      ⊞ QR CODE (2D)
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="textInput" value="CRT09.06.12" placeholder="Digite qualquer texto, endereço ou número..." autofocus>
+    <button class="action-btn" onclick="gerarEAdicionarHistorico()">Gerar</button>
+    <button class="action-btn download-btn" onclick="baixarImagem()">Baixar PNG</button>
+    <button class="action-btn print-btn" onclick="window.print()">Imprimir</button>
+  </div>
+
+  <div class="sliders">
+    <div class="slider-group" id="barcodeScaleGroup">
+      <label for="scaleRange"><strong>Largura das Barras:</strong></label>
+      <input type="range" id="scaleRange" min="2" max="8" value="4" oninput="gerar(false)">
+      <span id="scaleVal">4x</span>
+    </div>
+    <div class="slider-group" id="barcodeHeightGroup">
+      <label for="heightRange"><strong>Altura:</strong></label>
+      <input type="range" id="heightRange" min="100" max="320" step="10" value="180" oninput="gerar(false)">
+      <span id="heightVal">180 px</span>
+    </div>
+    <div class="slider-group" id="qrSizeGroup" style="display:none;">
+      <label for="qrSizeRange"><strong>Tamanho do QR Code:</strong></label>
+      <input type="range" id="qrSizeRange" min="180" max="460" step="20" value="280" oninput="gerar(false)">
+      <span id="qrSizeVal">280 px</span>
+    </div>
+    <div class="slider-group">
+      <label><input type="checkbox" id="upperCheck" checked onchange="gerar(false)"> Forçar Maiúsculas</label>
+    </div>
+    <div class="slider-group">
+      <label><input type="checkbox" id="labelCheck" checked onchange="gerar(false)"> Mostrar Texto Abaixo</label>
+    </div>
+  </div>
+
+  <div id="statusBox" class="status-bar status-ok">Pronto para bipagem</div>
+
+  <div class="canvas-wrapper">
+    <canvas id="outputCanvas"></canvas>
+  </div>
+
+  <div class="history-section">
+    <div class="history-header">
+      <h2>Histórico Recente <span class="history-count" id="historyCount">0</span></h2>
+      <button class="clear-history-btn" onclick="limparHistorico()">Limpar Histórico</button>
+    </div>
+    <div class="history-list" id="historyList">
+      <span class="history-empty">Nenhum código gerado ainda. Digite algo e aguarde 1 segundo ou clique em Gerar.</span>
+    </div>
+  </div>
+
+  <div class="footer">
+    Assinatura Digital: Ítalo Laurindo • Uso 100% Offline (Code 128 + QR Code Nativo + Histórico Salvo)
+  </div>
+</div>
+
+<script>
+const CODE128_PATTERNS = [
+  "11011001100","11001101100","11001100110","10010011000","10010001100",
+  "10001001100","10011001000","10011000100","10001100100","11001001000",
+  "11001000100","11000100100","10110011100","10011011100","10011001110",
+  "10111001100","10011101100","10011100110","11001110010","11001011100",
+  "11001001110","11011100100","11001110100","11101101110","11101001100",
+  "11100101100","11100100110","11101100100","11100110100","11100110010",
+  "11011011000","11011000110","11000110110","10100011000","10001011000",
+  "10001000110","10110001000","10001101000","10001100010","11010001000",
+  "11000101000","11000100010","10110111000","10110001110","10001101110",
+  "10111011000","10111000110","10001110110","11101110110","11010001110",
+  "11000101110","11011101000","11011100010","11011101110","11101011000",
+  "11101000110","11100010110","11101101000","11101100010","11100011010",
+  "11101111010","11001000010","11110001010","10100110000","10100001100",
+  "10010110000","10010000110","10000101100","10000100110","10110010000",
+  "10110000100","10011010000","10011000010","10000110100","10000110010",
+  "11000010010","11001010000","11110111010","11000010100","10001111010",
+  "10100111100","10010111100","10010011110","10111100100","10011110100",
+  "10011110010","11110100100","11110010100","11110010010","11011011110",
+  "11011110110","11110110110","10101111000","10100011110","10001011110",
+  "10111101000","10111100010","11110101000","11110100010","10111011110",
+  "10111101110","11101011110","11110101110","11010000100","11010010000",
+  "11010011100","1100011101011"
+];
+
+const QRGen = (function() {
+  const EXP = new Array(256), LOG = new Array(256);
+  for (let i = 0, x = 1; i < 256; i++) {
+    EXP[i] = x;
+    LOG[x] = i;
+    x = (x << 1) ^ (x >= 128 ? 0x11d : 0);
+  }
+  function gfMul(a, b) {
+    return (a === 0 || b === 0) ? 0 : EXP[(LOG[a] + LOG[b]) % 255];
+  }
+  function rsGenPoly(ecLen) {
+    let poly = [1];
+    for (let i = 0; i < ecLen; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];
+        next[j + 1] ^= gfMul(poly[j], EXP[i]);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+  function rsEncode(data, ecLen) {
+    const gen = rsGenPoly(ecLen);
+    const res = data.concat(new Array(ecLen).fill(0));
+    for (let i = 0; i < data.length; i++) {
+      const coef = res[i];
+      if (coef !== 0) {
+        for (let j = 0; j < gen.length; j++) {
+          res[i + j] ^= gfMul(gen[j], coef);
+        }
+      }
+    }
+    return res.slice(data.length);
+  }
+
+  const VER_INFO = [
+    null,
+    [26, 10, 1, 16, 0, 0, []],
+    [44, 16, 1, 28, 0, 0, [6, 18]],
+    [70, 26, 1, 44, 0, 0, [6, 22]],
+    [100, 18, 2, 32, 0, 0, [6, 26]],
+    [134, 24, 2, 43, 0, 0, [6, 30]],
+    [172, 16, 4, 27, 0, 0, [6, 34]],
+    [196, 18, 4, 31, 0, 0, [6, 22, 38]],
+    [242, 22, 2, 38, 2, 39, [6, 24, 42]],
+    [292, 22, 3, 36, 2, 37, [6, 26, 46]],
+    [346, 26, 4, 43, 1, 44, [6, 28, 50]]
+  ];
+
+  function createMatrix(text) {
+    const bytes = [];
+    for (let i = 0; i < text.length; i++) {
+      const c = text.charCodeAt(i);
+      if (c < 128) bytes.push(c);
+      else bytes.push(0x3f);
+    }
+
+    let ver = 1;
+    for (; ver <= 10; ver++) {
+      const info = VER_INFO[ver];
+      const cap = info[2] * info[3] + info[4] * info[5];
+      const headerBits = ver <= 9 ? 12 : 20;
+      if (bytes.length * 8 + headerBits <= cap * 8) break;
+    }
+    if (ver > 10) return null;
+
+    const info = VER_INFO[ver];
+    const totalDataBytes = info[2] * info[3] + info[4] * info[5];
+    const bitBuf = [];
+    function pushBits(val, len) {
+      for (let i = len - 1; i >= 0; i--) bitBuf.push((val >>> i) & 1);
+    }
+
+    pushBits(4, 4);
+    pushBits(bytes.length, ver <= 9 ? 8 : 16);
+    for (let b of bytes) pushBits(b, 8);
+    pushBits(0, Math.min(4, totalDataBytes * 8 - bitBuf.length));
+    while (bitBuf.length % 8 !== 0) bitBuf.push(0);
+
+    const dataCodewords = [];
+    for (let i = 0; i < bitBuf.length; i += 8) {
+      let v = 0;
+      for (let j = 0; j < 8; j++) v = (v << 1) | bitBuf[i + j];
+      dataCodewords.push(v);
+    }
+    const pads = [0xec, 0x11];
+    for (let i = 0; dataCodewords.length < totalDataBytes; i++) {
+      dataCodewords.push(pads[i % 2]);
+    }
+
+    const blocks = [], ecBlocks = [];
+    let offset = 0;
+    for (let b = 0; b < info[2]; b++) {
+      const blk = dataCodewords.slice(offset, offset + info[3]);
+      offset += info[3];
+      blocks.push(blk);
+      ecBlocks.push(rsEncode(blk, info[1]));
+    }
+    for (let b = 0; b < info[4]; b++) {
+      const blk = dataCodewords.slice(offset, offset + info[5]);
+      offset += info[5];
+      blocks.push(blk);
+      ecBlocks.push(rsEncode(blk, info[1]));
+    }
+
+    const finalCodewords = [];
+    const maxDataLen = Math.max(info[3], info[5]);
+    for (let i = 0; i < maxDataLen; i++) {
+      for (let b = 0; b < blocks.length; b++) {
+        if (i < blocks[b].length) finalCodewords.push(blocks[b][i]);
+      }
+    }
+    for (let i = 0; i < info[1]; i++) {
+      for (let b = 0; b < ecBlocks.length; b++) {
+        finalCodewords.push(ecBlocks[b][i]);
+      }
+    }
+
+    const size = ver * 4 + 17;
+    const grid = Array.from({ length: size }, () => new Array(size).fill(null));
+    const isFunc = Array.from({ length: size }, () => new Array(size).fill(false));
+
+    function setMod(r, c, val, func) {
+      if (r >= 0 && r < size && c >= 0 && c < size) {
+        grid[r][c] = val ? 1 : 0;
+        if (func) isFunc[r][c] = true;
+      }
+    }
+
+    function drawFinder(r, c) {
+      for (let dy = -1; dy <= 7; dy++) {
+        for (let dx = -1; dx <= 7; dx++) {
+          const on = (dx >= 0 && dx <= 6 && (dy === 0 || dy === 6)) ||
+                     (dy >= 0 && dy <= 6 && (dx === 0 || dx === 6)) ||
+                     (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4);
+          setMod(r + dy, c + dx, on, true);
+        }
+      }
+    }
+
+    drawFinder(0, 0);
+    drawFinder(0, size - 7);
+    drawFinder(size - 7, 0);
+
+    const coords = info[6];
+    for (let r of coords) {
+      for (let c of coords) {
+        if ((r === 6 && c === 6) || (r === 6 && c === size - 7) || (r === size - 7 && c === 6)) continue;
+        for (let dy = -2; dy <= 2; dy++) {
+          for (let dx = -2; dx <= 2; dx++) {
+            const on = Math.max(Math.abs(dx), Math.abs(dy)) !== 1;
+            setMod(r + dy, c + dx, on, true);
+          }
+        }
+      }
+    }
+
+    for (let i = 8; i < size - 8; i++) {
+      setMod(6, i, i % 2 === 0, true);
+      setMod(i, 6, i % 2 === 0, true);
+    }
+
+    for (let i = 0; i < 9; i++) {
+      if (i !== 6) {
+        setMod(8, i, 0, true);
+        setMod(i, 8, 0, true);
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      setMod(8, size - 1 - i, 0, true);
+      setMod(size - 1 - i, 8, 0, true);
+    }
+    setMod(size - 8, 8, 1, true);
+
+    if (ver >= 7) {
+      for (let i = 0; i < 6; i++) {
+        for (let j = 0; j < 3; j++) {
+          setMod(size - 11 + j, i, 0, true);
+          setMod(i, size - 11 + j, 0, true);
+        }
+      }
+    }
+
+    const allBits = [];
+    for (let cw of finalCodewords) {
+      for (let i = 7; i >= 0; i--) allBits.push((cw >>> i) & 1);
+    }
+
+    let bitIdx = 0;
+    let upward = true;
+    for (let col = size - 1; col >= 1; col -= 2) {
+      if (col === 6) col--;
+      for (let step = 0; step < size; step++) {
+        const r = upward ? (size - 1 - step) : step;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (!isFunc[r][c]) {
+            let bit = bitIdx < allBits.length ? allBits[bitIdx++] : 0;
+            if ((r + c) % 2 === 0) bit ^= 1;
+            grid[r][c] = bit;
+          }
+        }
+      }
+      upward = !upward;
+    }
+
+    const fmt = 0x5412;
+    for (let i = 0; i <= 5; i++) setMod(8, i, (fmt >>> i) & 1, true);
+    setMod(8, 7, (fmt >>> 6) & 1, true);
+    setMod(8, 8, (fmt >>> 7) & 1, true);
+    setMod(7, 8, (fmt >>> 8) & 1, true);
+    for (let i = 9; i <= 14; i++) setMod(14 - i, 8, (fmt >>> i) & 1, true);
+
+    for (let i = 0; i <= 7; i++) setMod(size - 1 - i, 8, (fmt >>> i) & 1, true);
+    for (let i = 8; i <= 14; i++) setMod(8, size - 15 + i, (fmt >>> i) & 1, true);
+
+    if (ver >= 7) {
+      const VER_BITS = [0,0,0,0,0,0,0, 0x07c94, 0x085bc, 0x09a99, 0x0a4d3];
+      const vb = VER_BITS[ver];
+      for (let i = 0; i < 18; i++) {
+        const bit = (vb >>> i) & 1;
+        const a = Math.floor(i / 3), b = i % 3;
+        setMod(a, size - 11 + b, bit, true);
+        setMod(size - 11 + b, a, bit, true);
+      }
+    }
+
+    return grid;
+  }
+
+  return { createMatrix };
+})();
+
+const STORAGE_KEY = "italo_gerador_codigos_historico_v1";
+let historico = [];
+let modoAtual = "barcode";
+let textoAtualGerado = "";
+let timerDigitacao = null;
+
+function carregarHistorico() {
+  try {
+    const salvo = localStorage.getItem(STORAGE_KEY);
+    if (salvo) {
+      historico = JSON.parse(salvo);
+    }
+  } catch (e) {
+    historico = [];
+  }
+  renderizarHistorico();
+}
+
+function salvarHistoricoStorage() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(historico));
+  } catch (e) {}
+}
+
+function adicionarAoHistorico(texto, modo) {
+  if (!texto) return;
+  historico = historico.filter(item => !(item.texto === texto && item.modo === modo));
+  historico.unshift({ texto: texto, modo: modo });
+  if (historico.length > 30) {
+    historico = historico.slice(0, 30);
+  }
+  salvarHistoricoStorage();
+  renderizarHistorico();
+}
+
+function removerItemHistorico(index, event) {
+  event.stopPropagation();
+  historico.splice(index, 1);
+  salvarHistoricoStorage();
+  renderizarHistorico();
+}
+
+function limparHistorico() {
+  historico = [];
+  salvarHistoricoStorage();
+  renderizarHistorico();
+}
+
+function selecionarDoHistorico(index) {
+  const item = historico[index];
+  if (!item) return;
+  document.getElementById("textInput").value = item.texto;
+  setModo(item.modo, false);
+  gerar(false);
+  renderizarHistorico();
+}
+
+function renderizarHistorico() {
+  const listaEl = document.getElementById("historyList");
+  const countEl = document.getElementById("historyCount");
+  countEl.innerText = historico.length;
+
+  if (historico.length === 0) {
+    listaEl.innerHTML = '<span class="history-empty">Nenhum código salvo ainda. Digite algo e aguarde 1 segundo ou clique em Gerar.</span>';
+    return;
+  }
+
+  listaEl.innerHTML = "";
+  historico.forEach((item, idx) => {
+    const chip = document.createElement("div");
+    const isCurrent = (item.texto === textoAtualGerado && item.modo === modoAtual);
+    chip.className = "history-chip" + (isCurrent ? " active-item" : "");
+    chip.onclick = () => selecionarDoHistorico(idx);
+    chip.title = "Clique para restaurar: " + item.texto;
+
+    const tag = document.createElement("span");
+    tag.className = "chip-tag " + (item.modo === "barcode" ? "tag-bar" : "tag-qr");
+    tag.innerText = item.modo === "barcode" ? "BAR" : "QR";
+
+    const label = document.createElement("span");
+    label.innerText = item.texto;
+
+    const del = document.createElement("span");
+    del.className = "chip-del";
+    del.innerText = "×";
+    del.title = "Remover do histórico";
+    del.onclick = (e) => removerItemHistorico(idx, e);
+
+    chip.appendChild(tag);
+    chip.appendChild(label);
+    chip.appendChild(del);
+    listaEl.appendChild(chip);
+  });
+}
+
+function setModo(novoModo, salvarHist = true) {
+  modoAtual = novoModo;
+  document.getElementById("btnModeBarcode").classList.toggle("active", novoModo === "barcode");
+  document.getElementById("btnModeQr").classList.toggle("active", novoModo === "qrcode");
+
+  document.getElementById("barcodeScaleGroup").style.display = (novoModo === "barcode") ? "flex" : "none";
+  document.getElementById("barcodeHeightGroup").style.display = (novoModo === "barcode") ? "flex" : "none";
+  document.getElementById("qrSizeGroup").style.display = (novoModo === "qrcode") ? "flex" : "none";
+
+  gerar(salvarHist);
+}
+
+function removerAcentos(str) {
+  return str.normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+function gerarEAdicionarHistorico() {
+  gerar(true);
+}
+
+function gerar(salvarNoHistorico = false) {
+  let texto = document.getElementById("textInput").value;
+  const forceUpper = document.getElementById("upperCheck").checked;
+  const showLabel = document.getElementById("labelCheck").checked;
+  const statusBox = document.getElementById("statusBox");
+
+  texto = removerAcentos(texto).trim();
+  if (forceUpper) texto = texto.toUpperCase();
+  textoAtualGerado = texto;
+
+  if (texto.length === 0) {
+    statusBox.className = "status-bar status-err";
+    statusBox.innerText = "Digite qualquer texto, endereço ou número acima para gerar.";
+    return;
+  }
+
+  const canvas = document.getElementById("outputCanvas");
+  const ctx = canvas.getContext("2d");
+
+  if (modoAtual === "barcode") {
+    const scale = parseInt(document.getElementById("scaleRange").value, 10);
+    const barHeight = parseInt(document.getElementById("heightRange").value, 10);
+    document.getElementById("scaleVal").innerText = scale + "x";
+    document.getElementById("heightVal").innerText = barHeight + " px";
+
+    const startCode = 104;
+    let checksum = startCode;
+    let bits = CODE128_PATTERNS[startCode];
+
+    for (let i = 0; i < texto.length; i++) {
+      const ascii = texto.charCodeAt(i);
+      if (ascii < 32 || ascii > 126) {
+        statusBox.className = "status-bar status-err";
+        statusBox.innerText = "Caractere não suportado no Code 128: '" + texto[i] + "'.";
+        return;
+      }
+      const codeValue = ascii - 32;
+      checksum += codeValue * (i + 1);
+      bits += CODE128_PATTERNS[codeValue];
+    }
+
+    bits += CODE128_PATTERNS[checksum % 103];
+    bits += CODE128_PATTERNS[106];
+
+    const quietZone = 12 * scale;
+    const barcodeWidth = bits.length * scale;
+    const fontSize = Math.max(18, scale * 5);
+    const textHeight = showLabel ? (fontSize + 16) : 10;
+
+    canvas.width = quietZone * 2 + barcodeWidth;
+    canvas.height = barHeight + textHeight + 12;
+
+    // Fundo Preto (#000000) e Barras Brancas (#FFFFFF)
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#FFFFFF";
+    for (let i = 0; i < bits.length; i++) {
+      if (bits[i] === "1") {
+        ctx.fillRect(quietZone + i * scale, 12, scale, barHeight);
+      }
+    }
+
+    if (showLabel) {
+      ctx.font = "bold " + fontSize + "px Consolas, monospace";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.textAlign = "center";
+      ctx.fillText(texto, canvas.width / 2, 12 + barHeight + fontSize + 4);
+    }
+
+    statusBox.className = "status-bar status-ok";
+    statusBox.innerText = "Código de Barras (Code 128 - Invertido) pronto: " + texto;
+
+  } else {
+    const qrSize = parseInt(document.getElementById("qrSizeRange").value, 10);
+    document.getElementById("qrSizeVal").innerText = qrSize + " px";
+
+    const matrix = QRGen.createMatrix(texto);
+    if (!matrix) {
+      statusBox.className = "status-bar status-err";
+      statusBox.innerText = "Texto muito longo para o QR Code offline (máximo ~150 caracteres).";
+      return;
+    }
+
+    const modules = matrix.length;
+    const quietModules = 4;
+    const totalModules = modules + quietModules * 2;
+    const cellSize = Math.max(2, Math.floor(qrSize / totalModules));
+    const exactQrPx = cellSize * totalModules;
+
+    const fontSize = Math.max(16, Math.round(exactQrPx * 0.075));
+    const textHeight = showLabel ? (fontSize + 18) : 0;
+
+    canvas.width = exactQrPx;
+    canvas.height = exactQrPx + textHeight;
+
+    // Fundo Preto (#000000) e Módulos Brancos (#FFFFFF)
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#FFFFFF";
+    for (let r = 0; r < modules; r++) {
+      for (let c = 0; c < modules; c++) {
+        if (matrix[r][c] === 1) {
+          ctx.fillRect((c + quietModules) * cellSize, (r + quietModules) * cellSize, cellSize, cellSize);
+        }
+      }
+    }
+
+    if (showLabel) {
+      ctx.font = "bold " + fontSize + "px Consolas, monospace";
+      ctx.fillStyle = "#FFFFFF";
+      ctx.textAlign = "center";
+      ctx.fillText(texto, canvas.width / 2, exactQrPx + fontSize * 0.85);
+    }
+
+    statusBox.className = "status-bar status-ok";
+    statusBox.innerText = "QR Code (Invertido) pronto para bipagem: " + texto;
+  }
+
+  if (salvarNoHistorico) {
+    adicionarAoHistorico(texto, modoAtual);
+  } else {
+    renderizarHistorico();
+  }
+}
+
+function baixarImagem() {
+  if (!textoAtualGerado) return;
+  adicionarAoHistorico(textoAtualGerado, modoAtual);
+  const canvas = document.getElementById("outputCanvas");
+  const link = document.createElement("a");
+  const prefixo = (modoAtual === "barcode") ? "BARRAS_" : "QRCODE_";
+  const nomeLimpo = textoAtualGerado.replace(/[^a-zA-Z0-9._-]/g, "_");
+  link.download = prefixo + nomeLimpo + ".png";
+  link.href = canvas.toDataURL("image/png");
+  link.click();
+}
+
+document.getElementById("textInput").addEventListener("input", function() {
+  gerar(false);
+  clearTimeout(timerDigitacao);
+  timerDigitacao = setTimeout(() => {
+    if (textoAtualGerado) {
+      adicionarAoHistorico(textoAtualGerado, modoAtual);
+    }
+  }, 1200);
+});
+
+document.getElementById("textInput").addEventListener("keyup", function(e) {
+  if (e.key === "Enter") {
+    clearTimeout(timerDigitacao);
+    gerar(true);
+  }
+});
+
+window.onload = function() {
+  carregarHistorico();
+  gerar(true);
+};
+</script>
+</body>
+</html>
