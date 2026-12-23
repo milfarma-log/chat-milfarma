@@ -571,6 +571,7 @@
         <span class="dot-inline"></span>
         <span id="online-header-count">0</span>
       </button>
+      <button class="btn-icon" id="pass-btn" style="display:none;" title="Trocar minha senha">Senha</button>
       <button class="btn-icon primary" id="admin-btn" style="display:none;">Admin</button>
       <button class="btn-icon" id="sound-btn" title="Ligar/Desligar som">Som: ON</button>
       <button class="btn-icon danger" id="logout-btn" style="display:none;">Sair</button>
@@ -632,6 +633,23 @@
   <!-- Modal Visualizar Imagem -->
   <div class="modal-backdrop" id="img-preview-modal">
     <img id="img-preview-src" src="" alt="Visualização" />
+  </div>
+
+  <!-- Modal Trocar Própria Senha (todos os usuários) -->
+  <div class="modal-backdrop" id="pass-modal">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-header">
+        <strong>Trocar minha senha</strong>
+        <button class="btn-icon" id="close-pass">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <input type="password" id="my-current-pass" placeholder="Senha atual" autocomplete="current-password" />
+        <input type="password" id="my-new-pass" placeholder="Nova senha (mín. 4 caracteres)" autocomplete="new-password" />
+        <input type="password" id="my-confirm-pass" placeholder="Confirmar nova senha" autocomplete="new-password" />
+        <button class="btn-primary" id="save-my-pass-btn">Salvar Nova Senha</button>
+        <div class="error-msg" id="my-pass-msg"></div>
+      </div>
+    </div>
   </div>
 
   <!-- Modal Quem está Online -->
@@ -745,6 +763,9 @@
     const onlineModal = document.getElementById("online-modal");
     const onlineModalCount = document.getElementById("online-modal-count");
     const onlineModalList = document.getElementById("online-modal-list");
+    const passBtn = document.getElementById("pass-btn");
+    const passModal = document.getElementById("pass-modal");
+    const myPassMsg = document.getElementById("my-pass-msg");
     const adminBtn = document.getElementById("admin-btn");
     const logoutBtn = document.getElementById("logout-btn");
     const soundBtn = document.getElementById("sound-btn");
@@ -936,6 +957,7 @@
       loginScreen.style.display = "none";
       appScreen.style.display = "flex";
       onlineBtn.style.display = "inline-flex";
+      passBtn.style.display = "inline-block";
       logoutBtn.style.display = "inline-block";
       toggleSidebarBtn.style.display = window.innerWidth <= 700 ? "inline-block" : "none";
       headerTitle.textContent = `${username} (${role.toUpperCase()})`;
@@ -954,6 +976,44 @@
       }
       localStorage.removeItem("chat_session");
       location.reload();
+    });
+
+    // Trocar a PRÓPRIA senha (todos os perfis)
+    passBtn.addEventListener("click", () => {
+      document.getElementById("my-current-pass").value = "";
+      document.getElementById("my-new-pass").value = "";
+      document.getElementById("my-confirm-pass").value = "";
+      myPassMsg.style.display = "none";
+      passModal.classList.add("open");
+    });
+    document.getElementById("close-pass").addEventListener("click", () => passModal.classList.remove("open"));
+
+    document.getElementById("save-my-pass-btn").addEventListener("click", async () => {
+      const currPass = document.getElementById("my-current-pass").value;
+      const newPass = document.getElementById("my-new-pass").value;
+      const confPass = document.getElementById("my-confirm-pass").value;
+
+      if (newPass.length < 4) {
+        return showError(myPassMsg, "A nova senha deve ter pelo menos 4 caracteres.");
+      }
+      if (newPass !== confPass) {
+        return showError(myPassMsg, "A confirmação não confere com a nova senha.");
+      }
+
+      const currHash = await hashPassword(currPass);
+      const snap = await usersRef.child(currentUser.username).once("value");
+      if (!snap.exists() || snap.val().passHash !== currHash) {
+        return showError(myPassMsg, "Senha atual incorreta.");
+      }
+
+      const newHash = await hashPassword(newPass);
+      await usersRef.child(currentUser.username).update({ passHash: newHash });
+      localStorage.setItem("chat_session", JSON.stringify({ username: currentUser.username, passHash: newHash }));
+
+      document.getElementById("my-current-pass").value = "";
+      document.getElementById("my-new-pass").value = "";
+      document.getElementById("my-confirm-pass").value = "";
+      showError(myPassMsg, "Sua senha foi alterada com sucesso!", true);
     });
 
     toggleSidebarBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
@@ -1223,9 +1283,35 @@
       Object.values(allUsers).forEach(u => {
         const row = document.createElement("div");
         row.className = "user-row";
-        row.innerHTML = `
-          <span><strong>${escapeHtml(u.username)}</strong> <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span></span>
-        `;
+
+        const info = document.createElement("span");
+        info.innerHTML = `<strong>${escapeHtml(u.username)}</strong> <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>`;
+        row.appendChild(info);
+
+        const actions = document.createElement("div");
+        actions.style.display = "flex";
+        actions.style.gap = "6px";
+
+        // Admin pode trocar a senha de todo mundo
+        const resetBtn = document.createElement("button");
+        resetBtn.className = "btn-icon";
+        resetBtn.textContent = "Trocar Senha";
+        resetBtn.addEventListener("click", async () => {
+          if (currentUser.role !== "admin") return;
+          const novaSenha = prompt(`Digite a nova senha para "${u.username}" (mín. 4 caracteres):`);
+          if (novaSenha === null) return;
+          if (novaSenha.length < 4) {
+            return showError(adminUserMsg, "A nova senha precisa ter pelo menos 4 caracteres.");
+          }
+          const newHash = await hashPassword(novaSenha);
+          await usersRef.child(u.username).update({ passHash: newHash });
+          if (u.username === currentUser.username) {
+            localStorage.setItem("chat_session", JSON.stringify({ username: u.username, passHash: newHash }));
+          }
+          showError(adminUserMsg, `Senha de "${u.username}" alterada com sucesso!`, true);
+        });
+        actions.appendChild(resetBtn);
+
         if (u.username !== currentUser?.username) {
           const del = document.createElement("button");
           del.className = "btn-icon danger";
@@ -1236,8 +1322,10 @@
               onlineRef.child(u.username).remove();
             }
           });
-          row.appendChild(del);
+          actions.appendChild(del);
         }
+
+        row.appendChild(actions);
         usersList.appendChild(row);
 
         if (u.username !== currentUser?.username) {
