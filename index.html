@@ -289,6 +289,7 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      font-weight: 600;
     }
 
     .chat-main {
@@ -767,6 +768,24 @@
     const msgsRef = db.ref("mensagens_salas");
     const onlineRef = db.ref("online");
 
+    // Paleta estilo Twitch (alto contraste em fundo escuro)
+    const TWITCH_COLORS = [
+      "#ff6b6b", "#ff9f43", "#feca57", "#48dbfb",
+      "#ff9ff3", "#54a0ff", "#5f27cd", "#00d2d3",
+      "#1dd1a1", "#ff7f50", "#c56cf0", "#7bed9f",
+      "#70a1ff", "#eccc68", "#ffa502", "#a29bfe"
+    ];
+
+    function getUserColor(username) {
+      if (!username) return "#10b981";
+      let hash = 0;
+      const str = String(username).toLowerCase();
+      for (let i = 0; i < str.length; i++) {
+        hash = str.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return TWITCH_COLORS[Math.abs(hash) % TWITCH_COLORS.length];
+    }
+
     let isFirstSetup = false;
     let currentUser = null;
     let currentRoomId = "geral";
@@ -857,13 +876,14 @@
       list.forEach(u => {
         const isMe = currentUser && u.username === currentUser.username;
         const labelName = isMe ? `${u.username} (você)` : u.username;
+        const userColor = getUserColor(u.username);
 
         const sideItem = document.createElement("div");
         sideItem.className = "online-user-item";
         sideItem.innerHTML = `
           <div class="online-user-left">
             <span class="dot-inline"></span>
-            <span class="name" title="${escapeHtml(u.username)}">${escapeHtml(labelName)}</span>
+            <span class="name" style="color:${userColor};" title="${escapeHtml(u.username)}">${escapeHtml(labelName)}</span>
           </div>
           <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>
         `;
@@ -874,7 +894,7 @@
         modalItem.innerHTML = `
           <div class="online-user-left">
             <span class="dot-inline"></span>
-            <strong>${escapeHtml(labelName)}</strong>
+            <strong style="color:${userColor};">${escapeHtml(labelName)}</strong>
           </div>
           <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>
         `;
@@ -1108,6 +1128,7 @@
         const items = Object.values(data);
         items.forEach((msg) => {
           const isMine = msg.sender === currentUser.username;
+          const userColor = getUserColor(msg.sender);
           const div = document.createElement("div");
           div.className = `msg ${isMine ? "mine" : "other"} ${msg.role === "coletor" ? "coletor-badge" : ""}`;
 
@@ -1115,7 +1136,7 @@
           meta.className = "msg-meta";
           meta.innerHTML = `
             <span style="display:flex;align-items:center;gap:6px;">
-              <strong>${escapeHtml(msg.sender)}</strong>
+              <strong style="color:${userColor};">${escapeHtml(msg.sender)}</strong>
               <span class="role-tag ${escapeHtml(msg.role)}">${escapeHtml(msg.role)}</span>
             </span>
             <span>${escapeHtml(msg.time || "")}</span>
@@ -1312,11 +1333,12 @@
       participantsBox.innerHTML = "";
 
       Object.values(allUsers).forEach(u => {
+        const userColor = getUserColor(u.username);
         const row = document.createElement("div");
         row.className = "user-row";
 
         const info = document.createElement("span");
-        info.innerHTML = `<strong>${escapeHtml(u.username)}</strong> <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>`;
+        info.innerHTML = `<strong style="color:${userColor};">${escapeHtml(u.username)}</strong> <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>`;
         row.appendChild(info);
 
         const actions = document.createElement("div");
@@ -1361,7 +1383,7 @@
         if (u.username !== currentUser?.username) {
           const label = document.createElement("label");
           label.className = "checkbox-row";
-          label.innerHTML = `<input type="checkbox" value="${escapeHtml(u.username)}" /> <span>${escapeHtml(u.username)} (${escapeHtml(u.role)})</span>`;
+          label.innerHTML = `<input type="checkbox" value="${escapeHtml(u.username)}" /> <span style="color:${userColor};font-weight:600;">${escapeHtml(u.username)}</span> <span>(${escapeHtml(u.role)})</span>`;
           participantsBox.appendChild(label);
         }
       });
