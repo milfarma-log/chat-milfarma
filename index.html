@@ -3,22 +3,24 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Chat Operacional — Logística</title>
+  <title>Chat Operacional — Milfarma</title>
   <link rel="icon" type="image/png" href="logo.png.jpeg.png" />
   <link rel="apple-touch-icon" href="logo.png.jpeg.png" />
   <style>
     :root {
-      --bg: #121417;
-      --surface: #1c1f24;
-      --surface-2: #252930;
-      --border: #2f3540;
-      --text: #f0f2f5;
-      --muted: #9aa2b1;
-      --accent: #3b82f6;
-      --accent-hover: #2563eb;
-      --pc-msg: #1e3a5f;
-      --coletor-msg: #1f3d2b;
-      --admin-badge: #7c3aed;
+      --bg: #0e1513;
+      --header-bg: #05382c;
+      --surface: #121d1a;
+      --surface-2: #172622;
+      --border: #223832;
+      --text: #f0f7f5;
+      --muted: #8ea8a1;
+      --accent: #0e6b54;
+      --accent-hover: #148569;
+      --accent-bright: #10b981;
+      --pc-msg: #0b4638;
+      --coletor-msg: #16302a;
+      --admin-badge: #10b981;
       --danger: #ef4444;
       --success: #22c55e;
     }
@@ -40,8 +42,8 @@
     }
 
     header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
+      background: var(--header-bg);
+      border-bottom: 1px solid #0d4f40;
       padding: 10px 14px;
       display: flex;
       align-items: center;
@@ -57,6 +59,15 @@
       min-width: 0;
     }
 
+    .header-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: cover;
+      background: #fff;
+      flex-shrink: 0;
+    }
+
     .status-dot {
       width: 10px;
       height: 10px;
@@ -65,11 +76,12 @@
       flex-shrink: 0;
       transition: background 0.3s;
     }
-    .status-dot.online { background: var(--success); }
+    .status-dot.online { background: var(--accent-bright); }
 
     header h1 {
       font-size: 15px;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: 0.2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -83,29 +95,39 @@
     }
 
     .btn-icon {
-      background: var(--surface-2);
+      background: rgba(255, 255, 255, 0.08);
       color: var(--text);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.16);
       border-radius: 8px;
       padding: 6px 10px;
       font-size: 12px;
       cursor: pointer;
     }
-    .btn-icon:hover { background: #303640; }
-    .btn-icon.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    .btn-icon.danger { border-color: #7f1d1d; color: #fca5a5; }
+    .btn-icon:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-icon.primary {
+      background: var(--accent-bright);
+      border-color: var(--accent-bright);
+      color: #04241c;
+      font-weight: 700;
+    }
+    .btn-icon.primary:hover { background: #34d399; }
+    .btn-icon.danger {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
     .btn-icon.online-btn {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      border-color: #166534;
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.12);
     }
 
     .dot-inline {
       width: 8px;
       height: 8px;
       border-radius: 50%;
-      background: var(--success);
+      background: var(--accent-bright);
       display: inline-block;
       flex-shrink: 0;
     }
@@ -121,6 +143,7 @@
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-top: 3px solid var(--accent-bright);
       border-radius: 14px;
       padding: 24px;
       width: 100%;
@@ -148,12 +171,12 @@
       outline: none;
       width: 100%;
     }
-    input:focus, select:focus { border-color: var(--accent); }
+    input:focus, select:focus { border-color: var(--accent-bright); }
 
     .btn-primary {
       background: var(--accent);
       color: #fff;
-      border: none;
+      border: 1px solid var(--accent-bright);
       border-radius: 10px;
       padding: 12px;
       font-size: 14px;
@@ -222,8 +245,8 @@
     }
     .room-item:hover { background: var(--surface-2); color: var(--text); }
     .room-item.active {
-      background: rgba(59, 130, 246, 0.15);
-      border-color: var(--accent);
+      background: rgba(16, 185, 129, 0.14);
+      border-color: var(--accent-bright);
       color: var(--text);
       font-weight: 600;
     }
@@ -307,7 +330,7 @@
     .msg.mine {
       align-self: flex-end;
       background: var(--pc-msg);
-      border-color: #2b4c7e;
+      border-color: #146c56;
     }
     .msg.other {
       align-self: flex-start;
@@ -315,7 +338,7 @@
     }
     .msg.coletor-badge.other {
       background: var(--coletor-msg);
-      border-color: #2a5a3d;
+      border-color: #244a40;
     }
 
     .msg-meta {
@@ -353,7 +376,7 @@
       text-decoration: none;
       font-size: 13px;
     }
-    .msg-file:hover { border-color: var(--accent); }
+    .msg-file:hover { border-color: var(--accent-bright); }
 
     .role-tag {
       font-size: 10px;
@@ -362,12 +385,15 @@
       text-transform: uppercase;
       font-weight: 700;
       color: #fff;
-      background: #4b5563;
+      background: #2f4f46;
       flex-shrink: 0;
     }
-    .role-tag.admin { background: var(--admin-badge); }
-    .role-tag.pc { background: #2563eb; }
-    .role-tag.coletor { background: #16a34a; }
+    .role-tag.admin {
+      background: var(--admin-badge);
+      color: #04241c;
+    }
+    .role-tag.pc { background: #0e7490; }
+    .role-tag.coletor { background: #0e6b54; }
 
     .quick-bar {
       background: var(--surface);
@@ -391,7 +417,10 @@
       white-space: nowrap;
       cursor: pointer;
     }
-    .quick-btn:hover { background: #323843; }
+    .quick-btn:hover {
+      background: #1e332e;
+      border-color: var(--accent-bright);
+    }
 
     .input-bar {
       background: var(--surface);
@@ -417,13 +446,13 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    #attach-btn:hover { border-color: var(--accent); }
+    #attach-btn:hover { border-color: var(--accent-bright); }
 
     #msg-input { flex: 1; height: 40px; }
     #send-btn {
       background: var(--accent);
       color: #fff;
-      border: none;
+      border: 1px solid var(--accent-bright);
       border-radius: 10px;
       padding: 0 18px;
       height: 40px;
@@ -432,12 +461,13 @@
       cursor: pointer;
       flex-shrink: 0;
     }
+    #send-btn:hover { background: var(--accent-hover); }
 
     /* Modais */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.75);
+      background: rgba(0, 0, 0, 0.78);
       display: none;
       align-items: center;
       justify-content: center;
@@ -449,6 +479,7 @@
     .modal {
       background: var(--surface);
       border: 1px solid var(--border);
+      border-top: 3px solid var(--accent-bright);
       border-radius: 14px;
       width: 100%;
       max-width: 500px;
@@ -460,6 +491,7 @@
 
     .modal-header {
       padding: 14px 16px;
+      background: var(--header-bg);
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
@@ -484,7 +516,7 @@
     }
     .modal-tab.active {
       color: var(--text);
-      border-bottom-color: var(--accent);
+      border-bottom-color: var(--accent-bright);
     }
 
     .modal-body {
@@ -533,7 +565,7 @@
       font-size: 13px;
       cursor: pointer;
     }
-    .checkbox-row input { width: auto; }
+    .checkbox-row input { width: auto; accent-color: var(--accent-bright); }
 
     #img-preview-modal img {
       max-width: 92vw;
@@ -563,6 +595,7 @@
   <header>
     <div class="brand">
       <button class="btn-icon" id="toggle-sidebar" style="display:none;">Salas</button>
+      <img src="logo.png.jpeg.png" alt="Milfarma" class="header-logo" onerror="this.style.display='none'" />
       <div class="status-dot" id="status-dot" title="Status da conexão"></div>
       <h1 id="header-title">Chat Operacional</h1>
     </div>
@@ -978,7 +1011,6 @@
       location.reload();
     });
 
-    // Trocar a PRÓPRIA senha (todos os perfis)
     passBtn.addEventListener("click", () => {
       document.getElementById("my-current-pass").value = "";
       document.getElementById("my-new-pass").value = "";
@@ -1232,7 +1264,6 @@
       }
     });
 
-    // Painel Admin (somente admin)
     const adminModal = document.getElementById("admin-modal");
     const closeAdmin = document.getElementById("close-admin");
     const adminUserMsg = document.getElementById("admin-user-msg");
@@ -1292,7 +1323,6 @@
         actions.style.display = "flex";
         actions.style.gap = "6px";
 
-        // Admin pode trocar a senha de todo mundo
         const resetBtn = document.createElement("button");
         resetBtn.className = "btn-icon";
         resetBtn.textContent = "Trocar Senha";
