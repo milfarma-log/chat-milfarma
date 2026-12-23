@@ -451,7 +451,7 @@
       border: 1px solid var(--border);
       border-radius: 14px;
       width: 100%;
-      max-width: 480px;
+      max-width: 500px;
       max-height: 90dvh;
       display: flex;
       flex-direction: column;
@@ -492,14 +492,21 @@
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 10px;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
     }
 
     .list-box {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 240px;
+      max-height: 200px;
       overflow-y: auto;
     }
 
@@ -511,6 +518,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       font-size: 13px;
     }
 
@@ -648,7 +656,7 @@
       </div>
       <div class="modal-tabs">
         <button class="modal-tab active" data-tab="users">Usuários</button>
-        <button class="modal-tab" data-tab="rooms">Conversas Privadas</button>
+        <button class="modal-tab" data-tab="rooms">Salas / Grupos</button>
       </div>
 
       <div class="modal-body" id="tab-users">
@@ -666,11 +674,22 @@
       </div>
 
       <div class="modal-body" id="tab-rooms" style="display:none;">
-        <input type="text" id="new-room-name" placeholder="Nome da conversa (ex: Conferência Rua A)" />
-        <strong style="font-size:12px;color:var(--muted);">Selecione os participantes:</strong>
+        <input type="text" id="new-room-name" placeholder="Nome da sala (ex: Conferência Rua A)" />
+        <div class="row-between">
+          <strong style="font-size:12px;color:var(--muted);">Participantes (quantos quiser):</strong>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-icon" id="select-all-btn">Todos</button>
+            <button type="button" class="btn-icon" id="select-none-btn">Nenhum</button>
+          </div>
+        </div>
         <div class="list-box" id="room-participants"></div>
-        <button class="btn-primary" id="create-room-btn">Criar Conversa Privada</button>
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary" id="create-room-btn" style="flex:1;">Criar Sala</button>
+          <button type="button" class="btn-icon" id="cancel-edit-room" style="display:none;">Cancelar</button>
+        </div>
         <div class="error-msg" id="admin-room-msg"></div>
+        <strong style="font-size:12px;color:var(--muted);margin-top:6px;">Salas existentes</strong>
+        <div class="list-box" id="admin-rooms-list"></div>
       </div>
     </div>
   </div>
@@ -702,6 +721,8 @@
     let currentRoomId = "geral";
     let currentRoomName = "Geral";
     let allUsers = {};
+    let allRooms = {};
+    let editingRoomId = null;
     let soundEnabled = localStorage.getItem("chat_sound") !== "off";
     let isFirstMsgLoad = true;
     let activeMsgListener = null;
@@ -739,6 +760,8 @@
     const attachBtn = document.getElementById("attach-btn");
     const imgPreviewModal = document.getElementById("img-preview-modal");
     const imgPreviewSrc = document.getElementById("img-preview-src");
+    const createRoomBtn = document.getElementById("create-room-btn");
+    const cancelEditRoomBtn = document.getElementById("cancel-edit-room");
 
     imgPreviewModal.addEventListener("click", () => imgPreviewModal.classList.remove("open"));
 
@@ -942,7 +965,7 @@
       });
 
       roomsRef.on("value", (snap) => {
-        const rooms = snap.val() || {};
+        allRooms = snap.val() || {};
         roomList.innerHTML = "";
 
         const geralBtn = document.createElement("div");
@@ -951,7 +974,7 @@
         geralBtn.addEventListener("click", () => selectRoom("geral", "Geral"));
         roomList.appendChild(geralBtn);
 
-        Object.entries(rooms).forEach(([id, room]) => {
+        Object.entries(allRooms).forEach(([id, room]) => {
           const isMember = room.members && room.members[currentUser.username];
           if (currentUser.role === "admin" || isMember) {
             const item = document.createElement("div");
@@ -961,6 +984,8 @@
             roomList.appendChild(item);
           }
         });
+
+        renderAdminRooms();
       });
     }
 
@@ -1067,7 +1092,6 @@
       msgsRef.child(currentRoomId).push(payload);
     }
 
-    // Anexar imagem (com compressão automática) ou arquivo (máx 2MB)
     attachBtn.addEventListener("click", () => fileInput.click());
 
     fileInput.addEventListener("change", () => {
@@ -1076,11 +1100,7 @@
 
       if (file.type.startsWith("image/")) {
         compressImage(file, (dataUrl) => {
-          sendMessage(msgInput.value, {
-            data: dataUrl,
-            name: file.name,
-            type: "image/jpeg"
-          });
+          sendMessage(msgInput.value, { data: dataUrl, name: file.name, type: "image/jpeg" });
           msgInput.value = "";
           fileInput.value = "";
         });
@@ -1092,11 +1112,7 @@
         }
         const reader = new FileReader();
         reader.onload = (e) => {
-          sendMessage(msgInput.value, {
-            data: e.target.result,
-            name: file.name,
-            type: file.type || "application/octet-stream"
-          });
+          sendMessage(msgInput.value, { data: e.target.result, name: file.name, type: file.type || "application/octet-stream" });
           msgInput.value = "";
           fileInput.value = "";
         };
@@ -1156,16 +1172,19 @@
       }
     });
 
-    // Painel Admin
+    // Painel Admin (somente admin)
     const adminModal = document.getElementById("admin-modal");
     const closeAdmin = document.getElementById("close-admin");
     const adminUserMsg = document.getElementById("admin-user-msg");
     const adminRoomMsg = document.getElementById("admin-room-msg");
 
     adminBtn.addEventListener("click", () => {
+      if (currentUser.role !== "admin") return;
       adminUserMsg.style.display = "none";
       adminRoomMsg.style.display = "none";
+      resetRoomForm();
       renderAdminUsers();
+      renderAdminRooms();
       adminModal.classList.add("open");
     });
     closeAdmin.addEventListener("click", () => adminModal.classList.remove("open"));
@@ -1178,6 +1197,22 @@
         document.getElementById("tab-rooms").style.display = tab.dataset.tab === "rooms" ? "flex" : "none";
       });
     });
+
+    document.getElementById("select-all-btn").addEventListener("click", () => {
+      document.querySelectorAll("#room-participants input[type='checkbox']").forEach(i => i.checked = true);
+    });
+    document.getElementById("select-none-btn").addEventListener("click", () => {
+      document.querySelectorAll("#room-participants input[type='checkbox']").forEach(i => i.checked = false);
+    });
+
+    function resetRoomForm() {
+      editingRoomId = null;
+      document.getElementById("new-room-name").value = "";
+      document.querySelectorAll("#room-participants input").forEach(i => i.checked = false);
+      createRoomBtn.textContent = "Criar Sala";
+      cancelEditRoomBtn.style.display = "none";
+    }
+    cancelEditRoomBtn.addEventListener("click", resetRoomForm);
 
     function renderAdminUsers() {
       const usersList = document.getElementById("users-list");
@@ -1214,7 +1249,54 @@
       });
     }
 
+    function renderAdminRooms() {
+      const list = document.getElementById("admin-rooms-list");
+      if (!list) return;
+      list.innerHTML = "";
+
+      const entries = Object.entries(allRooms);
+      if (entries.length === 0) {
+        list.innerHTML = `<span style="font-size:12px;color:var(--muted);padding:4px;">Nenhuma sala criada ainda.</span>`;
+        return;
+      }
+
+      entries.forEach(([id, room]) => {
+        const memberCount = room.members ? Object.keys(room.members).length : 0;
+        const row = document.createElement("div");
+        row.className = "user-row";
+        row.innerHTML = `
+          <span><strong>🔒 ${escapeHtml(room.name)}</strong> <span style="font-size:11px;color:var(--muted);">(${memberCount} pessoas)</span></span>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn-icon edit-room-btn">Editar</button>
+            <button type="button" class="btn-icon danger del-room-btn">Excluir</button>
+          </div>
+        `;
+
+        row.querySelector(".edit-room-btn").addEventListener("click", () => {
+          editingRoomId = id;
+          document.getElementById("new-room-name").value = room.name;
+          document.querySelectorAll("#room-participants input").forEach(i => {
+            i.checked = Boolean(room.members && room.members[i.value]);
+          });
+          createRoomBtn.textContent = "Salvar Alterações";
+          cancelEditRoomBtn.style.display = "inline-block";
+        });
+
+        row.querySelector(".del-room-btn").addEventListener("click", () => {
+          if (confirm(`Excluir a sala "${room.name}" e todas as mensagens dela?`)) {
+            roomsRef.child(id).remove();
+            msgsRef.child(id).remove();
+            if (currentRoomId === id) selectRoom("geral", "Geral");
+            if (editingRoomId === id) resetRoomForm();
+          }
+        });
+
+        list.appendChild(row);
+      });
+    }
+
     document.getElementById("create-user-btn").addEventListener("click", async () => {
+      if (currentUser.role !== "admin") return;
       const username = normalizeUser(document.getElementById("new-username").value);
       const pass = document.getElementById("new-password").value;
       const role = document.getElementById("new-role").value;
@@ -1235,7 +1317,8 @@
       showError(adminUserMsg, `Conta "${username}" (${role}) criada!`, true);
     });
 
-    document.getElementById("create-room-btn").addEventListener("click", async () => {
+    createRoomBtn.addEventListener("click", async () => {
+      if (currentUser.role !== "admin") return;
       const name = document.getElementById("new-room-name").value.trim();
       const checked = Array.from(document.querySelectorAll("#room-participants input:checked")).map(i => i.value);
 
@@ -1246,16 +1329,24 @@
       const members = { [currentUser.username]: true };
       checked.forEach(u => { members[u] = true; });
 
-      const newRoomRef = roomsRef.push();
-      await newRoomRef.set({
-        name, members,
-        createdBy: currentUser.username,
-        createdAt: firebase.database.ServerValue.TIMESTAMP
-      });
-
-      document.getElementById("new-room-name").value = "";
-      document.querySelectorAll("#room-participants input").forEach(i => i.checked = false);
-      showError(adminRoomMsg, `Conversa privada "${name}" criada!`, true);
+      if (editingRoomId) {
+        await roomsRef.child(editingRoomId).update({ name, members });
+        showError(adminRoomMsg, `Sala "${name}" atualizada!`, true);
+        if (currentRoomId === editingRoomId) {
+          currentRoomName = name;
+          currentRoomTitle.textContent = `🔒 ${name}`;
+        }
+        resetRoomForm();
+      } else {
+        const newRoomRef = roomsRef.push();
+        await newRoomRef.set({
+          name, members,
+          createdBy: currentUser.username,
+          createdAt: firebase.database.ServerValue.TIMESTAMP
+        });
+        resetRoomForm();
+        showError(adminRoomMsg, `Sala "${name}" criada com ${Object.keys(members).length} participantes!`, true);
+      }
     });
 
     function escapeHtml(str) {
