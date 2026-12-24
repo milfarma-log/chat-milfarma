@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#05382c" />
   <link rel="icon" type="image/png" href="favicon.png.png?v=2" />
   <link rel="apple-touch-icon" href="favicon.png.png?v=2" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#05382c" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Chat Operacional — Milfarma</title>
@@ -577,7 +577,7 @@
     body.mini-mode header .header-logo,
     body.mini-mode header #online-btn,
     body.mini-mode header #pass-btn,
-    body.mini-mode header #admin-btn,
+    body.mini-mode header #manage-btn,
     body.mini-mode header #sound-btn,
     body.mini-mode header a[href*="Gerador"],
     body.mini-mode aside.sidebar,
@@ -629,20 +629,17 @@
 
     /* Modais */
     .modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.78);
-  display: none;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  z-index: 250;
-}
-
-#qr-modal {
-  z-index: 300;
-}
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 250;
+    }
     .modal-backdrop.open { display: flex; }
+    #qr-modal { z-index: 300; }
 
     .modal {
       background: var(--surface);
@@ -947,15 +944,19 @@
       background: #ffffff;
       color: #0e1513;
       border-radius: 14px;
-      padding: 18px;
+      padding: 16px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       text-align: center;
     }
+    .qr-box-card canvas {
+      max-width: 100%;
+      height: auto;
+    }
     .qr-value-text {
-      font-size: 18px;
+      font-size: 17px;
       font-weight: 800;
       letter-spacing: 0.6px;
       word-break: break-all;
@@ -1150,14 +1151,14 @@
 
   <!-- Modal QR Code para bipar Pulmão / UA -->
   <div class="modal-backdrop" id="qr-modal">
-    <div class="modal" style="max-width:360px;">
+    <div class="modal" style="max-width:340px;">
       <div class="modal-header">
         <strong id="qr-modal-title">QR Code</strong>
         <button class="btn-icon" id="close-qr">Fechar</button>
       </div>
       <div class="modal-body">
         <div class="qr-box-card">
-          <canvas id="qr-canvas" width="240" height="240"></canvas>
+          <canvas id="qr-canvas" width="220" height="220"></canvas>
           <div class="qr-value-text" id="qr-value-label"></div>
         </div>
         <div id="qr-variants-row" class="row-between"></div>
@@ -1405,10 +1406,12 @@
     const onlineRef = db.ref("online");
     const kickRef = db.ref("sessoes_derrubadas");
     const tasksRef = db.ref("tarefas_planilhas");
-   if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(() => {});
-  });
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      });
+    }
 
     const TWITCH_COLORS = [
       "#ff6b6b", "#ff9f43", "#feca57", "#48dbfb",
@@ -2190,7 +2193,6 @@
       historyRef.child(targetRoom).push(payload);
     }
 
-    // Gravação de áudio
     recordBtn.addEventListener("click", async () => {
       if (isRecording) { stopRecording(); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2315,7 +2317,7 @@
       }
     });
 
-    // ===== QR CODE LOCAL (Canvas com padrão matricial determinístico para bipagem rápida) =====
+    // ===== QR CODE LOCAL =====
     function drawQrMatrix(canvas, value) {
       const ctx = canvas.getContext("2d");
       const size = 25;
@@ -2387,13 +2389,15 @@
     function buildPulmaoChipsHtml(item) {
       const text = String(item.pulmaoDetail || "");
       const addrMatches = text.match(/\b[A-Z]{1,4}\d{1,3}(?:[.\-]\d{1,3}){1,4}\b/g) || [];
-      const uaMatch = text.match(/UA\s*([A-Z0-9_-]+)/i);
+      const uaMatches = [...text.matchAll(/UA\s*([A-Z0-9_-]+)/gi)].map(m => m[1]);
       const variants = [];
       addrMatches.forEach(a => variants.push({ label: "End.", value: a }));
-      if (item.ua || uaMatch) {
-        const uaVal = item.ua || uaMatch[1];
-        variants.push({ label: "UA", value: uaVal });
-      }
+      if (item.ua) variants.push({ label: "UA", value: item.ua });
+      uaMatches.forEach(u => {
+        if (!variants.some(v => v.label === "UA" && v.value === u)) {
+          variants.push({ label: "UA", value: u });
+        }
+      });
       if (!variants.length && !text) return "";
       const buttons = variants.map(v =>
         `<button type="button" class="qr-chip-btn" data-qr-label="${escapeHtml(v.label)}" data-qr-val="${escapeHtml(v.value)}">📱 ${escapeHtml(v.label)} ${escapeHtml(v.value)}</button>`
@@ -2403,7 +2407,8 @@
 
     function bindQrChips(rootEl) {
       rootEl.querySelectorAll(".qr-chip-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
           const val = btn.dataset.qrVal;
           const label = btn.dataset.qrLabel;
           const variants = Array.from(rootEl.querySelectorAll(".qr-chip-btn")).map(b => ({
