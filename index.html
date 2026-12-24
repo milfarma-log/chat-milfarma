@@ -751,9 +751,50 @@
     #toggle-sidebar { display: none; }
     @media (max-width: 700px) {
       #toggle-sidebar { display: inline-block; }
+
+      header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 8px 10px;
+        gap: 8px;
+      }
+
+      .brand {
+        width: 100%;
+        gap: 8px;
+      }
+
+      .header-logo {
+        height: 30px;
+        transform: none;
+        margin-right: 0;
+      }
+
+      header h1 {
+        font-size: 14px;
+      }
+
+      .header-actions {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        gap: 6px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .header-actions::-webkit-scrollbar { height: 0; }
+
+      .header-actions .btn-icon {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+
       aside.sidebar {
         position: fixed;
-        top: 52px;
+        top: 86px;
         bottom: 0;
         left: 0;
         z-index: 50;
@@ -761,6 +802,10 @@
         transition: transform 0.2s;
       }
       aside.sidebar.open { transform: translateX(0); }
+
+      .msg {
+        max-width: 92%;
+      }
     }
   </style>
 </head>
@@ -1146,7 +1191,6 @@
     let activeMsgListener = null;
     let myPresenceRef = null;
 
-    // Estado do importador XLSX
     let parsedWorkbook = null;
     let parsedFileName = "";
     let parsedRowsForSheet = [];
@@ -1897,7 +1941,6 @@
       const aviso = rows.length > 500 ? ` (enviados os primeiros 500 de ${rows.length} para manter rápido no coletor)` : "";
       showError(msgEl, `Lote "${title}" enviado com ${limitedRows.length} tarefas!${aviso}`, true);
 
-      // Muda para a aba de lista
       document.querySelector('#sheets-tabs .modal-tab[data-stab="list"]').click();
       document.getElementById("task-batch-filter").value = batchRef.key;
       renderTasksList();
@@ -1960,7 +2003,6 @@
 
       const visible = getVisibleBatches().filter(([id]) => !batchFilter || id === batchFilter);
 
-      // Atualiza filtro de setores dinamicamente
       const allSectors = new Set();
       visible.forEach(([, b]) => {
         Object.values(b.items || {}).forEach(it => { if (it.sector) allSectors.add(it.sector); });
@@ -2048,7 +2090,7 @@
     function formatMaybeDate(v) {
       if (!v) return "";
       const d = new Date(v);
-      if (!isNaN(d.getTime()) && String(v).includes("T") || String(v).includes("GMT")) {
+      if (!isNaN(d.getTime()) && (String(v).includes("T") || String(v).includes("GMT"))) {
         return d.toLocaleDateString("pt-BR");
       }
       return String(v);
