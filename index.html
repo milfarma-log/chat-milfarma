@@ -1737,21 +1737,28 @@ body.mini-mode header #mini-chat-btn {
       if (room && canSeeRoom(room)) selectRoom(id, room.name);
     });
 
-    function syncMiniRoomSelect() {
-      if (!miniRoomSelect || !currentUser) return;
-      miniRoomSelect.style.display = "inline-block";
-      const prev = currentRoomId;
-      miniRoomSelect.innerHTML = `<option value="geral"># Geral</option>`;
-      Object.entries(allRooms).forEach(([id, room]) => {
-        if (canSeeRoom(room)) {
-          const opt = document.createElement("option");
-          opt.value = id;
-          opt.textContent = `🔒 ${room.name}`;
-          miniRoomSelect.appendChild(opt);
-        }
-      });
-      miniRoomSelect.value = Array.from(miniRoomSelect.options).some(o => o.value === prev) ? prev : "geral";
+    ffunction syncMiniRoomSelect() {
+  if (!miniRoomSelect || !currentUser) return;
+  const isMini = document.body.classList.contains("mini-mode") && window.innerWidth <= 700;
+  miniRoomSelect.style.display = isMini ? "inline-block" : "none";
+  if (!isMini) return;
+
+  const prev = currentRoomId;
+  miniRoomSelect.innerHTML = `<option value="geral"># Geral</option>`;
+  Object.entries(allRooms).forEach(([id, room]) => {
+    if (canSeeRoom(room)) {
+      const opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = `🔒 ${room.name}`;
+      miniRoomSelect.appendChild(opt);
     }
+  });
+  miniRoomSelect.value = Array.from(miniRoomSelect.options).some(o => o.value === prev) ? prev : "geral";
+}
+
+window.addEventListener("resize", () => {
+  if (currentUser) syncMiniRoomSelect();
+});
 
     function renderMiniChatModal() {
       if (!miniChatModal.classList.contains("open")) return;
