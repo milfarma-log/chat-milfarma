@@ -903,6 +903,14 @@
 
       <!-- Aba Lista de Tarefas -->
       <div class="modal-body" id="stab-list" style="flex:1;">
+        <!-- Filtro / Busca por usuário (visível só para Admin / PC) -->
+        <div class="sheet-grid-2" id="task-user-filter-row" style="display:none;">
+          <select id="task-user-filter">
+            <option value="">Todos os usuários (destinatários)</option>
+          </select>
+          <input type="text" id="task-user-search" placeholder="Procurar nome do usuário..." />
+        </div>
+
         <div class="sheet-grid-2">
           <select id="task-batch-filter">
             <option value="">Todos os lotes recebidos</option>
@@ -1423,6 +1431,7 @@
       const canImport = role === "admin" || role === "pc";
       stabImportBtn.style.display = canImport ? "block" : "none";
       document.getElementById("delete-batch-btn").style.display = canImport ? "inline-block" : "none";
+      document.getElementById("task-user-filter-row").style.display = canImport ? "grid" : "none";
 
       registerPresence();
       loadUsersAndRooms();
@@ -1513,18 +1522,34 @@
 
     function populateTargetUsersSelect() {
       const sel = document.getElementById("xlsx-target-user");
-      if (!sel) return;
-      const prev = sel.value;
-      sel.innerHTML = `<option value="__ALL__">Todos os usuários</option>`;
-      Object.values(allUsers)
-        .sort((a, b) => a.username.localeCompare(b.username))
-        .forEach(u => {
-          const opt = document.createElement("option");
-          opt.value = u.username;
-          opt.textContent = `${u.username} (${u.role})`;
-          sel.appendChild(opt);
-        });
-      if (prev) sel.value = prev;
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = `<option value="__ALL__">Todos os usuários</option>`;
+        Object.values(allUsers)
+          .sort((a, b) => a.username.localeCompare(b.username))
+          .forEach(u => {
+            const opt = document.createElement("option");
+            opt.value = u.username;
+            opt.textContent = `${u.username} (${u.role})`;
+            sel.appendChild(opt);
+          });
+        if (prev) sel.value = prev;
+      }
+
+      const filterUserSel = document.getElementById("task-user-filter");
+      if (filterUserSel) {
+        const prevF = filterUserSel.value;
+        filterUserSel.innerHTML = `<option value="">Todos os usuários (destinatários)</option><option value="__ALL__">Enviado para: Todos</option>`;
+        Object.values(allUsers)
+          .sort((a, b) => a.username.localeCompare(b.username))
+          .forEach(u => {
+            const opt = document.createElement("option");
+            opt.value = u.username;
+            opt.textContent = `${u.username} (${u.role})`;
+            filterUserSel.appendChild(opt);
+          });
+        if (prevF) filterUserSel.value = prevF;
+      }
     }
 
     function selectRoom(id, name) {
@@ -2000,8 +2025,18 @@
       const statusFilter = document.getElementById("task-status-filter").value;
       const sectorFilter = document.getElementById("task-sector-filter").value;
       const searchQ = document.getElementById("task-search-input").value.trim().toLowerCase();
+      const userFilter = document.getElementById("task-user-filter")?.value || "";
+      const userSearch = (document.getElementById("task-user-search")?.value || "").trim().toLowerCase();
 
-      const visible = getVisibleBatches().filter(([id]) => !batchFilter || id === batchFilter);
+      const visible = getVisibleBatches().filter(([id, b]) => {
+        if (batchFilter && id !== batchFilter) return false;
+        if (userFilter && b.targetUser !== userFilter) return false;
+        if (userSearch) {
+          const targetName = b.targetUser === "__ALL__" ? "todos" : String(b.targetUser || "").toLowerCase();
+          if (!targetName.includes(userSearch)) return false;
+        }
+        return true;
+      });
 
       const allSectors = new Set();
       visible.forEach(([, b]) => {
@@ -2096,6 +2131,8 @@
       return String(v);
     }
 
+    document.getElementById("task-user-filter").addEventListener("change", renderTasksList);
+    document.getElementById("task-user-search").addEventListener("input", renderTasksList);
     document.getElementById("task-batch-filter").addEventListener("change", renderTasksList);
     document.getElementById("task-status-filter").addEventListener("change", renderTasksList);
     document.getElementById("task-sector-filter").addEventListener("change", renderTasksList);
