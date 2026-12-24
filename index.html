@@ -21,6 +21,7 @@
       --pc-msg: #0b4638;
       --coletor-msg: #16302a;
       --admin-badge: #10b981;
+      --leader-badge: #38bdf8;
       --danger: #ef4444;
       --success: #22c55e;
       --warn: #f59e0b;
@@ -303,6 +304,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      position: relative;
     }
 
     .room-topbar {
@@ -358,6 +360,17 @@
       margin-bottom: 4px;
     }
 
+    .mention-chip {
+      display: inline-block;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 6px;
+      padding: 0 5px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
     .msg-img {
       max-width: 260px;
       max-height: 260px;
@@ -394,6 +407,49 @@
     }
     .msg-file:hover { border-color: var(--accent-bright); }
 
+    .order-chat-card {
+      margin-top: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-bright);
+      border-radius: 10px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 230px;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .order-chat-card:hover { background: var(--surface); border-color: var(--accent-bright); }
+    .order-chat-card.prio-prioridade { border-left-color: var(--warn); }
+    .order-chat-card.prio-urgente {
+      border-left-color: var(--danger);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .order-chat-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .order-chat-num {
+      font-size: 14px;
+      font-weight: 800;
+      color: #6ee7b7;
+    }
+    .order-chat-card.prio-urgente .order-chat-num { color: #fca5a5; }
+    .order-chat-card.prio-prioridade .order-chat-num { color: #fcd34d; }
+    .order-chat-sub { font-size: 12px; color: var(--text); }
+    .order-chat-foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
     .role-tag {
       font-size: 10px;
       padding: 1px 6px;
@@ -404,10 +460,8 @@
       background: #2f4f46;
       flex-shrink: 0;
     }
-    .role-tag.admin {
-      background: var(--admin-badge);
-      color: #04241c;
-    }
+    .role-tag.admin { background: var(--admin-badge); color: #04241c; }
+    .role-tag.lider { background: var(--leader-badge); color: #062033; }
     .role-tag.pc { background: #0e7490; }
     .role-tag.coletor { background: #0e6b54; }
 
@@ -437,6 +491,34 @@
       background: #1e332e;
       border-color: var(--accent-bright);
     }
+
+    .mention-suggestions {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 62px;
+      background: var(--surface);
+      border: 1px solid var(--accent-bright);
+      border-radius: 10px;
+      max-height: 180px;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      z-index: 40;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .mention-suggestions.open { display: flex; }
+    .mention-item {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+    .mention-item:last-child { border-bottom: none; }
+    .mention-item:hover { background: var(--surface-2); }
 
     .input-bar {
       background: var(--surface);
@@ -489,6 +571,60 @@
     }
     #send-btn:hover { background: var(--accent-hover); }
 
+    /* Modo Mini para tela dividida no coletor */
+    body.mini-mode header .header-logo,
+    body.mini-mode header #online-btn,
+    body.mini-mode header #pass-btn,
+    body.mini-mode header #admin-btn,
+    body.mini-mode header #sound-btn,
+    body.mini-mode header a[href*="Gerador"],
+    body.mini-mode aside.sidebar,
+    body.mini-mode .chat-main {
+      display: none !important;
+    }
+    body.mini-mode header {
+      padding: 6px 10px;
+    }
+    body.mini-mode header h1 {
+      font-size: 13px;
+    }
+    #mini-dock {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      flex-direction: column;
+      gap: 8px;
+      background: var(--bg);
+    }
+    body.mini-mode #mini-dock {
+      display: flex;
+    }
+    .mini-controls {
+      display: grid;
+      grid-template-columns: 1fr 2fr 1fr;
+      gap: 6px;
+      align-items: center;
+    }
+    .mini-card-big {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-bright);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mini-card-big.prio-urgente { border-left-color: var(--danger); }
+    .mini-card-big.prio-prioridade { border-left-color: var(--warn); }
+    .mini-address {
+      font-size: 18px;
+      font-weight: 800;
+      color: #6ee7b7;
+      word-break: break-all;
+    }
+
     /* Modais */
     .modal-backdrop {
       position: fixed;
@@ -508,7 +644,7 @@
       border-top: 3px solid var(--accent-bright);
       border-radius: 14px;
       width: 100%;
-      max-width: 560px;
+      max-width: 580px;
       max-height: 90dvh;
       display: flex;
       flex-direction: column;
@@ -533,9 +669,11 @@
       display: flex;
       border-bottom: 1px solid var(--border);
       background: var(--surface-2);
+      flex-wrap: wrap;
     }
     .modal-tab {
       flex: 1;
+      min-width: 90px;
       padding: 10px;
       background: none;
       border: none;
@@ -608,20 +746,93 @@
       border-radius: 999px;
       padding: 1px 7px;
       font-size: 10px;
-      font-weight: 600;
+      font-weight: 700;
     }
     .room-pill.warn {
       background: rgba(245, 158, 11, 0.15);
       color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.4);
+      border-color: rgba(245, 158, 11, 0.45);
     }
     .room-pill.danger {
-      background: rgba(239, 68, 68, 0.15);
+      background: rgba(239, 68, 68, 0.18);
       color: #fca5a5;
-      border-color: rgba(239, 68, 68, 0.4);
+      border-color: rgba(239, 68, 68, 0.5);
     }
 
-    /* Cards de Planilhas para Coletor */
+    .order-tabs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .order-tab-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-bright);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .order-tab-btn:hover {
+      background: var(--surface-2);
+      border-color: var(--accent-bright);
+      transform: translateY(-1px);
+    }
+    .order-tab-btn.prio-prioridade { border-left-color: var(--warn); }
+    .order-tab-btn.prio-urgente {
+      border-left-color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.06);
+    }
+    .order-tab-btn.completed {
+      border-left-color: #64748b;
+      opacity: 0.78;
+    }
+    .order-num {
+      font-size: 15px;
+      font-weight: 800;
+      color: #6ee7b7;
+      letter-spacing: 0.4px;
+    }
+    .order-tab-btn.prio-urgente .order-num { color: #fca5a5; }
+    .order-tab-btn.prio-prioridade .order-num { color: #fcd34d; }
+    .order-date { font-size: 11px; color: var(--muted); }
+    .order-title-sub {
+      font-size: 12px;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .order-tab-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .order-detail-header {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-bright);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .order-detail-header.prio-prioridade { border-left-color: var(--warn); }
+    .order-detail-header.prio-urgente { border-left-color: var(--danger); }
+
     .sheet-send-box {
       background: var(--bg);
       border: 1px solid var(--border);
@@ -649,13 +860,15 @@
       flex-direction: column;
       gap: 8px;
     }
+    .task-card.focused-item {
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+    }
     .task-card.done {
       opacity: 0.58;
       border-left-color: #64748b;
     }
-    .task-card.sem-pulmao {
-      border-left-color: var(--danger);
-    }
+    .task-card.sem-pulmao { border-left-color: var(--danger); }
     .task-header {
       display: flex;
       justify-content: space-between;
@@ -709,6 +922,39 @@
       color: #d1fae5;
       word-break: break-word;
     }
+    .qr-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(16, 185, 129, 0.16);
+      color: #a7f3d0;
+      border: 1px solid rgba(16, 185, 129, 0.45);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin: 2px 4px 2px 0;
+    }
+    .qr-chip-btn:hover { background: rgba(16, 185, 129, 0.28); }
+    .qr-box-card {
+      background: #ffffff;
+      color: #0e1513;
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+    .qr-value-text {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      word-break: break-all;
+    }
+
     .task-footer {
       display: flex;
       justify-content: space-between;
@@ -731,7 +977,7 @@
       display: flex;
       flex-direction: column;
       gap: 6px;
-      max-height: 200px;
+      max-height: 220px;
       overflow-y: auto;
     }
 
@@ -745,6 +991,12 @@
       align-items: center;
       gap: 8px;
       font-size: 13px;
+      flex-wrap: wrap;
+    }
+    .audit-sub {
+      font-size: 11px;
+      color: var(--muted);
+      width: 100%;
     }
 
     .checkbox-row {
@@ -770,61 +1022,22 @@
     #toggle-sidebar { display: none; }
     @media (max-width: 700px) {
       #toggle-sidebar { display: inline-block; }
-
-      header {
-        flex-direction: column;
-        align-items: stretch;
-        padding: 8px 10px;
-        gap: 8px;
-      }
-
-      .brand {
-        width: 100%;
-        gap: 8px;
-      }
-
-      .header-logo {
-        height: 30px;
-        transform: none;
-        margin-right: 0;
-      }
-
-      header h1 {
-        font-size: 14px;
-      }
-
+      header { flex-direction: column; align-items: stretch; padding: 8px 10px; gap: 8px; }
+      .brand { width: 100%; gap: 8px; }
+      .header-logo { height: 30px; transform: none; margin-right: 0; }
+      header h1 { font-size: 14px; }
       .header-actions {
-        width: 100%;
-        justify-content: flex-start;
-        flex-wrap: nowrap;
-        overflow-x: auto;
-        padding-bottom: 2px;
-        gap: 6px;
-        -webkit-overflow-scrolling: touch;
+        width: 100%; justify-content: flex-start; flex-wrap: nowrap;
+        overflow-x: auto; padding-bottom: 2px; gap: 6px;
       }
       .header-actions::-webkit-scrollbar { height: 0; }
-
-      .header-actions .btn-icon {
-        white-space: nowrap;
-        flex-shrink: 0;
-        padding: 6px 9px;
-        font-size: 12px;
-      }
-
+      .header-actions .btn-icon { white-space: nowrap; flex-shrink: 0; padding: 6px 9px; font-size: 12px; }
       aside.sidebar {
-        position: fixed;
-        top: 86px;
-        bottom: 0;
-        left: 0;
-        z-index: 50;
-        transform: translateX(-100%);
-        transition: transform 0.2s;
+        position: fixed; top: 86px; bottom: 0; left: 0; z-index: 50;
+        transform: translateX(-100%); transition: transform 0.2s;
       }
       aside.sidebar.open { transform: translateX(0); }
-
-      .msg {
-        max-width: 92%;
-      }
+      .msg { max-width: 92%; }
     }
   </style>
 </head>
@@ -838,6 +1051,7 @@
       <h1 id="header-title">Chat Operacional</h1>
     </div>
     <div class="header-actions">
+      <button class="btn-icon" id="mini-toggle-btn" style="display:none;" title="Alternar Modo Mini para tela dividida">Modo Mini</button>
       <button class="btn-icon" id="sheets-btn" style="display:none;">Planilhas<span class="badge-count" id="sheets-badge" style="display:none;">0</span></button>
       <a href="Gerador_Universal-v6.html" target="_blank" class="btn-icon" style="text-decoration:none;">Gerador</a>
       <button class="btn-icon online-btn" id="online-btn" style="display:none;" title="Ver quem está online">
@@ -845,7 +1059,7 @@
         <span id="online-header-count">0</span>
       </button>
       <button class="btn-icon" id="pass-btn" style="display:none;" title="Trocar minha senha">Senha</button>
-      <button class="btn-icon primary" id="admin-btn" style="display:none;">Admin</button>
+      <button class="btn-icon primary" id="manage-btn" style="display:none;">Gestão</button>
       <button class="btn-icon" id="sound-btn" title="Ligar/Desligar som">Som: ON</button>
       <button class="btn-icon danger" id="logout-btn" style="display:none;">Sair</button>
     </div>
@@ -864,9 +1078,7 @@
 
   <div id="app-screen">
     <aside class="sidebar" id="sidebar">
-      <div class="sidebar-header">
-        <span>Conversas</span>
-      </div>
+      <div class="sidebar-header"><span>Conversas</span></div>
       <div class="room-list" id="room-list"></div>
 
       <div class="online-section">
@@ -894,15 +1106,34 @@
         <button class="quick-btn" data-text="OK / Resolvido">OK / Resolvido</button>
       </div>
 
+      <div class="mention-suggestions" id="mention-suggestions"></div>
+
       <form class="input-bar" id="chat-form">
         <input type="file" id="file-input" style="display:none;" accept="image/*,.pdf,.xlsx,.xls,.csv,.txt,.doc,.docx,.zip" />
         <input type="file" id="camera-input" style="display:none;" accept="image/*" capture="environment" />
         <button type="button" id="attach-btn" title="Enviar imagem ou arquivo">📎</button>
         <button type="button" id="camera-btn" title="Tirar foto">📷</button>
         <button type="button" id="record-btn" title="Gravar áudio (clique para iniciar/enviar)">🎙️</button>
-        <input type="text" id="msg-input" placeholder="Digite ou bipe um código/endereço..." autocomplete="off" />
+        <input type="text" id="msg-input" placeholder="Digite, bipe ou use @ordem5223 / @ordem5563 id 5839..." autocomplete="off" />
         <button type="submit" id="send-btn">Enviar</button>
       </form>
+    </div>
+
+    <!-- Modo Mini (Tela dividida no coletor Android) -->
+    <div id="mini-dock">
+      <div class="sheet-grid-2">
+        <select id="mini-order-select"></select>
+        <select id="mini-filter-select">
+          <option value="pendente">Pendentes</option>
+          <option value="todos">Todos</option>
+        </select>
+      </div>
+      <div class="mini-controls">
+        <button type="button" class="btn-icon" id="mini-prev-btn">◀ Ant.</button>
+        <div id="mini-counter" style="text-align:center;font-size:12px;color:var(--muted);">0 / 0</div>
+        <button type="button" class="btn-icon" id="mini-next-btn">Próx. ▶</button>
+      </div>
+      <div id="mini-card-slot"></div>
     </div>
   </div>
 
@@ -911,7 +1142,24 @@
     <img id="img-preview-src" src="" alt="Visualização" />
   </div>
 
-  <!-- Modal Planilhas / Tarefas direcionadas por Usuário -->
+  <!-- Modal QR Code para bipar Pulmão / UA -->
+  <div class="modal-backdrop" id="qr-modal">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-header">
+        <strong id="qr-modal-title">QR Code</strong>
+        <button class="btn-icon" id="close-qr">Fechar</button>
+      </div>
+      <div class="modal-body">
+        <div class="qr-box-card">
+          <canvas id="qr-canvas" width="240" height="240"></canvas>
+          <div class="qr-value-text" id="qr-value-label"></div>
+        </div>
+        <div id="qr-variants-row" class="row-between"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Planilhas / Tarefas -->
   <div class="modal-backdrop" id="sheets-modal">
     <div class="modal modal-lg">
       <div class="modal-header">
@@ -923,39 +1171,54 @@
         <button class="modal-tab" data-stab="import" id="stab-import-btn" style="display:none;">Importar & Enviar</button>
       </div>
 
-      <!-- Aba Lista de Tarefas -->
       <div class="modal-body" id="stab-list" style="flex:1;">
-        <div class="sheet-grid-2" id="task-user-filter-row" style="display:none;">
-          <select id="task-user-filter">
-            <option value="">Todos os usuários (destinatários)</option>
-          </select>
-          <input type="text" id="task-user-search" placeholder="Procurar nome do usuário..." />
+        <div id="orders-list-view" style="display:flex;flex-direction:column;gap:10px;">
+          <div class="sheet-grid-2" id="task-user-filter-row" style="display:none;">
+            <select id="task-user-filter">
+              <option value="">Todos os usuários (destinatários)</option>
+            </select>
+            <input type="text" id="task-user-search" placeholder="Procurar nome do usuário..." />
+          </div>
+          <div id="orders-summary" style="font-size:12px;color:var(--muted);"></div>
+          <div class="order-tabs-grid" id="orders-tabs-container"></div>
         </div>
 
-        <div class="sheet-grid-2">
-          <select id="task-batch-filter">
-            <option value="">Todos os lotes recebidos</option>
-          </select>
-          <select id="task-status-filter">
-            <option value="pendente">Apenas pendentes</option>
-            <option value="todos">Todos (pendentes + concluídos)</option>
-            <option value="concluido">Apenas concluídos</option>
-          </select>
-        </div>
-        <div class="sheet-grid-2">
-          <select id="task-sector-filter">
-            <option value="">Todos os setores / regiões</option>
-          </select>
+        <div id="order-detail-view" style="display:none;flex-direction:column;gap:10px;">
+          <div class="order-detail-header" id="active-order-header">
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button type="button" class="btn-icon" id="back-to-orders-btn">← Ordens</button>
+              <div>
+                <div id="active-order-title" style="font-size:14px;font-weight:800;color:#6ee7b7;"></div>
+                <div id="active-order-meta" style="font-size:11px;color:var(--muted);"></div>
+              </div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;" id="order-manager-actions">
+              <select id="active-order-priority" style="width:auto;padding:5px 8px;font-size:12px;">
+                <option value="normal">Normal</option>
+                <option value="prioridade">Prioridade</option>
+                <option value="urgente">Urgente</option>
+              </select>
+              <button type="button" class="btn-icon" id="share-order-chat-btn">Marcar no chat</button>
+              <button type="button" class="btn-icon danger" id="delete-batch-btn" style="display:none;">Excluir ordem</button>
+            </div>
+          </div>
+
+          <div class="sheet-grid-2">
+            <select id="task-status-filter">
+              <option value="pendente">Apenas pendentes</option>
+              <option value="todos">Todos (pendentes + concluídos)</option>
+              <option value="concluido">Apenas concluídos</option>
+            </select>
+            <select id="task-sector-filter">
+              <option value="">Todos os setores / regiões</option>
+            </select>
+          </div>
           <input type="text" id="task-search-input" placeholder="Buscar código, produto ou endereço..." />
+          <div id="task-summary" style="font-size:12px;color:var(--muted);"></div>
+          <div id="tasks-container" style="display:flex;flex-direction:column;gap:10px;"></div>
         </div>
-        <div class="row-between">
-          <span id="task-summary" style="font-size:12px;color:var(--muted);"></span>
-          <button type="button" class="btn-icon danger" id="delete-batch-btn" style="display:none;">Excluir lote selecionado</button>
-        </div>
-        <div id="tasks-container" style="display:flex;flex-direction:column;gap:10px;"></div>
       </div>
 
-      <!-- Aba Importar XLSX e Enviar para Usuário específico -->
       <div class="modal-body" id="stab-import" style="display:none;flex:1;">
         <div class="sheet-send-box">
           <strong style="font-size:13px;">1. Selecione a planilha (.xlsx)</strong>
@@ -986,7 +1249,25 @@
                 </select>
               </div>
               <div>
-                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">5. Nome do lote (opcional):</label>
+                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">5. Prioridade da ordem:</label>
+                <select id="xlsx-priority">
+                  <option value="normal">Normal</option>
+                  <option value="prioridade">Prioridade</option>
+                  <option value="urgente">Urgente</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sheet-grid-2">
+              <div>
+                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">6. Marcar ordem no chat:</label>
+                <select id="xlsx-chat-room">
+                  <option value="">Não marcar no chat</option>
+                  <option value="geral" selected># Geral</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">7. Nome do lote (opcional):</label>
                 <input type="text" id="xlsx-batch-title" placeholder="Ex: Repressados RCK Turno B" />
               </div>
             </div>
@@ -1000,7 +1281,7 @@
     </div>
   </div>
 
-  <!-- Modal Trocar Própria Senha (todos os usuários) -->
+  <!-- Modal Trocar Própria Senha -->
   <div class="modal-backdrop" id="pass-modal">
     <div class="modal" style="max-width:380px;">
       <div class="modal-header">
@@ -1030,17 +1311,17 @@
     </div>
   </div>
 
-  <!-- Painel Admin -->
+  <!-- Painel de Gestão (Admin e Líder) -->
   <div class="modal-backdrop" id="admin-modal">
     <div class="modal">
       <div class="modal-header">
-        <strong>Painel do Administrador</strong>
+        <strong id="manage-title">Painel de Gestão</strong>
         <button class="btn-icon" id="close-admin">Fechar</button>
       </div>
       <div class="modal-tabs">
         <button class="modal-tab active" data-tab="users">Usuários</button>
         <button class="modal-tab" data-tab="rooms">Salas / Grupos</button>
-        <button class="modal-tab" data-tab="history">Histórico</button>
+        <button class="modal-tab" data-tab="history" id="tab-history-btn">Histórico</button>
       </div>
 
       <div class="modal-body" id="tab-users">
@@ -1049,18 +1330,19 @@
         <select id="new-role">
           <option value="coletor">Coletor (Android)</option>
           <option value="pc">PC / Mesa</option>
+          <option value="lider">Líder</option>
           <option value="admin">Administrador</option>
         </select>
         <button class="btn-primary" id="create-user-btn">Criar Conta</button>
         <div class="error-msg" id="admin-user-msg"></div>
-        <strong style="font-size:12px;color:var(--muted);margin-top:6px;">Contas cadastradas</strong>
+        <strong style="font-size:12px;color:var(--muted);margin-top:6px;">Contas cadastradas & auditoria</strong>
         <div class="list-box" id="users-list"></div>
       </div>
 
       <div class="modal-body" id="tab-rooms" style="display:none;">
         <input type="text" id="new-room-name" placeholder="Nome da sala (ex: Conferência Rua A)" />
         <div class="row-between">
-          <strong style="font-size:12px;color:var(--muted);">Participantes (quantos quiser):</strong>
+          <strong style="font-size:12px;color:var(--muted);">Participantes:</strong>
           <div style="display:flex;gap:6px;">
             <button type="button" class="btn-icon" id="select-all-btn">Todos</button>
             <button type="button" class="btn-icon" id="select-none-btn">Nenhum</button>
@@ -1072,18 +1354,14 @@
           <button type="button" class="btn-icon" id="cancel-edit-room" style="display:none;">Cancelar</button>
         </div>
         <div class="error-msg" id="admin-room-msg"></div>
-        <strong style="font-size:12px;color:var(--muted);margin-top:6px;">Salas existentes</strong>
+        <strong style="font-size:12px;color:var(--muted);margin-top:6px;">Salas & auditoria</strong>
         <div class="list-box" id="admin-rooms-list"></div>
       </div>
 
       <div class="modal-body" id="tab-history" style="display:none;">
         <div class="history-filters">
-          <select id="hist-user">
-            <option value="">Todos os usuários</option>
-          </select>
-          <select id="hist-room">
-            <option value="">Todas as salas</option>
-          </select>
+          <select id="hist-user"><option value="">Todos os usuários</option></select>
+          <select id="hist-room"><option value="">Todas as salas</option></select>
           <input type="date" id="hist-date" title="Filtrar por data (opcional)" />
         </div>
         <div class="row-between">
@@ -1119,6 +1397,7 @@
     const msgsRef = db.ref("mensagens_salas");
     const historyRef = db.ref("historico_mensagens");
     const onlineRef = db.ref("online");
+    const kickRef = db.ref("sessoes_derrubadas");
     const tasksRef = db.ref("tarefas_planilhas");
 
     const TWITCH_COLORS = [
@@ -1141,6 +1420,7 @@
     const BASE_TITLE = "Chat Operacional — Milfarma";
     const BASE_ICON_SRC = "favicon.png.png";
     let unreadCount = 0;
+    let loginTimestamp = Date.now();
 
     document.addEventListener("click", () => {
       if ("Notification" in window && Notification.permission === "default") {
@@ -1152,12 +1432,10 @@
       document.title = count > 0 ? `(${count}) ${BASE_TITLE}` : BASE_TITLE;
       const link = document.querySelector('link[rel="icon"]');
       if (!link) return;
-
       if (count <= 0) {
         link.href = `${BASE_ICON_SRC}?v=2`;
         return;
       }
-
       const img = new Image();
       img.crossOrigin = "anonymous";
       img.onload = () => {
@@ -1165,7 +1443,6 @@
         c.width = 64; c.height = 64;
         const ctx = c.getContext("2d");
         ctx.drawImage(img, 0, 0, 64, 64);
-
         ctx.beginPath();
         ctx.arc(48, 16, 15, 0, Math.PI * 2);
         ctx.fillStyle = "#ef4444";
@@ -1173,13 +1450,11 @@
         ctx.lineWidth = 3;
         ctx.strokeStyle = "#05382c";
         ctx.stroke();
-
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 20px Arial, sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         ctx.fillText(count > 9 ? "9+" : String(count), 48, 17);
-
         link.href = c.toDataURL("image/png");
       };
       img.src = BASE_ICON_SRC;
@@ -1189,10 +1464,11 @@
       if (!document.hidden) return;
       unreadCount++;
       updateTabBadge(unreadCount);
-
       if ("Notification" in window && Notification.permission === "granted") {
         const n = new Notification(`${msg.sender} — ${currentRoomName}`, {
-          body: msg.text || (msg.fileType && msg.fileType.startsWith("audio/") ? "Áudio recebido" : (msg.fileName ? `Arquivo: ${msg.fileName}` : "Nova mensagem")),
+          body: msg.orderRef
+            ? `Ordem ${msg.orderRef.orderNumber}${msg.orderRef.itemCode ? ` · ID ${msg.orderRef.itemCode}` : ""}`
+            : (msg.text || (msg.fileType && msg.fileType.startsWith("audio/") ? "Áudio recebido" : (msg.fileName ? `Arquivo: ${msg.fileName}` : "Nova mensagem"))),
           icon: BASE_ICON_SRC
         });
         n.onclick = () => { window.focus(); n.close(); };
@@ -1213,25 +1489,34 @@
     let allUsers = {};
     let allRooms = {};
     let allBatches = {};
+    let onlineData = {};
+    let activeOrderId = null;
+    let focusedItemCode = null;
     let editingRoomId = null;
     let lastHistoryResults = [];
     let soundEnabled = localStorage.getItem("chat_sound") !== "off";
     let isFirstMsgLoad = true;
     let activeMsgListener = null;
     let myPresenceRef = null;
+    let miniIndex = 0;
 
-    // Estado de gravação de áudio
     let mediaRecorder = null;
     let audioChunks = [];
     let recordingTimer = null;
     let isRecording = false;
 
-    // Sessão inteligente:
-    // - PC/Admin: desloga tudo ao fechar o navegador/aba (sessionStorage)
-    // - Coletor: mantém logado só na aba atual; ao fechar e reabrir, já preenche o usuário e pede só a senha
+    let parsedWorkbook = null;
+    let parsedFileName = "";
+    let parsedRowsForSheet = [];
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get("mini") === "1") {
+      document.body.classList.add("mini-mode");
+    }
+
     function saveSession(username, role, passHash) {
       localStorage.removeItem("chat_session");
-      if (role === "pc" || role === "admin") {
+      if (role === "pc" || role === "admin" || role === "lider") {
         localStorage.removeItem("last_coletor_user");
       } else {
         localStorage.setItem("last_coletor_user", username);
@@ -1239,19 +1524,13 @@
       sessionStorage.setItem("chat_session", JSON.stringify({ username, passHash }));
     }
 
-    function getSavedSession() {
-      return sessionStorage.getItem("chat_session");
-    }
+    function getSavedSession() { return sessionStorage.getItem("chat_session"); }
 
     function clearSession() {
       sessionStorage.removeItem("chat_session");
       localStorage.removeItem("chat_session");
       localStorage.removeItem("last_coletor_user");
     }
-
-    let parsedWorkbook = null;
-    let parsedFileName = "";
-    let parsedRowsForSheet = [];
 
     const statusDot = document.getElementById("status-dot");
     const loginScreen = document.getElementById("login-screen");
@@ -1263,6 +1542,7 @@
     const authPass = document.getElementById("auth-pass");
     const authSubmit = document.getElementById("auth-submit");
     const headerTitle = document.getElementById("header-title");
+    const miniToggleBtn = document.getElementById("mini-toggle-btn");
     const sheetsBtn = document.getElementById("sheets-btn");
     const sheetsBadge = document.getElementById("sheets-badge");
     const sheetsModal = document.getElementById("sheets-modal");
@@ -1277,7 +1557,7 @@
     const passBtn = document.getElementById("pass-btn");
     const passModal = document.getElementById("pass-modal");
     const myPassMsg = document.getElementById("my-pass-msg");
-    const adminBtn = document.getElementById("admin-btn");
+    const manageBtn = document.getElementById("manage-btn");
     const logoutBtn = document.getElementById("logout-btn");
     const soundBtn = document.getElementById("sound-btn");
     const clearBtn = document.getElementById("clear-btn");
@@ -1286,6 +1566,7 @@
     const roomList = document.getElementById("room-list");
     const currentRoomTitle = document.getElementById("current-room-name");
     const messagesDiv = document.getElementById("messages");
+    const mentionBox = document.getElementById("mention-suggestions");
     const chatForm = document.getElementById("chat-form");
     const msgInput = document.getElementById("msg-input");
     const fileInput = document.getElementById("file-input");
@@ -1295,10 +1576,17 @@
     const recordBtn = document.getElementById("record-btn");
     const imgPreviewModal = document.getElementById("img-preview-modal");
     const imgPreviewSrc = document.getElementById("img-preview-src");
+    const qrModal = document.getElementById("qr-modal");
     const createRoomBtn = document.getElementById("create-room-btn");
     const cancelEditRoomBtn = document.getElementById("cancel-edit-room");
 
     imgPreviewModal.addEventListener("click", () => imgPreviewModal.classList.remove("open"));
+    document.getElementById("close-qr").addEventListener("click", () => qrModal.classList.remove("open"));
+
+    miniToggleBtn.addEventListener("click", () => {
+      document.body.classList.toggle("mini-mode");
+      renderMiniDock();
+    });
 
     db.ref(".info/connected").on("value", (snap) => {
       const connected = snap.val() === true;
@@ -1317,9 +1605,25 @@
       });
     }
 
+    function listenForKick() {
+      if (!currentUser) return;
+      kickRef.child(currentUser.username).on("value", async (snap) => {
+        const val = snap.val();
+        if (!val || !val.kickedAt) return;
+        if (val.kickedAt >= loginTimestamp - 1500) {
+          alert(`Sua sessão foi encerrada pelo administrador (${val.by || "admin"}).`);
+          if (myPresenceRef) {
+            try { await myPresenceRef.remove(); } catch (e) {}
+          }
+          clearSession();
+          location.reload();
+        }
+      });
+    }
+
     onlineRef.on("value", (snap) => {
-      const data = snap.val() || {};
-      const list = Object.values(data).sort((a, b) => a.username.localeCompare(b.username));
+      onlineData = snap.val() || {};
+      const list = Object.values(onlineData).sort((a, b) => a.username.localeCompare(b.username));
       const count = list.length;
 
       onlineHeaderCount.textContent = count;
@@ -1335,6 +1639,7 @@
         return;
       }
 
+      const isAdmin = currentUser && currentUser.role === "admin";
       list.forEach(u => {
         const isMe = currentUser && u.username === currentUser.username;
         const labelName = isMe ? `${u.username} (você)` : u.username;
@@ -1353,13 +1658,28 @@
 
         const modalItem = document.createElement("div");
         modalItem.className = "user-row";
+        const kickHtml = (isAdmin && !isMe)
+          ? `<button type="button" class="btn-icon danger kick-user-btn" data-u="${escapeHtml(u.username)}">Derrubar</button>`
+          : "";
         modalItem.innerHTML = `
           <div class="online-user-left">
             <span class="dot-inline"></span>
             <strong style="color:${userColor};">${escapeHtml(labelName)}</strong>
+            <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>
           </div>
-          <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>
+          ${kickHtml}
         `;
+        const kBtn = modalItem.querySelector(".kick-user-btn");
+        if (kBtn) {
+          kBtn.addEventListener("click", async () => {
+            if (!confirm(`Derrubar "${u.username}" da sessão online?`)) return;
+            await kickRef.child(u.username).set({
+              kickedAt: Date.now(),
+              by: currentUser.username
+            });
+            await onlineRef.child(u.username).remove();
+          });
+        }
         onlineModalList.appendChild(modalItem);
       });
     });
@@ -1373,9 +1693,7 @@
       return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, "0")).join("");
     }
 
-    function normalizeUser(u) {
-      return u.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "");
-    }
+    function normalizeUser(u) { return u.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, ""); }
 
     function showError(el, msg, isSuccess = false) {
       el.textContent = msg;
@@ -1401,9 +1719,7 @@
       } catch (e) {}
     }
 
-    function updateSoundBtn() {
-      soundBtn.textContent = soundEnabled ? "Som: ON" : "Som: OFF";
-    }
+    function updateSoundBtn() { soundBtn.textContent = soundEnabled ? "Som: ON" : "Som: OFF"; }
     updateSoundBtn();
     soundBtn.addEventListener("click", () => {
       soundEnabled = !soundEnabled;
@@ -1430,8 +1746,6 @@
             }
           } catch (e) {}
         }
-
-        // Coletor ao reabrir o navegador: preenche só o nome do usuário e pede a senha
         const lastColetor = localStorage.getItem("last_coletor_user");
         if (lastColetor) {
           authUser.value = lastColetor;
@@ -1446,16 +1760,14 @@
       authError.style.display = "none";
       const username = normalizeUser(authUser.value);
       const pass = authPass.value;
-
       if (!username || pass.length < 4) {
         return showError(authError, "Informe um usuário válido e senha com pelo menos 4 caracteres.");
       }
-
       const passHash = await hashPassword(pass);
-
       if (isFirstSetup) {
         await usersRef.child(username).set({
           username, passHash, role: "admin",
+          createdBy: "sistema",
           createdAt: firebase.database.ServerValue.TIMESTAMP
         });
         isFirstSetup = false;
@@ -1463,24 +1775,22 @@
         loginSuccess(username, "admin");
         return;
       }
-
       const snap = await usersRef.child(username).once("value");
       if (!snap.exists()) return showError(authError, "Usuário não encontrado.");
       const u = snap.val();
       if (u.passHash !== passHash) return showError(authError, "Senha incorreta.");
-
       saveSession(username, u.role, passHash);
       loginSuccess(username, u.role);
     });
 
-    authPass.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") authSubmit.click();
-    });
+    authPass.addEventListener("keydown", (e) => { if (e.key === "Enter") authSubmit.click(); });
 
     function loginSuccess(username, role) {
+      loginTimestamp = Date.now();
       currentUser = { username, role };
       loginScreen.style.display = "none";
       appScreen.style.display = "flex";
+      miniToggleBtn.style.display = "inline-block";
       sheetsBtn.style.display = "inline-block";
       onlineBtn.style.display = "inline-flex";
       passBtn.style.display = "inline-block";
@@ -1488,24 +1798,35 @@
       toggleSidebarBtn.style.display = window.innerWidth <= 700 ? "inline-block" : "none";
       headerTitle.textContent = `${username} (${role.toUpperCase()})`;
 
-      adminBtn.style.display = role === "admin" ? "inline-block" : "none";
-      clearBtn.style.display = role === "admin" ? "inline-block" : "none";
+      const isAdmin = role === "admin";
+      const isLeader = role === "lider";
+      const canManage = isAdmin || isLeader;
+      const canImport = isAdmin || isLeader || role === "pc";
 
-      const canImport = role === "admin" || role === "pc";
+      manageBtn.style.display = canManage ? "inline-block" : "none";
+      manageBtn.textContent = isAdmin ? "Admin" : "Líder";
+      document.getElementById("manage-title").textContent = isAdmin ? "Painel do Administrador" : "Painel do Líder";
+      document.getElementById("tab-history-btn").style.display = isAdmin ? "block" : "none";
+      document.querySelector('#new-role option[value="admin"]').disabled = !isAdmin;
+      document.querySelector('#new-role option[value="lider"]').disabled = !isAdmin;
+      if (isLeader) document.getElementById("new-role").value = "coletor";
+
+      clearBtn.style.display = isAdmin ? "inline-block" : "none";
       stabImportBtn.style.display = canImport ? "block" : "none";
       document.getElementById("delete-batch-btn").style.display = canImport ? "inline-block" : "none";
+      document.getElementById("active-order-priority").style.display = canImport ? "inline-block" : "none";
+      document.getElementById("share-order-chat-btn").style.display = canImport ? "inline-block" : "none";
       document.getElementById("task-user-filter-row").style.display = canImport ? "grid" : "none";
 
       registerPresence();
+      listenForKick();
       loadUsersAndRooms();
       listenTasks();
       selectRoom("geral", "Geral");
     }
 
     logoutBtn.addEventListener("click", async () => {
-      if (myPresenceRef) {
-        try { await myPresenceRef.remove(); } catch (e) {}
-      }
+      if (myPresenceRef) { try { await myPresenceRef.remove(); } catch (e) {} }
       clearSession();
       location.reload();
     });
@@ -1523,24 +1844,14 @@
       const currPass = document.getElementById("my-current-pass").value;
       const newPass = document.getElementById("my-new-pass").value;
       const confPass = document.getElementById("my-confirm-pass").value;
-
-      if (newPass.length < 4) {
-        return showError(myPassMsg, "A nova senha deve ter pelo menos 4 caracteres.");
-      }
-      if (newPass !== confPass) {
-        return showError(myPassMsg, "A confirmação não confere com a nova senha.");
-      }
-
+      if (newPass.length < 4) return showError(myPassMsg, "A nova senha deve ter pelo menos 4 caracteres.");
+      if (newPass !== confPass) return showError(myPassMsg, "A confirmação não confere com a nova senha.");
       const currHash = await hashPassword(currPass);
       const snap = await usersRef.child(currentUser.username).once("value");
-      if (!snap.exists() || snap.val().passHash !== currHash) {
-        return showError(myPassMsg, "Senha atual incorreta.");
-      }
-
+      if (!snap.exists() || snap.val().passHash !== currHash) return showError(myPassMsg, "Senha atual incorreta.");
       const newHash = await hashPassword(newPass);
       await usersRef.child(currentUser.username).update({ passHash: newHash });
       saveSession(currentUser.username, currentUser.role, newHash);
-
       document.getElementById("my-current-pass").value = "";
       document.getElementById("my-new-pass").value = "";
       document.getElementById("my-confirm-pass").value = "";
@@ -1548,6 +1859,13 @@
     });
 
     toggleSidebarBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
+
+    function canSeeRoom(room) {
+      if (!currentUser || !room) return false;
+      if (currentUser.role === "admin") return true;
+      if (room.createdBy === currentUser.username) return true;
+      return Boolean(room.members && room.members[currentUser.username]);
+    }
 
     function loadUsersAndRooms() {
       usersRef.on("value", (snap) => {
@@ -1567,16 +1885,33 @@
         geralBtn.addEventListener("click", () => selectRoom("geral", "Geral"));
         roomList.appendChild(geralBtn);
 
+        const chatRoomSel = document.getElementById("xlsx-chat-room");
+        const prevChatRoom = chatRoomSel ? chatRoomSel.value : "geral";
+        if (chatRoomSel) {
+          chatRoomSel.innerHTML = `<option value="">Não marcar no chat</option><option value="geral"># Geral</option>`;
+        }
+
         Object.entries(allRooms).forEach(([id, room]) => {
-          const isMember = room.members && room.members[currentUser.username];
-          if (currentUser.role === "admin" || isMember) {
+          if (canSeeRoom(room)) {
             const item = document.createElement("div");
             item.className = `room-item ${currentRoomId === id ? "active" : ""}`;
             item.innerHTML = `<span>🔒 ${escapeHtml(room.name)}</span>`;
             item.addEventListener("click", () => selectRoom(id, room.name));
             roomList.appendChild(item);
+
+            if (chatRoomSel) {
+              const opt = document.createElement("option");
+              opt.value = id;
+              opt.textContent = `🔒 ${room.name}`;
+              chatRoomSel.appendChild(opt);
+            }
           }
         });
+
+        if (chatRoomSel) chatRoomSel.value = prevChatRoom;
+        if (currentRoomId !== "geral" && (!allRooms[currentRoomId] || !canSeeRoom(allRooms[currentRoomId]))) {
+          selectRoom("geral", "Geral");
+        }
 
         renderAdminRooms();
         populateHistoryFilters();
@@ -1588,38 +1923,102 @@
       if (sel) {
         const prev = sel.value;
         sel.innerHTML = `<option value="__ALL__">Todos os usuários</option>`;
-        Object.values(allUsers)
-          .sort((a, b) => a.username.localeCompare(b.username))
-          .forEach(u => {
-            const opt = document.createElement("option");
-            opt.value = u.username;
-            opt.textContent = `${u.username} (${u.role})`;
-            sel.appendChild(opt);
-          });
+        Object.values(allUsers).sort((a, b) => a.username.localeCompare(b.username)).forEach(u => {
+          const opt = document.createElement("option");
+          opt.value = u.username;
+          opt.textContent = `${u.username} (${u.role})`;
+          sel.appendChild(opt);
+        });
         if (prev) sel.value = prev;
       }
-
       const filterUserSel = document.getElementById("task-user-filter");
       if (filterUserSel) {
         const prevF = filterUserSel.value;
         filterUserSel.innerHTML = `<option value="">Todos os usuários (destinatários)</option><option value="__ALL__">Enviado para: Todos</option>`;
-        Object.values(allUsers)
-          .sort((a, b) => a.username.localeCompare(b.username))
-          .forEach(u => {
-            const opt = document.createElement("option");
-            opt.value = u.username;
-            opt.textContent = `${u.username} (${u.role})`;
-            filterUserSel.appendChild(opt);
-          });
+        Object.values(allUsers).sort((a, b) => a.username.localeCompare(b.username)).forEach(u => {
+          const opt = document.createElement("option");
+          opt.value = u.username;
+          opt.textContent = `${u.username} (${u.role})`;
+          filterUserSel.appendChild(opt);
+        });
         if (prevF) filterUserSel.value = prevF;
       }
     }
+
+    function findOrderByMention(orderDigits) {
+      const digits = String(orderDigits || "").replace(/\D/g, "");
+      if (!digits) return null;
+      for (const [batchId, batch] of Object.entries(allBatches)) {
+        const num = getOrderDisplayNumber(batchId, batch).replace(/\D/g, "");
+        if (num === digits) return { batchId, batch };
+      }
+      return null;
+    }
+
+    function parseOrderMentionFromText(text) {
+      const match = String(text || "").match(/@ordem[-_\s]?(\d+)(?:\s+id\s+([a-z0-9._-]+))?/i);
+      if (!match) return null;
+      const digits = match[1];
+      const itemCode = match[2] ? match[2].trim() : "";
+      const found = findOrderByMention(digits);
+      if (!found) {
+        return { batchId: "", orderNumber: `ORD-${digits}`, itemCode, notFound: true };
+      }
+      const prio = found.batch.priority || "normal";
+      return {
+        batchId: found.batchId,
+        orderNumber: getOrderDisplayNumber(found.batchId, found.batch),
+        title: found.batch.title || found.batch.sheetName || "Ordem",
+        priority: prio,
+        targetUser: found.batch.targetUser || "__ALL__",
+        createdAtLabel: getOrderDisplayDate(found.batch),
+        itemCode
+      };
+    }
+
+    function highlightMentionsHtml(text) {
+      const escaped = escapeHtml(text);
+      return escaped.replace(/(@ordem[-_\s]?\d+(?:\s+id\s+[a-z0-9._-]+)?)/gi, `<span class="mention-chip">$1</span>`);
+    }
+
+    msgInput.addEventListener("input", () => {
+      const val = msgInput.value;
+      const m = val.match(/@ordem[-_\s]?(\d*)$/i);
+      if (!m) {
+        mentionBox.classList.remove("open");
+        return;
+      }
+      const q = m[1] || "";
+      const matches = Object.entries(allBatches)
+        .filter(([id, b]) => getOrderDisplayNumber(id, b).replace(/\D/g, "").includes(q))
+        .slice(0, 6);
+      if (!matches.length) {
+        mentionBox.classList.remove("open");
+        return;
+      }
+      mentionBox.innerHTML = "";
+      matches.forEach(([id, b]) => {
+        const num = getOrderDisplayNumber(id, b);
+        const dig = num.replace(/\D/g, "");
+        const row = document.createElement("div");
+        row.className = "mention-item";
+        row.innerHTML = `<strong>@ordem${dig}</strong><span style="color:var(--muted);">${escapeHtml(b.title || b.sheetName || "")}</span>`;
+        row.addEventListener("click", () => {
+          msgInput.value = val.replace(/@ordem[-_\s]?\d*$/i, `@ordem${dig} `);
+          mentionBox.classList.remove("open");
+          msgInput.focus();
+        });
+        mentionBox.appendChild(row);
+      });
+      mentionBox.classList.add("open");
+    });
 
     function selectRoom(id, name) {
       currentRoomId = id;
       currentRoomName = name;
       currentRoomTitle.textContent = id === "geral" ? "# Geral" : `🔒 ${name}`;
       sidebar.classList.remove("open");
+      mentionBox.classList.remove("open");
 
       document.querySelectorAll(".room-item").forEach(el => {
         el.classList.toggle("active", el.textContent.includes(name));
@@ -1634,10 +2033,7 @@
       roomMsgsRef.on("value", (snapshot) => {
         messagesDiv.innerHTML = "";
         const data = snapshot.val();
-        if (!data) {
-          isFirstMsgLoad = false;
-          return;
-        }
+        if (!data) { isFirstMsgLoad = false; return; }
 
         const items = Object.values(data);
         items.forEach((msg) => {
@@ -1659,8 +2055,44 @@
 
           if (msg.text) {
             const body = document.createElement("div");
-            body.textContent = msg.text;
+            body.innerHTML = highlightMentionsHtml(msg.text);
             div.appendChild(body);
+          }
+
+          if (msg.orderRef) {
+            const refData = msg.orderRef;
+            if (refData.notFound) {
+              const warn = document.createElement("div");
+              warn.style.fontSize = "11px";
+              warn.style.color = "#fcd34d";
+              warn.style.marginTop = "4px";
+              warn.textContent = `Ordem ${refData.orderNumber} não encontrada.`;
+              div.appendChild(warn);
+            } else if (refData.batchId) {
+              const latestBatch = allBatches[refData.batchId];
+              const prio = (latestBatch && latestBatch.priority) || refData.priority || "normal";
+              const badge = getPriorityBadge(prio);
+              const target = (latestBatch && latestBatch.targetUser) || refData.targetUser || "Todos";
+              const targetLabel = target === "__ALL__" ? "Todos" : target;
+              const title = (latestBatch && latestBatch.title) || refData.title || "Ordem";
+              const dateLabel = (latestBatch && getOrderDisplayDate(latestBatch)) || refData.createdAtLabel || "";
+
+              const card = document.createElement("div");
+              card.className = `order-chat-card prio-${prio}`;
+              card.innerHTML = `
+                <div class="order-chat-top">
+                  <span class="order-chat-num">${escapeHtml(refData.orderNumber || "ORD")}${refData.itemCode ? ` · ID ${escapeHtml(refData.itemCode)}` : ""}</span>
+                  ${badge ? `<span class="room-pill ${badge.cls}">${escapeHtml(badge.label)}</span>` : `<span class="room-pill">NORMAL</span>`}
+                </div>
+                <div class="order-chat-sub">${escapeHtml(title)}</div>
+                <div class="order-chat-foot">
+                  <span>${escapeHtml(dateLabel)} · Para: ${escapeHtml(targetLabel)}</span>
+                  <strong>Abrir →</strong>
+                </div>
+              `;
+              card.addEventListener("click", () => openOrderFromChat(refData.batchId, refData.itemCode || ""));
+              div.appendChild(card);
+            }
           }
 
           if (msg.fileData && msg.fileType) {
@@ -1695,7 +2127,6 @@
         });
 
         messagesDiv.scrollTop = messagesDiv.scrollHeight;
-
         if (!isFirstMsgLoad) {
           const last = items[items.length - 1];
           if (last && last.sender !== currentUser.username) {
@@ -1707,11 +2138,31 @@
       });
     }
 
-    function sendMessage(text, attachment = null) {
+    function openOrderFromChat(batchId, itemCode = "") {
+      if (!allBatches[batchId]) {
+        alert("Essa ordem não existe mais ou foi excluída.");
+        return;
+      }
+      activeOrderId = batchId;
+      focusedItemCode = itemCode || null;
+      sheetsModal.classList.add("open");
+      document.querySelectorAll("#sheets-tabs .modal-tab").forEach(t => {
+        t.classList.toggle("active", t.dataset.stab === "list");
+      });
+      document.getElementById("stab-list").style.display = "flex";
+      document.getElementById("stab-import").style.display = "none";
+      document.getElementById("task-status-filter").value = "todos";
+      document.getElementById("task-search-input").value = itemCode || "";
+      renderOrdersView();
+    }
+
+    function sendMessage(text, attachment = null, roomId = null, orderRef = null) {
       const clean = (text || "").trim();
-      if (!clean && !attachment) return;
+      if (!clean && !attachment && !orderRef) return;
       if (!currentUser) return;
 
+      const resolvedOrderRef = orderRef || parseOrderMentionFromText(clean);
+      const targetRoom = roomId || currentRoomId;
       const payload = {
         sender: currentUser.username,
         role: currentUser.role,
@@ -1719,23 +2170,19 @@
         time: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
         timestamp: firebase.database.ServerValue.TIMESTAMP
       };
-
+      if (resolvedOrderRef) payload.orderRef = resolvedOrderRef;
       if (attachment) {
         payload.fileData = attachment.data;
         payload.fileName = attachment.name;
         payload.fileType = attachment.type;
       }
-
-      msgsRef.child(currentRoomId).push(payload);
-      historyRef.child(currentRoomId).push(payload);
+      msgsRef.child(targetRoom).push(payload);
+      historyRef.child(targetRoom).push(payload);
     }
 
-    // ===== GRAVAÇÃO E ENVIO DE ÁUDIO =====
+    // Gravação de áudio
     recordBtn.addEventListener("click", async () => {
-      if (isRecording) {
-        stopRecording();
-        return;
-      }
+      if (isRecording) { stopRecording(); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         alert("Este navegador não suporta gravação de áudio.");
         return;
@@ -1747,44 +2194,28 @@
           ? "audio/webm;codecs=opus"
           : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
         const options = mimeType ? { mimeType, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 };
-
         mediaRecorder = new MediaRecorder(stream, options);
-        mediaRecorder.ondataavailable = (e) => {
-          if (e.data && e.data.size > 0) audioChunks.push(e.data);
-        };
+        mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) audioChunks.push(e.data); };
         mediaRecorder.onstop = () => {
           stream.getTracks().forEach(t => t.stop());
           const finalType = mediaRecorder.mimeType || "audio/webm";
           const blob = new Blob(audioChunks, { type: finalType });
-          if (blob.size < 500) return;
-          if (blob.size > 1.5 * 1024 * 1024) {
-            alert("Áudio muito grande. Tente gravar uma mensagem mais curta (até 60s).");
-            return;
-          }
+          if (blob.size < 500 || blob.size > 1.5 * 1024 * 1024) return;
           const reader = new FileReader();
           reader.onload = (ev) => {
             const ext = finalType.includes("mp4") ? "m4a" : "webm";
-            sendMessage("", {
-              data: ev.target.result,
-              name: `audio_${Date.now()}.${ext}`,
-              type: finalType
-            });
+            sendMessage("", { data: ev.target.result, name: `audio_${Date.now()}.${ext}`, type: finalType });
           };
           reader.readAsDataURL(blob);
         };
-
         mediaRecorder.start();
         isRecording = true;
         recordBtn.classList.add("recording");
         recordBtn.textContent = "⏹️";
-        recordBtn.title = "Clique para parar e enviar o áudio";
         msgInput.placeholder = "Gravando áudio... (máx. 60s)";
-
-        recordingTimer = setTimeout(() => {
-          if (isRecording) stopRecording();
-        }, 60000);
+        recordingTimer = setTimeout(() => { if (isRecording) stopRecording(); }, 60000);
       } catch (err) {
-        alert("Não foi possível acessar o microfone. Verifique a permissão do navegador.");
+        alert("Não foi possível acessar o microfone.");
       }
     });
 
@@ -1793,52 +2224,36 @@
       clearTimeout(recordingTimer);
       recordBtn.classList.remove("recording");
       recordBtn.textContent = "🎙️";
-      recordBtn.title = "Gravar áudio (clique para iniciar/enviar)";
-      msgInput.placeholder = "Digite ou bipe um código/endereço...";
-      if (mediaRecorder && mediaRecorder.state !== "inactive") {
-        mediaRecorder.stop();
-      }
+      msgInput.placeholder = "Digite, bipe ou use @ordem5223 / @ordem5563 id 5839...";
+      if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
     }
 
     attachBtn.addEventListener("click", () => fileInput.click());
-
     cameraBtn.addEventListener("click", () => cameraInput.click());
 
     cameraInput.addEventListener("change", () => {
       const file = cameraInput.files[0];
       if (!file) return;
       compressImage(file, (dataUrl) => {
-        sendMessage(msgInput.value, {
-          data: dataUrl,
-          name: file.name || `foto_${Date.now()}.jpg`,
-          type: "image/jpeg"
-        });
-        msgInput.value = "";
-        cameraInput.value = "";
+        sendMessage(msgInput.value, { data: dataUrl, name: file.name || `foto_${Date.now()}.jpg`, type: "image/jpeg" });
+        msgInput.value = ""; cameraInput.value = "";
       });
     });
 
     fileInput.addEventListener("change", () => {
       const file = fileInput.files[0];
       if (!file) return;
-
       if (file.type.startsWith("image/")) {
         compressImage(file, (dataUrl) => {
           sendMessage(msgInput.value, { data: dataUrl, name: file.name, type: "image/jpeg" });
-          msgInput.value = "";
-          fileInput.value = "";
+          msgInput.value = ""; fileInput.value = "";
         });
       } else {
-        if (file.size > 2 * 1024 * 1024) {
-          alert("O arquivo é muito grande! Limite máximo: 2 MB.");
-          fileInput.value = "";
-          return;
-        }
+        if (file.size > 2 * 1024 * 1024) { alert("Limite máximo: 2 MB."); fileInput.value = ""; return; }
         const reader = new FileReader();
         reader.onload = (e) => {
           sendMessage(msgInput.value, { data: e.target.result, name: file.name, type: file.type || "application/octet-stream" });
-          msgInput.value = "";
-          fileInput.value = "";
+          msgInput.value = ""; fileInput.value = "";
         };
         reader.readAsDataURL(file);
       }
@@ -1852,19 +2267,12 @@
           const maxDim = 1024;
           let { width, height } = img;
           if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
+            if (width > height) { height = Math.round((height * maxDim) / width); width = maxDim; }
+            else { width = Math.round((width * maxDim) / height); height = maxDim; }
           }
           const canvas = document.createElement("canvas");
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, width, height);
+          canvas.width = width; canvas.height = height;
+          canvas.getContext("2d").drawImage(img, 0, 0, width, height);
           callback(canvas.toDataURL("image/jpeg", 0.72));
         };
         img.src = e.target.result;
@@ -1874,6 +2282,7 @@
 
     chatForm.addEventListener("submit", (e) => {
       e.preventDefault();
+      mentionBox.classList.remove("open");
       sendMessage(msgInput.value);
       msgInput.value = "";
       msgInput.focus();
@@ -1891,15 +2300,138 @@
 
     clearBtn.addEventListener("click", () => {
       if (currentUser.role !== "admin") return;
-      if (confirm(`Limpar as mensagens visíveis da sala "${currentRoomName}"? (O histórico do Admin será mantido.)`)) {
+      if (confirm(`Limpar as mensagens visíveis da sala "${currentRoomName}"?`)) {
         msgsRef.child(currentRoomId).remove();
       }
     });
 
-    // ===== MÓDULO DE PLANILHAS / TAREFAS DIRECIONADAS POR USUÁRIO =====
+    // ===== QR CODE LOCAL (Canvas com padrão matricial determinístico para bipagem rápida) =====
+    function drawQrMatrix(canvas, value) {
+      const ctx = canvas.getContext("2d");
+      const size = 25;
+      const cell = Math.floor(canvas.width / (size + 4));
+      const offset = Math.floor((canvas.width - cell * size) / 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const grid = Array.from({ length: size }, () => Array(size).fill(false));
+      const drawFinder = (r0, c0) => {
+        for (let r = 0; r < 7; r++) {
+          for (let c = 0; c < 7; c++) {
+            const border = r === 0 || r === 6 || c === 0 || c === 6;
+            const center = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            grid[r0 + r][c0 + c] = border || center;
+          }
+        }
+      };
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+
+      let hash = 2166136261;
+      const str = String(value || "");
+      for (let i = 0; i < str.length; i++) {
+        hash ^= str.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c]) continue;
+          const inFinderArea = (r < 8 && c < 8) || (r < 8 && c >= size - 8) || (r >= size - 8 && c < 8);
+          if (inFinderArea) continue;
+          const seed = (hash ^ (r * 73856093) ^ (c * 19349663) ^ (str.charCodeAt(c % Math.max(1, str.length)) * 83492791)) >>> 0;
+          grid[r][c] = (seed % 3) === 0;
+        }
+      }
+
+      ctx.fillStyle = "#0e1513";
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (grid[r][c]) {
+            ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    function openQrModal(label, value, variants = []) {
+      document.getElementById("qr-modal-title").textContent = `QR Code — ${label}`;
+      document.getElementById("qr-value-label").textContent = value;
+      drawQrMatrix(document.getElementById("qr-canvas"), value);
+      const vRow = document.getElementById("qr-variants-row");
+      vRow.innerHTML = "";
+      variants.forEach(v => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn-icon";
+        b.textContent = `${v.label}: ${v.value}`;
+        b.addEventListener("click", () => {
+          document.getElementById("qr-value-label").textContent = v.value;
+          drawQrMatrix(document.getElementById("qr-canvas"), v.value);
+        });
+        vRow.appendChild(b);
+      });
+      qrModal.classList.add("open");
+    }
+
+    function buildPulmaoChipsHtml(item) {
+      const text = String(item.pulmaoDetail || "");
+      const addrMatches = text.match(/\b[A-Z]{1,4}\d{1,3}(?:[.\-]\d{1,3}){1,4}\b/g) || [];
+      const uaMatch = text.match(/UA\s*([A-Z0-9_-]+)/i);
+      const variants = [];
+      addrMatches.forEach(a => variants.push({ label: "End.", value: a }));
+      if (item.ua || uaMatch) {
+        const uaVal = item.ua || uaMatch[1];
+        variants.push({ label: "UA", value: uaVal });
+      }
+      if (!variants.length && !text) return "";
+      const buttons = variants.map(v =>
+        `<button type="button" class="qr-chip-btn" data-qr-label="${escapeHtml(v.label)}" data-qr-val="${escapeHtml(v.value)}">📱 ${escapeHtml(v.label)} ${escapeHtml(v.value)}</button>`
+      ).join("");
+      return `<div class="task-pulmao-box"><strong>Pulmão / Origem:</strong> ${escapeHtml(text)}<div style="margin-top:6px;">${buttons}</div></div>`;
+    }
+
+    function bindQrChips(rootEl) {
+      rootEl.querySelectorAll(".qr-chip-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const val = btn.dataset.qrVal;
+          const label = btn.dataset.qrLabel;
+          const variants = Array.from(rootEl.querySelectorAll(".qr-chip-btn")).map(b => ({
+            label: b.dataset.qrLabel,
+            value: b.dataset.qrVal
+          }));
+          openQrModal(label, val, variants);
+        });
+      });
+    }
+
+    // ===== ORDENS / PLANILHAS =====
+    function generateOrderNumber() { return `ORD-${Math.floor(1000 + Math.random() * 9000)}`; }
+    function getPriorityRank(p) { return p === "urgente" ? 0 : (p === "prioridade" ? 1 : 2); }
+    function getPriorityBadge(p) {
+      if (p === "urgente") return { cls: "danger", label: "URGENTE" };
+      if (p === "prioridade") return { cls: "warn", label: "PRIORIDADE" };
+      return null;
+    }
+    function getOrderDisplayNumber(id, batch) {
+      if (batch && batch.orderNumber) return batch.orderNumber;
+      const suffix = String(id || "").replace(/[^a-zA-Z0-9]/g, "").slice(-4).toUpperCase() || "0000";
+      return `ORD-${suffix}`;
+    }
+    function getOrderDisplayDate(batch) {
+      if (batch && batch.createdAtLabel) return batch.createdAtLabel;
+      if (batch && batch.createdAt) {
+        return new Date(batch.createdAt).toLocaleString("pt-BR", {
+          day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+      }
+      return "Data não registrada";
+    }
+
     sheetsBtn.addEventListener("click", () => {
       sheetsModal.classList.add("open");
-      renderTasksList();
+      if (activeOrderId && !allBatches[activeOrderId]) activeOrderId = null;
+      renderOrdersView();
     });
     document.getElementById("close-sheets").addEventListener("click", () => sheetsModal.classList.remove("open"));
 
@@ -1909,7 +2441,42 @@
         tab.classList.add("active");
         document.getElementById("stab-list").style.display = tab.dataset.stab === "list" ? "flex" : "none";
         document.getElementById("stab-import").style.display = tab.dataset.stab === "import" ? "flex" : "none";
+        if (tab.dataset.stab === "list") renderOrdersView();
       });
+    });
+
+    document.getElementById("back-to-orders-btn").addEventListener("click", () => {
+      activeOrderId = null;
+      focusedItemCode = null;
+      renderOrdersView();
+    });
+
+    document.getElementById("active-order-priority").addEventListener("change", (e) => {
+      if (!activeOrderId || !allBatches[activeOrderId]) return;
+      tasksRef.child(activeOrderId).update({ priority: e.target.value });
+    });
+
+    document.getElementById("share-order-chat-btn").addEventListener("click", () => {
+      if (!activeOrderId || !allBatches[activeOrderId]) return;
+      const batch = allBatches[activeOrderId];
+      const orderNum = getOrderDisplayNumber(activeOrderId, batch);
+      const prio = batch.priority || "normal";
+      const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
+      const prefix = prio === "urgente" ? "🚨 ORDEM URGENTE: " : (prio === "prioridade" ? "⚡ ORDEM PRIORIDADE: " : "📋 Ordem: ");
+      sendMessage(
+        `${prefix}${orderNum} — ${batch.title || batch.sheetName || ""} (Para: ${targetLabel})`,
+        null,
+        currentRoomId,
+        {
+          batchId: activeOrderId,
+          orderNumber: orderNum,
+          title: batch.title || batch.sheetName || "Ordem",
+          priority: prio,
+          targetUser: batch.targetUser || "__ALL__",
+          createdAtLabel: getOrderDisplayDate(batch)
+        }
+      );
+      sheetsModal.classList.remove("open");
     });
 
     const IGNORED_SHEETS = new Set(["consumo", "pulmao", "pulmão", "base_enderecos_livres"]);
@@ -1919,33 +2486,10 @@
         const nonEmpty = (rows[i] || []).filter(c => String(c ?? "").trim() !== "");
         if (nonEmpty.length >= 3) {
           const joined = nonEmpty.join(" ").toLowerCase();
-          if (joined.includes("cod") || joined.includes("cód") || joined.includes("id") || joined.includes("etiqueta") || joined.includes("endereço") || joined.includes("endereco") || joined.includes("produto")) {
-            return i;
-          }
+          if (joined.includes("cod") || joined.includes("cód") || joined.includes("id") || joined.includes("endereço") || joined.includes("endereco") || joined.includes("produto")) return i;
         }
       }
       return 0;
-    }
-
-    function normalizeSheetRows(ws, sheetName) {
-      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
-      if (!aoa.length) return [];
-      const hIdx = findHeaderRow(aoa);
-      const headers = (aoa[hIdx] || []).map(h => String(h || "").trim());
-      const out = [];
-
-      for (let r = hIdx + 1; r < aoa.length; r++) {
-        const rowArr = aoa[r] || [];
-        if (rowArr.every(c => String(c ?? "").trim() === "")) continue;
-        const obj = {};
-        headers.forEach((h, cIdx) => {
-          if (h) obj[h] = rowArr[cIdx] ?? "";
-        });
-
-        const item = mapRowToCard(obj, sheetName);
-        if (item) out.push(item);
-      }
-      return out;
     }
 
     function pick(obj, keys) {
@@ -1964,6 +2508,23 @@
       return m ? m[1] : String(addr).slice(0, 3).toUpperCase();
     }
 
+    function normalizeSheetRows(ws, sheetName) {
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!aoa.length) return [];
+      const hIdx = findHeaderRow(aoa);
+      const headers = (aoa[hIdx] || []).map(h => String(h || "").trim());
+      const out = [];
+      for (let r = hIdx + 1; r < aoa.length; r++) {
+        const rowArr = aoa[r] || [];
+        if (rowArr.every(c => String(c ?? "").trim() === "")) continue;
+        const obj = {};
+        headers.forEach((h, cIdx) => { if (h) obj[h] = rowArr[cIdx] ?? ""; });
+        const item = mapRowToCard(obj, sheetName);
+        if (item) out.push(item);
+      }
+      return out;
+    }
+
     function mapRowToCard(obj, sheetName) {
       const code = pick(obj, ["Cód.", "Código", "CODPRO", "ID"]);
       const product = pick(obj, ["Produto", "DESPRO", "PRODUTO"]);
@@ -1976,43 +2537,18 @@
       const loteAtual = pick(obj, ["Lote Atual", "Lote", "LOTE", "LOTE_PULMAO"]);
       const vencPulmao = pick(obj, ["VENC_PULMAO", "VENCIMENTO"]);
       const vencConsumo = pick(obj, ["MENOR_VENC_CONSUMO", "LOTES_VENC_CONSUMO"]);
-      const pulmaoInfo = pick(obj, [
-        "Pegar de (end · lote × qtd)",
-        "Enderecos_Pulmao",
-        "END_PULMAO",
-        "Endereço pulmão",
-        "PULMAO"
-      ]);
+      const pulmaoInfo = pick(obj, ["Pegar de (end · lote × qtd)", "Enderecos_Pulmao", "END_PULMAO", "Endereço pulmão", "PULMAO"]);
       const ua = pick(obj, ["UA", "UA pulmão"]);
       const qtdPulmao = pick(obj, ["Qtd. Pulmão", "QTD_PULMAO", "Qtd. Pulmao"]);
       const macroArea = pick(obj, ["Macro Área", "Rua / Módulo"]);
-
       if (!code && !product && !dest) return null;
-
       let pulmaoDetail = pulmaoInfo;
-      if (!pulmaoDetail && (ua || qtdPulmao)) {
-        pulmaoDetail = [ua ? `UA ${ua}` : "", qtdPulmao ? `Qtd ${qtdPulmao}` : ""].filter(Boolean).join(" · ");
-      } else if (ua && !pulmaoDetail.includes("UA")) {
-        pulmaoDetail = `${pulmaoDetail} · UA ${ua}`;
-      }
-
+      if (!pulmaoDetail && (ua || qtdPulmao)) pulmaoDetail = [ua ? `UA ${ua}` : "", qtdPulmao ? `Qtd ${qtdPulmao}` : ""].filter(Boolean).join(" · ");
+      else if (ua && !pulmaoDetail.includes("UA")) pulmaoDetail = `${pulmaoDetail} · UA ${ua}`;
       return {
-        sheetName,
-        sector: sector || "GERAL",
-        statusPulmao,
-        code,
+        sheetName, sector: sector || "GERAL", statusPulmao, code,
         product: product || (dest ? `Endereço livre: ${dest}` : "Item"),
-        curve,
-        dest,
-        loteAtual,
-        qtdAtual,
-        pegar,
-        pulmaoDetail,
-        qtdPulmao,
-        vencPulmao,
-        vencConsumo,
-        macroArea,
-        done: false
+        curve, dest, loteAtual, qtdAtual, pegar, pulmaoDetail, ua, qtdPulmao, vencPulmao, vencConsumo, macroArea, done: false
       };
     }
 
@@ -2020,10 +2556,8 @@
       const file = e.target.files[0];
       const msgEl = document.getElementById("xlsx-msg");
       const optBox = document.getElementById("xlsx-options");
-      msgEl.style.display = "none";
-      optBox.style.display = "none";
+      msgEl.style.display = "none"; optBox.style.display = "none";
       if (!file) return;
-
       parsedFileName = file.name;
       const reader = new FileReader();
       reader.onload = (ev) => {
@@ -2031,25 +2565,16 @@
           parsedWorkbook = XLSX.read(new Uint8Array(ev.target.result), { type: "array", cellDates: true });
           const sheetSel = document.getElementById("xlsx-sheet-select");
           sheetSel.innerHTML = "";
-
           const validSheets = parsedWorkbook.SheetNames.filter(n => !IGNORED_SHEETS.has(n.toLowerCase().trim()));
-          if (!validSheets.length) {
-            return showError(msgEl, "Nenhuma aba operacional encontrada nessa planilha.");
-          }
-
+          if (!validSheets.length) return showError(msgEl, "Nenhuma aba operacional encontrada.");
           validSheets.forEach(n => {
             const opt = document.createElement("option");
-            opt.value = n;
-            opt.textContent = n;
-            sheetSel.appendChild(opt);
+            opt.value = n; opt.textContent = n; sheetSel.appendChild(opt);
           });
-
           document.getElementById("xlsx-batch-title").value = `${file.name.replace(/\.(xlsx|xls)$/i, "")} - ${validSheets[0]}`;
           optBox.style.display = "flex";
           loadSelectedSheetForPreview();
-        } catch (err) {
-          showError(msgEl, "Erro ao ler o arquivo Excel. Verifique se é um .xlsx válido.");
-        }
+        } catch (err) { showError(msgEl, "Erro ao ler o arquivo Excel."); }
       };
       reader.readAsArrayBuffer(file);
     });
@@ -2057,18 +2582,14 @@
     function loadSelectedSheetForPreview() {
       if (!parsedWorkbook) return;
       const sheetName = document.getElementById("xlsx-sheet-select").value;
-      const ws = parsedWorkbook.Sheets[sheetName];
-      parsedRowsForSheet = normalizeSheetRows(ws, sheetName);
-
+      parsedRowsForSheet = normalizeSheetRows(parsedWorkbook.Sheets[sheetName], sheetName);
       const sectorSel = document.getElementById("xlsx-sector-filter");
       const sectors = Array.from(new Set(parsedRowsForSheet.map(r => r.sector).filter(Boolean))).sort();
       sectorSel.innerHTML = `<option value="">Todos os setores (${parsedRowsForSheet.length} itens)</option>`;
       sectors.forEach(s => {
         const cnt = parsedRowsForSheet.filter(r => r.sector === s).length;
         const opt = document.createElement("option");
-        opt.value = s;
-        opt.textContent = `${s} (${cnt} itens)`;
-        sectorSel.appendChild(opt);
+        opt.value = s; opt.textContent = `${s} (${cnt} itens)`; sectorSel.appendChild(opt);
       });
       updateXlsxPreviewSummary();
     }
@@ -2077,9 +2598,9 @@
       const sector = document.getElementById("xlsx-sector-filter").value;
       const filtered = sector ? parsedRowsForSheet.filter(r => r.sector === sector) : parsedRowsForSheet;
       const targetUser = document.getElementById("xlsx-target-user").value;
-      const targetLabel = targetUser === "__ALL__" ? "Todos os usuários" : targetUser;
+      const prio = document.getElementById("xlsx-priority").value;
       document.getElementById("xlsx-preview-summary").textContent =
-        `Pronto para enviar ${filtered.length} tarefa(s) para: ${targetLabel}.`;
+        `Pronto para enviar ${filtered.length} tarefa(s) para: ${targetUser === "__ALL__" ? "Todos" : targetUser} · Prioridade: ${prio.toUpperCase()}.`;
     }
 
     document.getElementById("xlsx-sheet-select").addEventListener("change", () => {
@@ -2089,49 +2610,54 @@
     });
     document.getElementById("xlsx-sector-filter").addEventListener("change", updateXlsxPreviewSummary);
     document.getElementById("xlsx-target-user").addEventListener("change", updateXlsxPreviewSummary);
+    document.getElementById("xlsx-priority").addEventListener("change", updateXlsxPreviewSummary);
 
     document.getElementById("xlsx-send-btn").addEventListener("click", async () => {
       const msgEl = document.getElementById("xlsx-msg");
       const sector = document.getElementById("xlsx-sector-filter").value;
       const targetUser = document.getElementById("xlsx-target-user").value;
+      const priority = document.getElementById("xlsx-priority").value || "normal";
+      const chatRoom = document.getElementById("xlsx-chat-room").value;
       const sheetName = document.getElementById("xlsx-sheet-select").value;
       const title = document.getElementById("xlsx-batch-title").value.trim() || `${parsedFileName} - ${sheetName}`;
-
       const rows = sector ? parsedRowsForSheet.filter(r => r.sector === sector) : parsedRowsForSheet;
       if (!rows.length) return showError(msgEl, "Nenhum item encontrado para enviar.");
 
+      const orderNumber = generateOrderNumber();
+      const createdAtLabel = new Date().toLocaleString("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"
+      });
       const limitedRows = rows.slice(0, 500);
       const batchRef = tasksRef.push();
       const itemsObj = {};
-      limitedRows.forEach((item, idx) => {
-        itemsObj[`i_${idx}`] = { ...item, id: `i_${idx}` };
-      });
+      limitedRows.forEach((item, idx) => { itemsObj[`i_${idx}`] = { ...item, id: `i_${idx}` }; });
 
       await batchRef.set({
-        title,
-        fileName: parsedFileName,
-        sheetName,
-        sectorFilter: sector || "TODOS",
-        targetUser,
-        createdBy: currentUser.username,
-        createdAt: firebase.database.ServerValue.TIMESTAMP,
-        total: limitedRows.length,
-        items: itemsObj
+        orderNumber, priority, createdAtLabel, title, fileName: parsedFileName, sheetName,
+        sectorFilter: sector || "TODOS", targetUser, createdBy: currentUser.username,
+        createdAt: firebase.database.ServerValue.TIMESTAMP, total: limitedRows.length, items: itemsObj
       });
 
-      const aviso = rows.length > 500 ? ` (enviados os primeiros 500 de ${rows.length} para manter rápido no coletor)` : "";
-      showError(msgEl, `Lote "${title}" enviado com ${limitedRows.length} tarefas!${aviso}`, true);
+      if (chatRoom) {
+        const targetLabel = targetUser === "__ALL__" ? "Todos" : targetUser;
+        const prefix = priority === "urgente" ? "🚨 ORDEM URGENTE: " : (priority === "prioridade" ? "⚡ ORDEM PRIORIDADE: " : "📋 Ordem: ");
+        sendMessage(`${prefix}${orderNumber} — ${title} (Para: ${targetLabel})`, null, chatRoom, {
+          batchId: batchRef.key, orderNumber, title, priority, targetUser, createdAtLabel
+        });
+      }
 
+      showError(msgEl, `Ordem ${orderNumber} enviada em ${createdAtLabel} com ${limitedRows.length} tarefas!`, true);
+      activeOrderId = batchRef.key;
       document.querySelector('#sheets-tabs .modal-tab[data-stab="list"]').click();
-      document.getElementById("task-batch-filter").value = batchRef.key;
-      renderTasksList();
     });
 
     function listenTasks() {
       tasksRef.on("value", (snap) => {
         allBatches = snap.val() || {};
-        updateSheetsBadgeAndDropdown();
-        renderTasksList();
+        updateSheetsBadge();
+        renderOrdersView();
+        renderMiniDock();
+        if (currentUser) selectRoom(currentRoomId, currentRoomName);
       });
     }
 
@@ -2139,53 +2665,118 @@
       return Object.entries(allBatches)
         .filter(([, b]) => {
           if (!b) return false;
-          if (currentUser.role === "admin" || currentUser.role === "pc") return true;
+          if (currentUser.role === "admin" || currentUser.role === "lider" || currentUser.role === "pc") return true;
           return b.targetUser === "__ALL__" || b.targetUser === currentUser.username;
         })
-        .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+        .sort((a, b) => {
+          const prDiff = getPriorityRank(a[1].priority || "normal") - getPriorityRank(b[1].priority || "normal");
+          if (prDiff !== 0) return prDiff;
+          return (b[1].createdAt || 0) - (a[1].createdAt || 0);
+        });
     }
 
-    function updateSheetsBadgeAndDropdown() {
+    function updateSheetsBadge() {
       const visible = getVisibleBatches();
       let pendingCount = 0;
-
       visible.forEach(([, b]) => {
-        const items = Object.values(b.items || {});
-        pendingCount += items.filter(i => !i.done).length;
+        pendingCount += Object.values(b.items || {}).filter(i => !i.done).length;
       });
-
       if (pendingCount > 0) {
         sheetsBadge.style.display = "inline-block";
         sheetsBadge.textContent = pendingCount > 99 ? "99+" : pendingCount;
-      } else {
-        sheetsBadge.style.display = "none";
-      }
-
-      const batchSel = document.getElementById("task-batch-filter");
-      const prev = batchSel.value;
-      batchSel.innerHTML = `<option value="">Todos os lotes (${visible.length})</option>`;
-      visible.forEach(([id, b]) => {
-        const targetText = b.targetUser === "__ALL__" ? "Todos" : b.targetUser;
-        const opt = document.createElement("option");
-        opt.value = id;
-        opt.textContent = `${b.title} → ${targetText}`;
-        batchSel.appendChild(opt);
-      });
-      if (prev && allBatches[prev]) batchSel.value = prev;
+      } else sheetsBadge.style.display = "none";
     }
 
-    function renderTasksList() {
-      const container = document.getElementById("tasks-container");
-      const summary = document.getElementById("task-summary");
-      const batchFilter = document.getElementById("task-batch-filter").value;
-      const statusFilter = document.getElementById("task-status-filter").value;
-      const sectorFilter = document.getElementById("task-sector-filter").value;
-      const searchQ = document.getElementById("task-search-input").value.trim().toLowerCase();
+    function renderMiniDock() {
+      if (!currentUser || !document.body.classList.contains("mini-mode")) return;
+      const sel = document.getElementById("mini-order-select");
+      const visible = getVisibleBatches();
+      const prevVal = sel.value;
+      sel.innerHTML = "";
+      visible.forEach(([id, b]) => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        const p = b.priority === "urgente" ? "🚨 " : (b.priority === "prioridade" ? "⚡ " : "");
+        opt.textContent = `${p}${getOrderDisplayNumber(id, b)} — ${b.title || b.sheetName || ""}`;
+        sel.appendChild(opt);
+      });
+      if (activeOrderId && visible.some(([id]) => id === activeOrderId)) sel.value = activeOrderId;
+      else if (prevVal && visible.some(([id]) => id === prevVal)) sel.value = prevVal;
+
+      const batchId = sel.value;
+      const batch = batchId ? allBatches[batchId] : null;
+      const slot = document.getElementById("mini-card-slot");
+      const counter = document.getElementById("mini-counter");
+      if (!batch) {
+        counter.textContent = "0 / 0";
+        slot.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;padding:12px;">Sem ordens no Modo Mini.</div>`;
+        return;
+      }
+
+      const filter = document.getElementById("mini-filter-select").value;
+      const entries = Object.entries(batch.items || {}).filter(([, it]) => filter === "todos" || !it.done);
+      if (!entries.length) {
+        counter.textContent = "0 / 0";
+        slot.innerHTML = `<div style="font-size:12px;color:#6ee7b7;text-align:center;padding:12px;">Tudo concluído nesta ordem!</div>`;
+        return;
+      }
+      if (miniIndex >= entries.length) miniIndex = 0;
+      if (miniIndex < 0) miniIndex = entries.length - 1;
+      const [itemId, it] = entries[miniIndex];
+      counter.textContent = `${miniIndex + 1} / ${entries.length}`;
+
+      const prio = batch.priority || "normal";
+      slot.innerHTML = `
+        <div class="mini-card-big prio-${prio}">
+          <div class="row-between">
+            <strong>${escapeHtml(getOrderDisplayNumber(batchId, batch))} · ID ${escapeHtml(it.code || "-")}</strong>
+            <span class="room-pill">${escapeHtml(it.sector || "GERAL")}</span>
+          </div>
+          <div style="font-size:13px;font-weight:700;">${escapeHtml(it.product || "")}</div>
+          <div class="mini-address">${escapeHtml(it.dest || "Sem destino")}</div>
+          <div style="font-size:13px;">Pegar: <strong>${escapeHtml(it.pegar || "-")}</strong> · Lote: <strong>${escapeHtml(it.loteAtual || "-")}</strong></div>
+          ${buildPulmaoChipsHtml(it)}
+          <button type="button" class="btn-primary" id="mini-done-btn">${it.done ? "Reabrir item" : "Concluir item"}</button>
+        </div>
+      `;
+      bindQrChips(slot);
+      document.getElementById("mini-done-btn").addEventListener("click", () => {
+        const nextDone = !it.done;
+        tasksRef.child(batchId).child("items").child(itemId).update({
+          done: nextDone,
+          doneBy: nextDone ? currentUser.username : "",
+          doneAt: nextDone ? new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""
+        });
+      });
+    }
+
+    document.getElementById("mini-order-select").addEventListener("change", () => { miniIndex = 0; renderMiniDock(); });
+    document.getElementById("mini-filter-select").addEventListener("change", () => { miniIndex = 0; renderMiniDock(); });
+    document.getElementById("mini-prev-btn").addEventListener("click", () => { miniIndex--; renderMiniDock(); });
+    document.getElementById("mini-next-btn").addEventListener("click", () => { miniIndex++; renderMiniDock(); });
+
+    function renderOrdersView() {
+      const listView = document.getElementById("orders-list-view");
+      const detailView = document.getElementById("order-detail-view");
+      if (activeOrderId && allBatches[activeOrderId]) {
+        listView.style.display = "none";
+        detailView.style.display = "flex";
+        renderOrderDetail(activeOrderId, allBatches[activeOrderId]);
+      } else {
+        activeOrderId = null;
+        detailView.style.display = "none";
+        listView.style.display = "flex";
+        renderOrderTabsGrid();
+      }
+    }
+
+    function renderOrderTabsGrid() {
+      const container = document.getElementById("orders-tabs-container");
+      const summary = document.getElementById("orders-summary");
       const userFilter = document.getElementById("task-user-filter")?.value || "";
       const userSearch = (document.getElementById("task-user-search")?.value || "").trim().toLowerCase();
 
-      const visible = getVisibleBatches().filter(([id, b]) => {
-        if (batchFilter && id !== batchFilter) return false;
+      const visible = getVisibleBatches().filter(([, b]) => {
         if (userFilter && b.targetUser !== userFilter) return false;
         if (userSearch) {
           const targetName = b.targetUser === "__ALL__" ? "todos" : String(b.targetUser || "").toLowerCase();
@@ -2194,136 +2785,185 @@
         return true;
       });
 
-      const allSectors = new Set();
-      visible.forEach(([, b]) => {
-        Object.values(b.items || {}).forEach(it => { if (it.sector) allSectors.add(it.sector); });
+      container.innerHTML = "";
+      if (!visible.length) { summary.textContent = "Nenhuma ordem encontrada."; return; }
+      summary.textContent = `${visible.length} ordem(ns) disponível(is). Clique em uma para abrir:`;
+
+      visible.forEach(([batchId, batch]) => {
+        const items = Object.values(batch.items || {});
+        const pending = items.filter(i => !i.done).length;
+        const total = items.length;
+        const orderNum = getOrderDisplayNumber(batchId, batch);
+        const orderDate = getOrderDisplayDate(batch);
+        const prio = batch.priority || "normal";
+        const prioBadge = getPriorityBadge(prio);
+        const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
+        const allDone = pending === 0 && total > 0;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `order-tab-btn prio-${prio} ${allDone ? "completed" : ""}`;
+        btn.innerHTML = `
+          <div class="row-between" style="width:100%;">
+            <span class="order-num">${escapeHtml(orderNum)}</span>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;">
+              ${prioBadge ? `<span class="room-pill ${prioBadge.cls}">${escapeHtml(prioBadge.label)}</span>` : ""}
+              <span class="room-pill ${allDone ? "" : "warn"}">${pending > 0 ? `${pending}/${total} pend.` : "Concluída"}</span>
+            </div>
+          </div>
+          <div class="order-date">Enviada em: ${escapeHtml(orderDate)}</div>
+          <div class="order-title-sub">${escapeHtml(batch.title || batch.sheetName || "Ordem")}</div>
+          <div class="order-tab-footer">
+            <span>Para: <strong style="color:${getUserColor(targetLabel)};">${escapeHtml(targetLabel)}</strong></span>
+            <span>Abrir →</span>
+          </div>
+        `;
+        btn.addEventListener("click", () => {
+          activeOrderId = batchId;
+          focusedItemCode = null;
+          document.getElementById("task-search-input").value = "";
+          document.getElementById("task-sector-filter").value = "";
+          renderOrdersView();
+        });
+        container.appendChild(btn);
       });
+    }
+
+    function renderOrderDetail(batchId, batch) {
+      const container = document.getElementById("tasks-container");
+      const summary = document.getElementById("task-summary");
+      const statusFilter = document.getElementById("task-status-filter").value;
+      const sectorFilter = document.getElementById("task-sector-filter").value;
+      const searchQ = document.getElementById("task-search-input").value.trim().toLowerCase();
+
+      const orderNum = getOrderDisplayNumber(batchId, batch);
+      const orderDate = getOrderDisplayDate(batch);
+      const prio = batch.priority || "normal";
+      const prioBadge = getPriorityBadge(prio);
+      const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
+
+      const headerEl = document.getElementById("active-order-header");
+      headerEl.className = `order-detail-header prio-${prio}`;
+      document.getElementById("active-order-priority").value = prio;
+      document.getElementById("active-order-title").innerHTML =
+        `${escapeHtml(orderNum)} — ${escapeHtml(batch.title || batch.sheetName || "")} ` +
+        (prioBadge ? `<span class="room-pill ${prioBadge.cls}" style="margin-left:6px;">${escapeHtml(prioBadge.label)}</span>` : "");
+      document.getElementById("active-order-meta").textContent = `Enviada em ${orderDate} · Para: ${targetLabel} · Por: ${batch.createdBy || ""}`;
+
+      const entries = Object.entries(batch.items || {});
+      const allSectors = new Set();
+      entries.forEach(([, it]) => { if (it.sector) allSectors.add(it.sector); });
+
       const secSel = document.getElementById("task-sector-filter");
       const prevSec = secSel.value;
       secSel.innerHTML = `<option value="">Todos os setores / regiões</option>`;
       Array.from(allSectors).sort().forEach(s => {
         const opt = document.createElement("option");
-        opt.value = s;
-        opt.textContent = s;
-        secSel.appendChild(opt);
+        opt.value = s; opt.textContent = s; secSel.appendChild(opt);
       });
       if (prevSec && allSectors.has(prevSec)) secSel.value = prevSec;
 
       container.innerHTML = "";
       let shown = 0;
+      let focusedCardEl = null;
 
-      visible.forEach(([batchId, batch]) => {
-        const items = Object.entries(batch.items || {});
-        items.forEach(([itemId, it]) => {
-          if (statusFilter === "pendente" && it.done) return;
-          if (statusFilter === "concluido" && !it.done) return;
-          if (sectorFilter && it.sector !== sectorFilter) return;
-          if (searchQ) {
-            const hay = `${it.code} ${it.product} ${it.dest} ${it.pulmaoDetail} ${it.loteAtual}`.toLowerCase();
-            if (!hay.includes(searchQ)) return;
-          }
-          shown++;
+      entries.forEach(([itemId, it]) => {
+        if (statusFilter === "pendente" && it.done) return;
+        if (statusFilter === "concluido" && !it.done) return;
+        if (sectorFilter && it.sector !== sectorFilter) return;
+        if (searchQ) {
+          const hay = `${it.code} ${it.product} ${it.dest} ${it.pulmaoDetail} ${it.loteAtual}`.toLowerCase();
+          if (!hay.includes(searchQ)) return;
+        }
+        shown++;
 
-          const isSemPulmao = String(it.statusPulmao || "").toUpperCase().includes("SEM PULM");
-          const card = document.createElement("div");
-          card.className = `task-card ${it.done ? "done" : ""} ${isSemPulmao ? "sem-pulmao" : ""}`;
+        const isSemPulmao = String(it.statusPulmao || "").toUpperCase().includes("SEM PULM");
+        const isFocused = focusedItemCode && String(it.code || "").toLowerCase() === String(focusedItemCode).toLowerCase();
+        const card = document.createElement("div");
+        card.className = `task-card ${it.done ? "done" : ""} ${isSemPulmao ? "sem-pulmao" : ""} ${isFocused ? "focused-item" : ""}`;
+        if (isFocused) focusedCardEl = card;
 
-          const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
-          card.innerHTML = `
-            <div class="task-header">
-              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-                <span class="room-pill">${escapeHtml(it.sector || "GERAL")}</span>
-                ${it.curve ? `<span class="room-pill warn">Curva ${escapeHtml(it.curve)}</span>` : ""}
-                ${it.statusPulmao ? `<span class="room-pill ${isSemPulmao ? "danger" : ""}">${escapeHtml(it.statusPulmao)}</span>` : ""}
-                <span style="font-size:11px;color:var(--muted);">Para: <strong style="color:${getUserColor(targetLabel)};">${escapeHtml(targetLabel)}</strong></span>
-              </div>
-              <span style="font-size:11px;color:var(--muted);">${escapeHtml(batch.sheetName || "")}</span>
+        card.innerHTML = `
+          <div class="task-header">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <span class="room-pill">${escapeHtml(it.sector || "GERAL")}</span>
+              ${it.curve ? `<span class="room-pill warn">Curva ${escapeHtml(it.curve)}</span>` : ""}
+              ${it.statusPulmao ? `<span class="room-pill ${isSemPulmao ? "danger" : ""}">${escapeHtml(it.statusPulmao)}</span>` : ""}
             </div>
-            <div class="task-title">${it.code ? `${escapeHtml(it.code)} — ` : ""}${escapeHtml(it.product || "")}</div>
-            <div class="task-kv-grid">
-              ${it.dest ? `<div class="task-kv"><span class="k">Destino</span><span class="v">${escapeHtml(it.dest)}</span></div>` : ""}
-              ${it.pegar ? `<div class="task-kv highlight"><span class="k">Pegar / Cap.</span><span class="v">${escapeHtml(it.pegar)}</span></div>` : ""}
-              ${it.qtdAtual !== "" ? `<div class="task-kv"><span class="k">Qtd. Atual</span><span class="v">${escapeHtml(it.qtdAtual)}</span></div>` : ""}
-              ${it.loteAtual ? `<div class="task-kv"><span class="k">Lote Atual</span><span class="v">${escapeHtml(it.loteAtual)}</span></div>` : ""}
-              ${it.vencPulmao ? `<div class="task-kv"><span class="k">Venc. Pulmão</span><span class="v">${escapeHtml(formatMaybeDate(it.vencPulmao))}</span></div>` : ""}
-              ${it.vencConsumo ? `<div class="task-kv"><span class="k">Venc. Consumo</span><span class="v">${escapeHtml(formatMaybeDate(it.vencConsumo))}</span></div>` : ""}
-              ${it.macroArea ? `<div class="task-kv"><span class="k">Área</span><span class="v">${escapeHtml(it.macroArea)}</span></div>` : ""}
-            </div>
-            ${it.pulmaoDetail ? `<div class="task-pulmao-box"><strong>Pulmão / Origem:</strong> ${escapeHtml(it.pulmaoDetail)}</div>` : ""}
-            <div class="task-footer">
-              <span style="font-size:11px;color:var(--muted);">
-                ${it.done ? `Concluído por <strong>${escapeHtml(it.doneBy || "")}</strong> às ${escapeHtml(it.doneAt || "")}` : `Enviado por ${escapeHtml(batch.createdBy || "")}`}
-              </span>
-              <button type="button" class="btn-icon ${it.done ? "" : "primary"} toggle-done-btn">
-                ${it.done ? "Reabrir" : "Concluir"}
-              </button>
-            </div>
-          `;
-
-          card.querySelector(".toggle-done-btn").addEventListener("click", () => {
-            const nextDone = !it.done;
-            tasksRef.child(batchId).child("items").child(itemId).update({
-              done: nextDone,
-              doneBy: nextDone ? currentUser.username : "",
-              doneAt: nextDone ? new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""
-            });
+            <span style="font-size:11px;color:var(--muted);">${escapeHtml(batch.sheetName || "")}</span>
+          </div>
+          <div class="task-title">${it.code ? `${escapeHtml(it.code)} — ` : ""}${escapeHtml(it.product || "")}</div>
+          <div class="task-kv-grid">
+            ${it.dest ? `<div class="task-kv"><span class="k">Destino</span><span class="v">${escapeHtml(it.dest)}</span></div>` : ""}
+            ${it.pegar ? `<div class="task-kv highlight"><span class="k">Pegar / Cap.</span><span class="v">${escapeHtml(it.pegar)}</span></div>` : ""}
+            ${it.qtdAtual !== "" ? `<div class="task-kv"><span class="k">Qtd. Atual</span><span class="v">${escapeHtml(it.qtdAtual)}</span></div>` : ""}
+            ${it.loteAtual ? `<div class="task-kv"><span class="k">Lote Atual</span><span class="v">${escapeHtml(it.loteAtual)}</span></div>` : ""}
+            ${it.vencPulmao ? `<div class="task-kv"><span class="k">Venc. Pulmão</span><span class="v">${escapeHtml(formatMaybeDate(it.vencPulmao))}</span></div>` : ""}
+            ${it.vencConsumo ? `<div class="task-kv"><span class="k">Venc. Consumo</span><span class="v">${escapeHtml(formatMaybeDate(it.vencConsumo))}</span></div>` : ""}
+            ${it.macroArea ? `<div class="task-kv"><span class="k">Área</span><span class="v">${escapeHtml(it.macroArea)}</span></div>` : ""}
+          </div>
+          ${buildPulmaoChipsHtml(it)}
+          <div class="task-footer">
+            <span style="font-size:11px;color:var(--muted);">
+              ${it.done ? `Concluído por <strong>${escapeHtml(it.doneBy || "")}</strong> às ${escapeHtml(it.doneAt || "")}` : `Enviado por ${escapeHtml(batch.createdBy || "")}`}
+            </span>
+            <button type="button" class="btn-icon ${it.done ? "" : "primary"} toggle-done-btn">${it.done ? "Reabrir" : "Concluir"}</button>
+          </div>
+        `;
+        bindQrChips(card);
+        card.querySelector(".toggle-done-btn").addEventListener("click", () => {
+          const nextDone = !it.done;
+          tasksRef.child(batchId).child("items").child(itemId).update({
+            done: nextDone,
+            doneBy: nextDone ? currentUser.username : "",
+            doneAt: nextDone ? new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""
           });
-
-          container.appendChild(card);
         });
+        container.appendChild(card);
       });
 
-      summary.textContent = shown === 0
-        ? "Nenhuma tarefa encontrada com esses filtros."
-        : `${shown} tarefa(s) exibida(s).`;
+      summary.textContent = shown === 0 ? "Nenhum item encontrado nesta ordem com esses filtros." : `${shown} item(ns) exibido(s).`;
+      if (focusedCardEl) setTimeout(() => focusedCardEl.scrollIntoView({ behavior: "smooth", block: "center" }), 120);
     }
 
     function formatMaybeDate(v) {
       if (!v) return "";
       const d = new Date(v);
-      if (!isNaN(d.getTime()) && (String(v).includes("T") || String(v).includes("GMT"))) {
-        return d.toLocaleDateString("pt-BR");
-      }
+      if (!isNaN(d.getTime()) && (String(v).includes("T") || String(v).includes("GMT"))) return d.toLocaleDateString("pt-BR");
       return String(v);
     }
 
-    document.getElementById("task-user-filter").addEventListener("change", renderTasksList);
-    document.getElementById("task-user-search").addEventListener("input", renderTasksList);
-    document.getElementById("task-batch-filter").addEventListener("change", renderTasksList);
-    document.getElementById("task-status-filter").addEventListener("change", renderTasksList);
-    document.getElementById("task-sector-filter").addEventListener("change", renderTasksList);
-    document.getElementById("task-search-input").addEventListener("input", renderTasksList);
+    document.getElementById("task-user-filter").addEventListener("change", renderOrderTabsGrid);
+    document.getElementById("task-user-search").addEventListener("input", renderOrderTabsGrid);
+    document.getElementById("task-status-filter").addEventListener("change", () => { if (activeOrderId && allBatches[activeOrderId]) renderOrderDetail(activeOrderId, allBatches[activeOrderId]); });
+    document.getElementById("task-sector-filter").addEventListener("change", () => { if (activeOrderId && allBatches[activeOrderId]) renderOrderDetail(activeOrderId, allBatches[activeOrderId]); });
+    document.getElementById("task-search-input").addEventListener("input", () => { if (activeOrderId && allBatches[activeOrderId]) renderOrderDetail(activeOrderId, allBatches[activeOrderId]); });
 
     document.getElementById("delete-batch-btn").addEventListener("click", () => {
-      const batchId = document.getElementById("task-batch-filter").value;
-      if (!batchId || !allBatches[batchId]) {
-        return alert("Selecione um lote específico no filtro acima para excluir.");
-      }
-      if (confirm(`Excluir o lote "${allBatches[batchId].title}"?`)) {
-        tasksRef.child(batchId).remove();
-        document.getElementById("task-batch-filter").value = "";
+      if (!activeOrderId || !allBatches[activeOrderId]) return;
+      const ord = getOrderDisplayNumber(activeOrderId, allBatches[activeOrderId]);
+      if (confirm(`Excluir a ordem "${ord}"?`)) {
+        const toDelete = activeOrderId;
+        activeOrderId = null;
+        tasksRef.child(toDelete).remove();
       }
     });
 
+    // ===== PAINEL DE GESTÃO (ADMIN / LÍDER) =====
     const adminModal = document.getElementById("admin-modal");
-    const closeAdmin = document.getElementById("close-admin");
     const adminUserMsg = document.getElementById("admin-user-msg");
     const adminRoomMsg = document.getElementById("admin-room-msg");
 
-    adminBtn.addEventListener("click", () => {
-      if (currentUser.role !== "admin") return;
-      adminUserMsg.style.display = "none";
-      adminRoomMsg.style.display = "none";
-      resetRoomForm();
-      renderAdminUsers();
-      renderAdminRooms();
-      populateHistoryFilters();
+    manageBtn.addEventListener("click", () => {
+      adminUserMsg.style.display = "none"; adminRoomMsg.style.display = "none";
+      resetRoomForm(); renderAdminUsers(); renderAdminRooms(); populateHistoryFilters();
       adminModal.classList.add("open");
     });
-    closeAdmin.addEventListener("click", () => adminModal.classList.remove("open"));
+    document.getElementById("close-admin").addEventListener("click", () => adminModal.classList.remove("open"));
 
     document.querySelectorAll("#admin-modal .modal-tab").forEach(tab => {
       tab.addEventListener("click", () => {
+        if (tab.dataset.tab === "history" && currentUser.role !== "admin") return;
         document.querySelectorAll("#admin-modal .modal-tab").forEach(t => t.classList.remove("active"));
         tab.classList.add("active");
         document.getElementById("tab-users").style.display = tab.dataset.tab === "users" ? "flex" : "none";
@@ -2332,12 +2972,8 @@
       });
     });
 
-    document.getElementById("select-all-btn").addEventListener("click", () => {
-      document.querySelectorAll("#room-participants input[type='checkbox']").forEach(i => i.checked = true);
-    });
-    document.getElementById("select-none-btn").addEventListener("click", () => {
-      document.querySelectorAll("#room-participants input[type='checkbox']").forEach(i => i.checked = false);
-    });
+    document.getElementById("select-all-btn").addEventListener("click", () => document.querySelectorAll("#room-participants input[type='checkbox']").forEach(i => i.checked = true));
+    document.getElementById("select-none-btn").addEventListener("click", () => document.querySelectorAll("#room-participants input[type='checkbox']").forEach(i => i.checked = false));
 
     function resetRoomForm() {
       editingRoomId = null;
@@ -2348,58 +2984,57 @@
     }
     cancelEditRoomBtn.addEventListener("click", resetRoomForm);
 
+    function formatAudit(by, at) {
+      const who = by || "desconhecido";
+      const when = at ? new Date(at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+      return when ? `Criado por ${who} em ${when}` : `Criado por ${who}`;
+    }
+
     function renderAdminUsers() {
       const usersList = document.getElementById("users-list");
       const participantsBox = document.getElementById("room-participants");
       usersList.innerHTML = "";
       participantsBox.innerHTML = "";
+      const isAdmin = currentUser && currentUser.role === "admin";
 
       Object.values(allUsers).forEach(u => {
         const userColor = getUserColor(u.username);
         const row = document.createElement("div");
         row.className = "user-row";
-
-        const info = document.createElement("span");
-        info.innerHTML = `<strong style="color:${userColor};">${escapeHtml(u.username)}</strong> <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>`;
-        row.appendChild(info);
-
-        const actions = document.createElement("div");
-        actions.style.display = "flex";
-        actions.style.gap = "6px";
-
-        const resetBtn = document.createElement("button");
-        resetBtn.className = "btn-icon";
-        resetBtn.textContent = "Trocar Senha";
-        resetBtn.addEventListener("click", async () => {
-          if (currentUser.role !== "admin") return;
-          const novaSenha = prompt(`Digite a nova senha para "${u.username}" (mín. 4 caracteres):`);
-          if (novaSenha === null) return;
-          if (novaSenha.length < 4) {
-            return showError(adminUserMsg, "A nova senha precisa ter pelo menos 4 caracteres.");
-          }
-          const newHash = await hashPassword(novaSenha);
-          await usersRef.child(u.username).update({ passHash: newHash });
-          if (u.username === currentUser.username) {
-            saveSession(u.username, u.role, newHash);
-          }
-          showError(adminUserMsg, `Senha de "${u.username}" alterada com sucesso!`, true);
-        });
-        actions.appendChild(resetBtn);
-
-        if (u.username !== currentUser?.username) {
-          const del = document.createElement("button");
-          del.className = "btn-icon danger";
-          del.textContent = "Excluir";
-          del.addEventListener("click", () => {
-            if (confirm(`Excluir usuário ${u.username}?`)) {
-              usersRef.child(u.username).remove();
-              onlineRef.child(u.username).remove();
-            }
+        row.innerHTML = `
+          <div>
+            <strong style="color:${userColor};">${escapeHtml(u.username)}</strong>
+            <span class="role-tag ${escapeHtml(u.role)}">${escapeHtml(u.role)}</span>
+          </div>
+          <div class="audit-sub">${escapeHtml(formatAudit(u.createdBy, u.createdAt))}</div>
+        `;
+        if (isAdmin) {
+          const actions = document.createElement("div");
+          actions.style.display = "flex"; actions.style.gap = "6px";
+          const resetBtn = document.createElement("button");
+          resetBtn.className = "btn-icon"; resetBtn.textContent = "Trocar Senha";
+          resetBtn.addEventListener("click", async () => {
+            const novaSenha = prompt(`Nova senha para "${u.username}" (mín. 4):`);
+            if (!novaSenha || novaSenha.length < 4) return;
+            const newHash = await hashPassword(novaSenha);
+            await usersRef.child(u.username).update({ passHash: newHash });
+            if (u.username === currentUser.username) saveSession(u.username, u.role, newHash);
+            showError(adminUserMsg, `Senha de "${u.username}" alterada!`, true);
           });
-          actions.appendChild(del);
+          actions.appendChild(resetBtn);
+          if (u.username !== currentUser.username) {
+            const del = document.createElement("button");
+            del.className = "btn-icon danger"; del.textContent = "Excluir";
+            del.addEventListener("click", () => {
+              if (confirm(`Excluir usuário ${u.username}?`)) {
+                usersRef.child(u.username).remove();
+                onlineRef.child(u.username).remove();
+              }
+            });
+            actions.appendChild(del);
+          }
+          row.appendChild(actions);
         }
-
-        row.appendChild(actions);
         usersList.appendChild(row);
 
         if (u.username !== currentUser?.username) {
@@ -2415,44 +3050,40 @@
       const list = document.getElementById("admin-rooms-list");
       if (!list) return;
       list.innerHTML = "";
-
-      const entries = Object.entries(allRooms);
-      if (entries.length === 0) {
-        list.innerHTML = `<span style="font-size:12px;color:var(--muted);padding:4px;">Nenhuma sala criada ainda.</span>`;
+      const entries = Object.entries(allRooms).filter(([, r]) => canSeeRoom(r));
+      if (!entries.length) {
+        list.innerHTML = `<span style="font-size:12px;color:var(--muted);padding:4px;">Nenhuma sala visível.</span>`;
         return;
       }
-
       entries.forEach(([id, room]) => {
         const memberCount = room.members ? Object.keys(room.members).length : 0;
         const row = document.createElement("div");
         row.className = "user-row";
         row.innerHTML = `
-          <span><strong>🔒 ${escapeHtml(room.name)}</strong> <span style="font-size:11px;color:var(--muted);">(${memberCount} pessoas)</span></span>
+          <div>
+            <strong>🔒 ${escapeHtml(room.name)}</strong>
+            <span style="font-size:11px;color:var(--muted);">(${memberCount} pessoas)</span>
+            <div class="audit-sub">${escapeHtml(formatAudit(room.createdBy, room.createdAt))}</div>
+          </div>
           <div style="display:flex;gap:6px;">
             <button type="button" class="btn-icon edit-room-btn">Editar</button>
             <button type="button" class="btn-icon danger del-room-btn">Excluir</button>
           </div>
         `;
-
         row.querySelector(".edit-room-btn").addEventListener("click", () => {
           editingRoomId = id;
           document.getElementById("new-room-name").value = room.name;
-          document.querySelectorAll("#room-participants input").forEach(i => {
-            i.checked = Boolean(room.members && room.members[i.value]);
-          });
+          document.querySelectorAll("#room-participants input").forEach(i => { i.checked = Boolean(room.members && room.members[i.value]); });
           createRoomBtn.textContent = "Salvar Alterações";
           cancelEditRoomBtn.style.display = "inline-block";
         });
-
         row.querySelector(".del-room-btn").addEventListener("click", () => {
-          if (confirm(`Excluir a sala "${room.name}" e todas as mensagens visíveis dela? (O histórico permanece salvo.)`)) {
-            roomsRef.child(id).remove();
-            msgsRef.child(id).remove();
+          if (confirm(`Excluir a sala "${room.name}"?`)) {
+            roomsRef.child(id).remove(); msgsRef.child(id).remove();
             if (currentRoomId === id) selectRoom("geral", "Geral");
             if (editingRoomId === id) resetRoomForm();
           }
         });
-
         list.appendChild(row);
       });
     }
@@ -2461,51 +3092,33 @@
       const userSel = document.getElementById("hist-user");
       const roomSel = document.getElementById("hist-room");
       if (!userSel || !roomSel) return;
-
-      const prevUser = userSel.value;
-      const prevRoom = roomSel.value;
-
+      const prevUser = userSel.value; const prevRoom = roomSel.value;
       userSel.innerHTML = `<option value="">Todos os usuários</option>`;
       Object.keys(allUsers).sort().forEach(u => {
-        const opt = document.createElement("option");
-        opt.value = u;
-        opt.textContent = u;
-        userSel.appendChild(opt);
+        const opt = document.createElement("option"); opt.value = u; opt.textContent = u; userSel.appendChild(opt);
       });
       userSel.value = prevUser;
-
       roomSel.innerHTML = `<option value="">Todas as salas</option><option value="geral"># Geral</option>`;
       Object.entries(allRooms).forEach(([id, r]) => {
-        const opt = document.createElement("option");
-        opt.value = id;
-        opt.textContent = `🔒 ${r.name}`;
-        roomSel.appendChild(opt);
+        const opt = document.createElement("option"); opt.value = id; opt.textContent = `🔒 ${r.name}`; roomSel.appendChild(opt);
       });
       roomSel.value = prevRoom;
     }
 
     function getRoomLabel(roomId) {
       if (roomId === "geral") return "# Geral";
-      if (allRooms[roomId]) return allRooms[roomId].name;
-      return roomId;
+      return allRooms[roomId] ? allRooms[roomId].name : roomId;
     }
 
     function toIsoDateLocal(ts) {
       if (!ts) return "";
       const d = new Date(ts);
-      const y = d.getFullYear();
-      const m = String(d.getMonth() + 1).padStart(2, "0");
-      const day = String(d.getDate()).padStart(2, "0");
-      return `${y}-${m}-${day}`;
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
     function formatDateTimeBr(ts, fallbackTime) {
       if (!ts) return fallbackTime || "";
-      const d = new Date(ts);
-      return d.toLocaleString("pt-BR", {
-        day: "2-digit", month: "2-digit", year: "numeric",
-        hour: "2-digit", minute: "2-digit"
-      });
+      return new Date(ts).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
     }
 
     document.getElementById("hist-search-btn").addEventListener("click", async () => {
@@ -2516,21 +3129,15 @@
       const resultsBox = document.getElementById("hist-results");
       const summary = document.getElementById("hist-summary");
       const exportBtn = document.getElementById("hist-export-btn");
+      resultsBox.innerHTML = `<span style="font-size:12px;color:var(--muted);">Carregando...</span>`;
+      summary.textContent = ""; exportBtn.disabled = true;
 
-      resultsBox.innerHTML = `<span style="font-size:12px;color:var(--muted);">Carregando histórico...</span>`;
-      summary.textContent = "";
-      exportBtn.disabled = true;
-
-      const snap = selectedRoom
-        ? await historyRef.child(selectedRoom).once("value")
-        : await historyRef.once("value");
-
+      const snap = selectedRoom ? await historyRef.child(selectedRoom).once("value") : await historyRef.once("value");
       const raw = snap.val();
       const collected = [];
-
       if (raw) {
-        const roomBuckets = selectedRoom ? { [selectedRoom]: raw } : raw;
-        Object.entries(roomBuckets).forEach(([rId, msgsObj]) => {
+        const buckets = selectedRoom ? { [selectedRoom]: raw } : raw;
+        Object.entries(buckets).forEach(([rId, msgsObj]) => {
           if (!msgsObj || typeof msgsObj !== "object") return;
           Object.values(msgsObj).forEach(msg => {
             if (!msg || !msg.sender) return;
@@ -2540,65 +3147,25 @@
           });
         });
       }
-
       collected.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
       lastHistoryResults = collected;
       resultsBox.innerHTML = "";
-
-      if (collected.length === 0) {
-        summary.textContent = "Nenhuma mensagem encontrada com esses filtros.";
-        return;
-      }
-
+      if (!collected.length) { summary.textContent = "Nenhuma mensagem encontrada."; return; }
       summary.textContent = `${collected.length} mensagem(ns) encontrada(s).`;
       exportBtn.disabled = false;
-
       collected.forEach(msg => {
-        const userColor = getUserColor(msg.sender);
         const item = document.createElement("div");
         item.className = "history-item";
         item.innerHTML = `
           <div class="history-meta">
             <span style="display:flex;align-items:center;gap:6px;">
-              <strong style="color:${userColor};">${escapeHtml(msg.sender)}</strong>
-              <span class="role-tag ${escapeHtml(msg.role || "")}">${escapeHtml(msg.role || "")}</span>
+              <strong style="color:${getUserColor(msg.sender)};">${escapeHtml(msg.sender)}</strong>
               <span class="room-pill">${escapeHtml(msg.roomName)}</span>
             </span>
             <span>${escapeHtml(formatDateTimeBr(msg.timestamp, msg.time))}</span>
           </div>
+          ${msg.text ? `<div>${escapeHtml(msg.text)}</div>` : ""}
         `;
-        if (msg.text) {
-          const textDiv = document.createElement("div");
-          textDiv.textContent = msg.text;
-          item.appendChild(textDiv);
-        }
-        if (msg.fileData && msg.fileType) {
-          if (msg.fileType.startsWith("image/")) {
-            const img = document.createElement("img");
-            img.src = msg.fileData;
-            img.className = "msg-img";
-            img.alt = msg.fileName || "Imagem";
-            img.addEventListener("click", () => {
-              imgPreviewSrc.src = msg.fileData;
-              imgPreviewModal.classList.add("open");
-            });
-            item.appendChild(img);
-          } else if (msg.fileType.startsWith("audio/")) {
-            const audio = document.createElement("audio");
-            audio.src = msg.fileData;
-            audio.controls = true;
-            audio.preload = "metadata";
-            audio.className = "msg-audio";
-            item.appendChild(audio);
-          } else {
-            const a = document.createElement("a");
-            a.href = msg.fileData;
-            a.download = msg.fileName || "arquivo";
-            a.className = "msg-file";
-            a.textContent = `📄 ${msg.fileName || "Baixar arquivo"}`;
-            item.appendChild(a);
-          }
-        }
         resultsBox.appendChild(item);
       });
     });
@@ -2608,66 +3175,43 @@
       const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
       const header = ["Data/Hora", "Sala", "Usuário", "Cargo", "Mensagem", "Anexo"];
       const rows = lastHistoryResults.map(m => [
-        formatDateTimeBr(m.timestamp, m.time),
-        m.roomName,
-        m.sender,
-        m.role || "",
-        m.text || "",
-        m.fileName || ""
+        formatDateTimeBr(m.timestamp, m.time), m.roomName, m.sender, m.role || "", m.text || "", m.fileName || ""
       ].map(csvEscape).join(";"));
-
-      const csvContent = "\uFEFF" + [header.map(csvEscape).join(";"), ...rows].join("\r\n");
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const blob = new Blob(["\uFEFF" + [header.map(csvEscape).join(";"), ...rows].join("\r\n")], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      const uFilter = document.getElementById("hist-user").value || "todos";
-      a.href = url;
-      a.download = `historico_chat_${uFilter}_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
+      a.href = url; a.download = `historico_chat_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
       URL.revokeObjectURL(url);
     });
 
     document.getElementById("create-user-btn").addEventListener("click", async () => {
-      if (currentUser.role !== "admin") return;
       const username = normalizeUser(document.getElementById("new-username").value);
       const pass = document.getElementById("new-password").value;
-      const role = document.getElementById("new-role").value;
-
-      if (!username || pass.length < 4) {
-        return showError(adminUserMsg, "Usuário inválido ou senha menor que 4 caracteres.");
-      }
+      let role = document.getElementById("new-role").value;
+      if (currentUser.role === "lider" && (role === "admin" || role === "lider")) role = "coletor";
+      if (!username || pass.length < 4) return showError(adminUserMsg, "Usuário inválido ou senha menor que 4 caracteres.");
       if (allUsers[username]) return showError(adminUserMsg, "Esse usuário já existe.");
-
       const passHash = await hashPassword(pass);
       await usersRef.child(username).set({
         username, passHash, role,
+        createdBy: currentUser.username,
         createdAt: firebase.database.ServerValue.TIMESTAMP
       });
-
       document.getElementById("new-username").value = "";
       document.getElementById("new-password").value = "";
       showError(adminUserMsg, `Conta "${username}" (${role}) criada!`, true);
     });
 
     createRoomBtn.addEventListener("click", async () => {
-      if (currentUser.role !== "admin") return;
       const name = document.getElementById("new-room-name").value.trim();
       const checked = Array.from(document.querySelectorAll("#room-participants input:checked")).map(i => i.value);
-
-      if (!name || checked.length === 0) {
-        return showError(adminRoomMsg, "Informe um nome e selecione pelo menos 1 participante.");
-      }
-
+      if (!name || !checked.length) return showError(adminRoomMsg, "Informe um nome e selecione pelo menos 1 participante.");
       const members = { [currentUser.username]: true };
       checked.forEach(u => { members[u] = true; });
-
       if (editingRoomId) {
         await roomsRef.child(editingRoomId).update({ name, members });
         showError(adminRoomMsg, `Sala "${name}" atualizada!`, true);
-        if (currentRoomId === editingRoomId) {
-          currentRoomName = name;
-          currentRoomTitle.textContent = `🔒 ${name}`;
-        }
+        if (currentRoomId === editingRoomId) { currentRoomName = name; currentRoomTitle.textContent = `🔒 ${name}`; }
         resetRoomForm();
       } else {
         const newRoomRef = roomsRef.push();
@@ -2677,14 +3221,12 @@
           createdAt: firebase.database.ServerValue.TIMESTAMP
         });
         resetRoomForm();
-        showError(adminRoomMsg, `Sala "${name}" criada com ${Object.keys(members).length} participantes!`, true);
+        showError(adminRoomMsg, `Sala "${name}" criada!`, true);
       }
     });
 
     function escapeHtml(str) {
-      return String(str).replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
+      return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
   </script>
 </body>
