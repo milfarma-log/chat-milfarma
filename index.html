@@ -370,6 +370,15 @@
       object-fit: cover;
     }
 
+    .msg-audio {
+      width: 240px;
+      max-width: 100%;
+      height: 36px;
+      margin-top: 6px;
+      display: block;
+      border-radius: 8px;
+    }
+
     .msg-file {
       display: inline-flex;
       align-items: center;
@@ -439,7 +448,7 @@
       flex-shrink: 0;
     }
 
-    #attach-btn {
+    #attach-btn, #record-btn {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -453,7 +462,17 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    #attach-btn:hover { border-color: var(--accent-bright); }
+    #attach-btn:hover, #record-btn:hover { border-color: var(--accent-bright); }
+    #record-btn.recording {
+      background: rgba(239, 68, 68, 0.25);
+      border-color: var(--danger);
+      color: #fecaca;
+      animation: pulse-rec 1.1s infinite;
+    }
+    @keyframes pulse-rec {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
+      50% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
 
     #msg-input { flex: 1; height: 40px; }
     #send-btn {
@@ -878,6 +897,7 @@
       <form class="input-bar" id="chat-form">
         <input type="file" id="file-input" style="display:none;" accept="image/*,.pdf,.xlsx,.xls,.csv,.txt,.doc,.docx,.zip" />
         <button type="button" id="attach-btn" title="Enviar imagem ou arquivo">📎</button>
+        <button type="button" id="record-btn" title="Gravar áudio (clique para iniciar/enviar)">🎙️</button>
         <input type="text" id="msg-input" placeholder="Digite ou bipe um código/endereço..." autocomplete="off" />
         <button type="submit" id="send-btn">Enviar</button>
       </form>
@@ -1170,7 +1190,7 @@
 
       if ("Notification" in window && Notification.permission === "granted") {
         const n = new Notification(`${msg.sender} — ${currentRoomName}`, {
-          body: msg.text || (msg.fileName ? `Arquivo: ${msg.fileName}` : "Nova mensagem"),
+          body: msg.text || (msg.fileType && msg.fileType.startsWith("audio/") ? "Áudio recebido" : (msg.fileName ? `Arquivo: ${msg.fileName}` : "Nova mensagem")),
           icon: BASE_ICON_SRC
         });
         n.onclick = () => { window.focus(); n.close(); };
@@ -1197,6 +1217,12 @@
     let isFirstMsgLoad = true;
     let activeMsgListener = null;
     let myPresenceRef = null;
+
+    // Estado de gravação de áudio
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordingTimer = null;
+    let isRecording = false;
 
     // Sessão inteligente:
     // - PC/Admin: desloga tudo ao fechar o navegador/aba (sessionStorage)
@@ -1262,6 +1288,7 @@
     const msgInput = document.getElementById("msg-input");
     const fileInput = document.getElementById("file-input");
     const attachBtn = document.getElementById("attach-btn");
+    const recordBtn = document.getElementById("record-btn");
     const imgPreviewModal = document.getElementById("img-preview-modal");
     const imgPreviewSrc = document.getElementById("img-preview-src");
     const createRoomBtn = document.getElementById("create-room-btn");
@@ -1643,6 +1670,13 @@
                 imgPreviewModal.classList.add("open");
               });
               div.appendChild(img);
+            } else if (msg.fileType.startsWith("audio/")) {
+              const audio = document.createElement("audio");
+              audio.src = msg.fileData;
+              audio.controls = true;
+              audio.preload = "metadata";
+              audio.className = "msg-audio";
+              div.appendChild(audio);
             } else {
               const a = document.createElement("a");
               a.href = msg.fileData;
@@ -1690,6 +1724,76 @@
 
       msgsRef.child(currentRoomId).push(payload);
       historyRef.child(currentRoomId).push(payload);
+    }
+
+    // ===== GRAVAÇÃO E ENVIO DE ÁUDIO =====
+    recordBtn.addEventListener("click", async () => {
+      if (isRecording) {
+        stopRecording();
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Este navegador não suporta gravação de áudio.");
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunks = [];
+        const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+          ? "audio/webm;codecs=opus"
+          : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+        const options = mimeType ? { mimeType, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 };
+
+        mediaRecorder = new MediaRecorder(stream, options);
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data && e.data.size > 0) audioChunks.push(e.data);
+        };
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const finalType = mediaRecorder.mimeType || "audio/webm";
+          const blob = new Blob(audioChunks, { type: finalType });
+          if (blob.size < 500) return;
+          if (blob.size > 1.5 * 1024 * 1024) {
+            alert("Áudio muito grande. Tente gravar uma mensagem mais curta (até 60s).");
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const ext = finalType.includes("mp4") ? "m4a" : "webm";
+            sendMessage("", {
+              data: ev.target.result,
+              name: `audio_${Date.now()}.${ext}`,
+              type: finalType
+            });
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start();
+        isRecording = true;
+        recordBtn.classList.add("recording");
+        recordBtn.textContent = "⏹️";
+        recordBtn.title = "Clique para parar e enviar o áudio";
+        msgInput.placeholder = "Gravando áudio... (máx. 60s)";
+
+        recordingTimer = setTimeout(() => {
+          if (isRecording) stopRecording();
+        }, 60000);
+      } catch (err) {
+        alert("Não foi possível acessar o microfone. Verifique a permissão do navegador.");
+      }
+    });
+
+    function stopRecording() {
+      isRecording = false;
+      clearTimeout(recordingTimer);
+      recordBtn.classList.remove("recording");
+      recordBtn.textContent = "🎙️";
+      recordBtn.title = "Gravar áudio (clique para iniciar/enviar)";
+      msgInput.placeholder = "Digite ou bipe um código/endereço...";
+      if (mediaRecorder && mediaRecorder.state !== "inactive") {
+        mediaRecorder.stop();
+      }
     }
 
     attachBtn.addEventListener("click", () => fileInput.click());
@@ -2459,6 +2563,13 @@
               imgPreviewModal.classList.add("open");
             });
             item.appendChild(img);
+          } else if (msg.fileType.startsWith("audio/")) {
+            const audio = document.createElement("audio");
+            audio.src = msg.fileData;
+            audio.controls = true;
+            audio.preload = "metadata";
+            audio.className = "msg-audio";
+            item.appendChild(audio);
           } else {
             const a = document.createElement("a");
             a.href = msg.fileData;
