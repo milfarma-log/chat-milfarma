@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#05382c" />
   <link rel="icon" type="image/png" href="favicon.png.png?v=2" />
   <link rel="apple-touch-icon" href="favicon.png.png?v=2" />
   <meta charset="UTF-8" />
@@ -627,15 +629,19 @@
 
     /* Modais */
     .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 100;
-    }
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 250;
+}
+
+#qr-modal {
+  z-index: 300;
+}
     .modal-backdrop.open { display: flex; }
 
     .modal {
@@ -1399,6 +1405,10 @@
     const onlineRef = db.ref("online");
     const kickRef = db.ref("sessoes_derrubadas");
     const tasksRef = db.ref("tarefas_planilhas");
+   if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
 
     const TWITCH_COLORS = [
       "#ff6b6b", "#ff9f43", "#feca57", "#48dbfb",
