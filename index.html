@@ -351,6 +351,20 @@
       background: var(--coletor-msg);
       border-color: #244a40;
     }
+    .msg.system-notice {
+      align-self: center;
+      max-width: 94%;
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #d1fae5;
+      font-size: 12px;
+      padding: 7px 12px;
+    }
+    .msg.system-notice.deleted {
+      background: rgba(239, 68, 68, 0.1);
+      border-color: rgba(239, 68, 68, 0.45);
+      color: #fecaca;
+    }
 
     .msg-meta {
       display: flex;
@@ -428,6 +442,19 @@
     .order-chat-card.prio-urgente {
       border-left-color: var(--danger);
       background: rgba(239, 68, 68, 0.08);
+    }
+    .order-chat-card.is-completed {
+      border-left-color: var(--success);
+      opacity: 0.85;
+    }
+    .order-chat-card.is-deleted {
+      border-left-color: var(--danger);
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .order-chat-card.is-deleted .order-chat-num,
+    .order-chat-card.is-deleted .order-chat-sub {
+      text-decoration: line-through;
     }
     .order-chat-top {
       display: flex;
@@ -589,6 +616,14 @@
     }
     body.mini-mode header h1 {
       font-size: 13px;
+    }
+    body.mini-mode header #mini-room-select {
+      display: inline-block !important;
+      width: auto;
+      max-width: 120px;
+      padding: 5px 8px;
+      font-size: 12px;
+      height: 30px;
     }
     #mini-dock {
       display: none;
@@ -760,6 +795,11 @@
       background: rgba(239, 68, 68, 0.18);
       color: #fca5a5;
       border-color: rgba(239, 68, 68, 0.5);
+    }
+    .room-pill.done {
+      background: rgba(34, 197, 94, 0.18);
+      color: #86efac;
+      border-color: rgba(34, 197, 94, 0.5);
     }
 
     .order-tabs-grid {
@@ -1059,6 +1099,7 @@
     </div>
     <div class="header-actions">
       <button class="btn-icon" id="mini-toggle-btn" style="display:none;" title="Alternar Modo Mini para tela dividida">Modo Mini</button>
+      <select id="mini-room-select" style="display:none;" title="Chats em que você participa"></select>
       <button class="btn-icon" id="sheets-btn" style="display:none;">Planilhas<span class="badge-count" id="sheets-badge" style="display:none;">0</span></button>
       <a href="Gerador_Universal-v6.html" target="_blank" class="btn-icon" style="text-decoration:none;">Gerador</a>
       <button class="btn-icon online-btn" id="online-btn" style="display:none;" title="Ver quem está online">
@@ -1406,6 +1447,7 @@
     const onlineRef = db.ref("online");
     const kickRef = db.ref("sessoes_derrubadas");
     const tasksRef = db.ref("tarefas_planilhas");
+    const closedOrdersRef = db.ref("ordens_encerradas");
 
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
@@ -1474,7 +1516,7 @@
     }
 
     function notifyNewMessage(msg) {
-      if (!document.hidden) return;
+      if (!document.hidden || msg.systemNotice) return;
       unreadCount++;
       updateTabBadge(unreadCount);
       if ("Notification" in window && Notification.permission === "granted") {
@@ -1502,6 +1544,7 @@
     let allUsers = {};
     let allRooms = {};
     let allBatches = {};
+    let closedOrders = {};
     let onlineData = {};
     let activeOrderId = null;
     let focusedItemCode = null;
@@ -1556,6 +1599,7 @@
     const authSubmit = document.getElementById("auth-submit");
     const headerTitle = document.getElementById("header-title");
     const miniToggleBtn = document.getElementById("mini-toggle-btn");
+    const miniRoomSelect = document.getElementById("mini-room-select");
     const sheetsBtn = document.getElementById("sheets-btn");
     const sheetsBadge = document.getElementById("sheets-badge");
     const sheetsModal = document.getElementById("sheets-modal");
@@ -1598,8 +1642,32 @@
 
     miniToggleBtn.addEventListener("click", () => {
       document.body.classList.toggle("mini-mode");
+      syncMiniRoomSelect();
       renderMiniDock();
     });
+
+    miniRoomSelect.addEventListener("change", (e) => {
+      const id = e.target.value;
+      if (id === "geral") return selectRoom("geral", "Geral");
+      const room = allRooms[id];
+      if (room && canSeeRoom(room)) selectRoom(id, room.name);
+    });
+
+    function syncMiniRoomSelect() {
+      if (!miniRoomSelect || !currentUser) return;
+      miniRoomSelect.style.display = "inline-block";
+      const prev = currentRoomId;
+      miniRoomSelect.innerHTML = `<option value="geral"># Geral</option>`;
+      Object.entries(allRooms).forEach(([id, room]) => {
+        if (canSeeRoom(room)) {
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = `🔒 ${room.name}`;
+          miniRoomSelect.appendChild(opt);
+        }
+      });
+      miniRoomSelect.value = Array.from(miniRoomSelect.options).some(o => o.value === prev) ? prev : "geral";
+    }
 
     db.ref(".info/connected").on("value", (snap) => {
       const connected = snap.val() === true;
@@ -1624,7 +1692,7 @@
         const val = snap.val();
         if (!val || !val.kickedAt) return;
         if (val.kickedAt >= loginTimestamp - 1500) {
-          alert(`Sua sessão foi encerrada pelo administrador (${val.by || "admin"}).`);
+          alert(`A sua sessão foi encerrada pelo administrador (${val.by || "admin"}).`);
           if (myPresenceRef) {
             try { await myPresenceRef.remove(); } catch (e) {}
           }
@@ -1763,7 +1831,7 @@
         if (lastColetor) {
           authUser.value = lastColetor;
           authPass.value = "";
-          authSubtitle.textContent = `Olá, ${lastColetor}. Digite sua senha para continuar.`;
+          authSubtitle.textContent = `Olá, ${lastColetor}. Digite a sua senha para continuar.`;
           setTimeout(() => authPass.focus(), 100);
         }
       }
@@ -1834,7 +1902,9 @@
       registerPresence();
       listenForKick();
       loadUsersAndRooms();
+      listenClosedOrders();
       listenTasks();
+      syncMiniRoomSelect();
       selectRoom("geral", "Geral");
     }
 
@@ -1868,7 +1938,7 @@
       document.getElementById("my-current-pass").value = "";
       document.getElementById("my-new-pass").value = "";
       document.getElementById("my-confirm-pass").value = "";
-      showError(myPassMsg, "Sua senha foi alterada com sucesso!", true);
+      showError(myPassMsg, "A sua senha foi alterada com sucesso!", true);
     });
 
     toggleSidebarBtn.addEventListener("click", () => sidebar.classList.toggle("open"));
@@ -1926,6 +1996,7 @@
           selectRoom("geral", "Geral");
         }
 
+        syncMiniRoomSelect();
         renderAdminRooms();
         populateHistoryFilters();
       });
@@ -2026,10 +2097,74 @@
       mentionBox.classList.add("open");
     });
 
+    function renderOrderCardsInChat() {
+      document.querySelectorAll(".order-chat-card[data-batch-id]").forEach((card) => {
+        const batchId = card.dataset.batchId;
+        const itemCode = card.dataset.itemCode || "";
+        const refOrderNum = card.dataset.orderNumber || "ORD";
+        const refTitle = card.dataset.title || "Ordem";
+        const refPrio = card.dataset.priority || "normal";
+        const refTarget = card.dataset.targetUser || "Todos";
+        const refDate = card.dataset.createdAtLabel || "";
+
+        const latestBatch = allBatches[batchId];
+        const closedInfo = closedOrders[batchId];
+        const isDeleted = Boolean(closedInfo && closedInfo.status === "excluida") || (!latestBatch && card.dataset.status === "excluida");
+        const isCompleted = Boolean(latestBatch && latestBatch.status === "concluida");
+
+        const prio = (latestBatch && latestBatch.priority) || refPrio || "normal";
+        const badge = getPriorityBadge(prio);
+        const target = (latestBatch && latestBatch.targetUser) || refTarget || "Todos";
+        const targetLabel = target === "__ALL__" ? "Todos" : target;
+        const title = (latestBatch && latestBatch.title) || (closedInfo && closedInfo.title) || refTitle;
+        const dateLabel = (latestBatch && getOrderDisplayDate(latestBatch)) || refDate;
+
+        card.className = `order-chat-card prio-${prio} ${isCompleted ? "is-completed" : ""} ${isDeleted ? "is-deleted" : ""}`;
+
+        let statusPill = badge
+          ? `<span class="room-pill ${badge.cls}">${escapeHtml(badge.label)}</span>`
+          : `<span class="room-pill">NORMAL</span>`;
+        if (isDeleted) {
+          statusPill = `<span class="room-pill danger">EXCLUÍDA</span>`;
+        } else if (isCompleted) {
+          statusPill = `<span class="room-pill done">CONCLUÍDA</span>`;
+        }
+
+        let footRight = "Abrir →";
+        if (isDeleted) {
+          const by = (closedInfo && closedInfo.deletedBy) ? ` por ${closedInfo.deletedBy}` : "";
+          footRight = `Excluída${by}`;
+        } else if (isCompleted) {
+          const by = latestBatch.completedBy ? ` por ${latestBatch.completedBy}` : "";
+          footRight = `Concluída${by}`;
+        }
+
+        card.innerHTML = `
+          <div class="order-chat-top">
+            <span class="order-chat-num">${escapeHtml(refOrderNum)}${itemCode ? ` · ID ${escapeHtml(itemCode)}` : ""}</span>
+            ${statusPill}
+          </div>
+          <div class="order-chat-sub">${escapeHtml(title)}</div>
+          <div class="order-chat-foot">
+            <span>${escapeHtml(dateLabel)} · Para: ${escapeHtml(targetLabel)}</span>
+            <strong>${escapeHtml(footRight)}</strong>
+          </div>
+        `;
+        card.onclick = () => {
+          if (isDeleted) {
+            alert(`A ordem ${refOrderNum} foi excluída${closedInfo && closedInfo.deletedBy ? ` por ${closedInfo.deletedBy}` : ""}.`);
+            return;
+          }
+          openOrderFromChat(batchId, itemCode);
+        };
+      });
+    }
+
     function selectRoom(id, name) {
       currentRoomId = id;
       currentRoomName = name;
       currentRoomTitle.textContent = id === "geral" ? "# Geral" : `🔒 ${name}`;
+      syncMiniRoomSelect();
       sidebar.classList.remove("open");
       mentionBox.classList.remove("open");
 
@@ -2050,6 +2185,15 @@
 
         const items = Object.values(data);
         items.forEach((msg) => {
+          if (msg.systemNotice) {
+            const isDel = msg.orderRef && msg.orderRef.status === "excluida";
+            const notice = document.createElement("div");
+            notice.className = `msg system-notice ${isDel ? "deleted" : ""}`;
+            notice.textContent = msg.text || "";
+            messagesDiv.appendChild(notice);
+            return;
+          }
+
           const isMine = msg.sender === currentUser.username;
           const userColor = getUserColor(msg.sender);
           const div = document.createElement("div");
@@ -2082,28 +2226,16 @@
               warn.textContent = `Ordem ${refData.orderNumber} não encontrada.`;
               div.appendChild(warn);
             } else if (refData.batchId) {
-              const latestBatch = allBatches[refData.batchId];
-              const prio = (latestBatch && latestBatch.priority) || refData.priority || "normal";
-              const badge = getPriorityBadge(prio);
-              const target = (latestBatch && latestBatch.targetUser) || refData.targetUser || "Todos";
-              const targetLabel = target === "__ALL__" ? "Todos" : target;
-              const title = (latestBatch && latestBatch.title) || refData.title || "Ordem";
-              const dateLabel = (latestBatch && getOrderDisplayDate(latestBatch)) || refData.createdAtLabel || "";
-
               const card = document.createElement("div");
-              card.className = `order-chat-card prio-${prio}`;
-              card.innerHTML = `
-                <div class="order-chat-top">
-                  <span class="order-chat-num">${escapeHtml(refData.orderNumber || "ORD")}${refData.itemCode ? ` · ID ${escapeHtml(refData.itemCode)}` : ""}</span>
-                  ${badge ? `<span class="room-pill ${badge.cls}">${escapeHtml(badge.label)}</span>` : `<span class="room-pill">NORMAL</span>`}
-                </div>
-                <div class="order-chat-sub">${escapeHtml(title)}</div>
-                <div class="order-chat-foot">
-                  <span>${escapeHtml(dateLabel)} · Para: ${escapeHtml(targetLabel)}</span>
-                  <strong>Abrir →</strong>
-                </div>
-              `;
-              card.addEventListener("click", () => openOrderFromChat(refData.batchId, refData.itemCode || ""));
+              card.className = "order-chat-card";
+              card.dataset.batchId = refData.batchId;
+              card.dataset.itemCode = refData.itemCode || "";
+              card.dataset.orderNumber = refData.orderNumber || "ORD";
+              card.dataset.title = refData.title || "Ordem";
+              card.dataset.priority = refData.priority || "normal";
+              card.dataset.targetUser = refData.targetUser || "Todos";
+              card.dataset.createdAtLabel = refData.createdAtLabel || "";
+              card.dataset.status = refData.status || "";
               div.appendChild(card);
             }
           }
@@ -2139,10 +2271,11 @@
           messagesDiv.appendChild(div);
         });
 
+        renderOrderCardsInChat();
         messagesDiv.scrollTop = messagesDiv.scrollHeight;
         if (!isFirstMsgLoad) {
           const last = items[items.length - 1];
-          if (last && last.sender !== currentUser.username) {
+          if (last && last.sender !== currentUser.username && !last.systemNotice) {
             playBeep();
             notifyNewMessage(last);
           }
@@ -2153,7 +2286,10 @@
 
     function openOrderFromChat(batchId, itemCode = "") {
       if (!allBatches[batchId]) {
-        alert("Essa ordem não existe mais ou foi excluída.");
+        const closed = closedOrders[batchId];
+        alert(closed && closed.status === "excluida"
+          ? `Essa ordem foi excluída${closed.deletedBy ? ` por ${closed.deletedBy}` : ""}.`
+          : "Essa ordem não existe mais ou foi excluída.");
         return;
       }
       activeOrderId = batchId;
@@ -2193,6 +2329,58 @@
       historyRef.child(targetRoom).push(payload);
     }
 
+    function postOrderStatusNotice(batchId, batch, kind, actor) {
+      const roomId = (batch && batch.chatRoomId) || currentRoomId || "geral";
+      const orderNum = getOrderDisplayNumber(batchId, batch);
+      const title = (batch && (batch.title || batch.sheetName)) || "Ordem";
+      const timeStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      const text = kind === "concluida"
+        ? `✅ Ordem ${orderNum} (${title}) concluída por ${actor} às ${timeStr}`
+        : `🗑️ Ordem ${orderNum} (${title}) excluída por ${actor} às ${timeStr}`;
+
+      const payload = {
+        sender: "sistema",
+        role: "admin",
+        text,
+        time: timeStr,
+        timestamp: firebase.database.ServerValue.TIMESTAMP,
+        systemNotice: true,
+        orderRef: {
+          batchId,
+          orderNumber: orderNum,
+          title,
+          status: kind,
+          actor,
+          timeStr
+        }
+      };
+      msgsRef.child(roomId).push(payload);
+      historyRef.child(roomId).push(payload);
+    }
+
+    function toggleTaskDone(batchId, itemId, nextDone) {
+      const timeStr = new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      tasksRef.child(batchId).child("items").child(itemId).update({
+        done: nextDone,
+        doneBy: nextDone ? currentUser.username : "",
+        doneAt: nextDone ? timeStr : ""
+      });
+
+      const batch = allBatches[batchId];
+      const itemsMap = (batch && batch.items) || {};
+      const remainingPending = Object.entries(itemsMap).filter(([k, v]) => k === itemId ? !nextDone : !v.done).length;
+      if (nextDone && remainingPending === 0 && batch && batch.status !== "concluida") {
+        tasksRef.child(batchId).update({
+          status: "concluida",
+          completedBy: currentUser.username,
+          completedAt: timeStr
+        });
+        postOrderStatusNotice(batchId, batch, "concluida", currentUser.username);
+      } else if (!nextDone && batch && batch.status === "concluida") {
+        tasksRef.child(batchId).update({ status: "aberta" });
+      }
+    }
+
     recordBtn.addEventListener("click", async () => {
       if (isRecording) { stopRecording(); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
@@ -2224,10 +2412,10 @@
         isRecording = true;
         recordBtn.classList.add("recording");
         recordBtn.textContent = "⏹️";
-        msgInput.placeholder = "Gravando áudio... (máx. 60s)";
+        msgInput.placeholder = "A gravar áudio... (máx. 60s)";
         recordingTimer = setTimeout(() => { if (isRecording) stopRecording(); }, 60000);
       } catch (err) {
-        alert("Não foi possível acessar o microfone.");
+        alert("Não foi possível aceder ao microfone.");
       }
     });
 
@@ -2478,6 +2666,7 @@
       const prio = batch.priority || "normal";
       const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
       const prefix = prio === "urgente" ? "🚨 ORDEM URGENTE: " : (prio === "prioridade" ? "⚡ ORDEM PRIORIDADE: " : "📋 Ordem: ");
+      tasksRef.child(activeOrderId).update({ chatRoomId: currentRoomId });
       sendMessage(
         `${prefix}${orderNum} — ${batch.title || batch.sheetName || ""} (Para: ${targetLabel})`,
         null,
@@ -2589,7 +2778,7 @@
           document.getElementById("xlsx-batch-title").value = `${file.name.replace(/\.(xlsx|xls)$/i, "")} - ${validSheets[0]}`;
           optBox.style.display = "flex";
           loadSelectedSheetForPreview();
-        } catch (err) { showError(msgEl, "Erro ao ler o arquivo Excel."); }
+        } catch (err) { showError(msgEl, "Erro ao ler o ficheiro Excel."); }
       };
       reader.readAsArrayBuffer(file);
     });
@@ -2647,9 +2836,11 @@
       const itemsObj = {};
       limitedRows.forEach((item, idx) => { itemsObj[`i_${idx}`] = { ...item, id: `i_${idx}` }; });
 
+      const chatRoomId = chatRoom || currentRoomId;
       await batchRef.set({
         orderNumber, priority, createdAtLabel, title, fileName: parsedFileName, sheetName,
         sectorFilter: sector || "TODOS", targetUser, createdBy: currentUser.username,
+        status: "aberta", chatRoomId,
         createdAt: firebase.database.ServerValue.TIMESTAMP, total: limitedRows.length, items: itemsObj
       });
 
@@ -2666,13 +2857,21 @@
       document.querySelector('#sheets-tabs .modal-tab[data-stab="list"]').click();
     });
 
+    function listenClosedOrders() {
+      closedOrdersRef.on("value", (snap) => {
+        closedOrders = snap.val() || {};
+        renderOrderCardsInChat();
+        renderOrdersView();
+      });
+    }
+
     function listenTasks() {
       tasksRef.on("value", (snap) => {
         allBatches = snap.val() || {};
         updateSheetsBadge();
+        renderOrderCardsInChat();
         renderOrdersView();
         renderMiniDock();
-        if (currentUser) selectRoom(currentRoomId, currentRoomName);
       });
     }
 
@@ -2756,12 +2955,7 @@
       `;
       bindQrChips(slot);
       document.getElementById("mini-done-btn").addEventListener("click", () => {
-        const nextDone = !it.done;
-        tasksRef.child(batchId).child("items").child(itemId).update({
-          done: nextDone,
-          doneBy: nextDone ? currentUser.username : "",
-          doneAt: nextDone ? new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""
-        });
+        toggleTaskDone(batchId, itemId, !it.done);
       });
     }
 
@@ -2802,7 +2996,7 @@
 
       container.innerHTML = "";
       if (!visible.length) { summary.textContent = "Nenhuma ordem encontrada."; return; }
-      summary.textContent = `${visible.length} ordem(ns) disponível(is). Clique em uma para abrir:`;
+      summary.textContent = `${visible.length} ordem(ns) disponível(is). Clique numa para abrir:`;
 
       visible.forEach(([batchId, batch]) => {
         const items = Object.values(batch.items || {});
@@ -2823,7 +3017,7 @@
             <span class="order-num">${escapeHtml(orderNum)}</span>
             <div style="display:flex;gap:4px;flex-wrap:wrap;">
               ${prioBadge ? `<span class="room-pill ${prioBadge.cls}">${escapeHtml(prioBadge.label)}</span>` : ""}
-              <span class="room-pill ${allDone ? "" : "warn"}">${pending > 0 ? `${pending}/${total} pend.` : "Concluída"}</span>
+              <span class="room-pill ${allDone ? "done" : "warn"}">${pending > 0 ? `${pending}/${total} pend.` : "Concluída"}</span>
             </div>
           </div>
           <div class="order-date">Enviada em: ${escapeHtml(orderDate)}</div>
@@ -2927,12 +3121,7 @@
         `;
         bindQrChips(card);
         card.querySelector(".toggle-done-btn").addEventListener("click", () => {
-          const nextDone = !it.done;
-          tasksRef.child(batchId).child("items").child(itemId).update({
-            done: nextDone,
-            doneBy: nextDone ? currentUser.username : "",
-            doneAt: nextDone ? new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""
-          });
+          toggleTaskDone(batchId, itemId, !it.done);
         });
         container.appendChild(card);
       });
@@ -2954,13 +3143,24 @@
     document.getElementById("task-sector-filter").addEventListener("change", () => { if (activeOrderId && allBatches[activeOrderId]) renderOrderDetail(activeOrderId, allBatches[activeOrderId]); });
     document.getElementById("task-search-input").addEventListener("input", () => { if (activeOrderId && allBatches[activeOrderId]) renderOrderDetail(activeOrderId, allBatches[activeOrderId]); });
 
-    document.getElementById("delete-batch-btn").addEventListener("click", () => {
+    document.getElementById("delete-batch-btn").addEventListener("click", async () => {
       if (!activeOrderId || !allBatches[activeOrderId]) return;
-      const ord = getOrderDisplayNumber(activeOrderId, allBatches[activeOrderId]);
+      const batch = allBatches[activeOrderId];
+      const ord = getOrderDisplayNumber(activeOrderId, batch);
       if (confirm(`Excluir a ordem "${ord}"?`)) {
         const toDelete = activeOrderId;
         activeOrderId = null;
-        tasksRef.child(toDelete).remove();
+        await closedOrdersRef.child(toDelete).set({
+          batchId: toDelete,
+          orderNumber: ord,
+          title: (batch && (batch.title || batch.sheetName)) || "Ordem",
+          chatRoomId: (batch && batch.chatRoomId) || currentRoomId,
+          status: "excluida",
+          deletedBy: currentUser.username,
+          deletedAt: Date.now()
+        });
+        postOrderStatusNotice(toDelete, batch, "excluida", currentUser.username);
+        await tasksRef.child(toDelete).remove();
       }
     });
 
@@ -3144,7 +3344,7 @@
       const resultsBox = document.getElementById("hist-results");
       const summary = document.getElementById("hist-summary");
       const exportBtn = document.getElementById("hist-export-btn");
-      resultsBox.innerHTML = `<span style="font-size:12px;color:var(--muted);">Carregando...</span>`;
+      resultsBox.innerHTML = `<span style="font-size:12px;color:var(--muted);">A carregar...</span>`;
       summary.textContent = ""; exportBtn.disabled = true;
 
       const snap = selectedRoom ? await historyRef.child(selectedRoom).once("value") : await historyRef.once("value");
