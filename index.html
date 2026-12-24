@@ -903,7 +903,6 @@
 
       <!-- Aba Lista de Tarefas -->
       <div class="modal-body" id="stab-list" style="flex:1;">
-        <!-- Filtro / Busca por usuário (visível só para Admin / PC) -->
         <div class="sheet-grid-2" id="task-user-filter-row" style="display:none;">
           <select id="task-user-filter">
             <option value="">Todos os usuários (destinatários)</option>
@@ -1199,6 +1198,29 @@
     let activeMsgListener = null;
     let myPresenceRef = null;
 
+    // Sessão inteligente:
+    // - PC/Admin: desloga tudo ao fechar o navegador/aba (sessionStorage)
+    // - Coletor: mantém logado só na aba atual; ao fechar e reabrir, já preenche o usuário e pede só a senha
+    function saveSession(username, role, passHash) {
+      localStorage.removeItem("chat_session");
+      if (role === "pc" || role === "admin") {
+        localStorage.removeItem("last_coletor_user");
+      } else {
+        localStorage.setItem("last_coletor_user", username);
+      }
+      sessionStorage.setItem("chat_session", JSON.stringify({ username, passHash }));
+    }
+
+    function getSavedSession() {
+      return sessionStorage.getItem("chat_session");
+    }
+
+    function clearSession() {
+      sessionStorage.removeItem("chat_session");
+      localStorage.removeItem("chat_session");
+      localStorage.removeItem("last_coletor_user");
+    }
+
     let parsedWorkbook = null;
     let parsedFileName = "";
     let parsedRowsForSheet = [];
@@ -1366,15 +1388,25 @@
         authSubtitle.textContent = "Nenhum usuário encontrado. Crie o primeiro administrador.";
         authSubmit.textContent = "Criar Admin e Entrar";
       } else {
-        const saved = localStorage.getItem("chat_session");
+        const saved = getSavedSession();
         if (saved) {
           try {
             const parsed = JSON.parse(saved);
             const data = snap.val();
             if (data[parsed.username] && data[parsed.username].passHash === parsed.passHash) {
               loginSuccess(parsed.username, data[parsed.username].role);
+              return;
             }
           } catch (e) {}
+        }
+
+        // Coletor ao reabrir o navegador: preenche só o nome do usuário e pede a senha
+        const lastColetor = localStorage.getItem("last_coletor_user");
+        if (lastColetor) {
+          authUser.value = lastColetor;
+          authPass.value = "";
+          authSubtitle.textContent = `Olá, ${lastColetor}. Digite sua senha para continuar.`;
+          setTimeout(() => authPass.focus(), 100);
         }
       }
     });
@@ -1396,7 +1428,7 @@
           createdAt: firebase.database.ServerValue.TIMESTAMP
         });
         isFirstSetup = false;
-        localStorage.setItem("chat_session", JSON.stringify({ username, passHash }));
+        saveSession(username, "admin", passHash);
         loginSuccess(username, "admin");
         return;
       }
@@ -1406,7 +1438,7 @@
       const u = snap.val();
       if (u.passHash !== passHash) return showError(authError, "Senha incorreta.");
 
-      localStorage.setItem("chat_session", JSON.stringify({ username, passHash }));
+      saveSession(username, u.role, passHash);
       loginSuccess(username, u.role);
     });
 
@@ -1443,7 +1475,7 @@
       if (myPresenceRef) {
         try { await myPresenceRef.remove(); } catch (e) {}
       }
-      localStorage.removeItem("chat_session");
+      clearSession();
       location.reload();
     });
 
@@ -1476,7 +1508,7 @@
 
       const newHash = await hashPassword(newPass);
       await usersRef.child(currentUser.username).update({ passHash: newHash });
-      localStorage.setItem("chat_session", JSON.stringify({ username: currentUser.username, passHash: newHash }));
+      saveSession(currentUser.username, currentUser.role, newHash);
 
       document.getElementById("my-current-pass").value = "";
       document.getElementById("my-new-pass").value = "";
@@ -2224,7 +2256,7 @@
           const newHash = await hashPassword(novaSenha);
           await usersRef.child(u.username).update({ passHash: newHash });
           if (u.username === currentUser.username) {
-            localStorage.setItem("chat_session", JSON.stringify({ username: u.username, passHash: newHash }));
+            saveSession(u.username, u.role, newHash);
           }
           showError(adminUserMsg, `Senha de "${u.username}" alterada com sucesso!`, true);
         });
