@@ -1125,6 +1125,25 @@ body.mini-mode header #mini-chat-btn {
       aside.sidebar.open { transform: translateX(0); }
       .msg { max-width: 92%; }
     }
+   @media (min-width: 701px) {
+  body.mini-mode header .header-logo,
+  body.mini-mode header #online-btn,
+  body.mini-mode header #pass-btn,
+  body.mini-mode header #manage-btn,
+  body.mini-mode header #sound-btn,
+  body.mini-mode header a[href*="Gerador"] {
+    display: revert !important;
+  }
+  body.mini-mode aside.sidebar,
+  body.mini-mode .chat-main {
+    display: flex !important;
+  }
+  body.mini-mode #mini-dock,
+  body.mini-mode #mini-room-select,
+  body.mini-mode #mini-chat-btn {
+    display: none !important;
+  }
+}
   </style>
 </head>
 <body>
