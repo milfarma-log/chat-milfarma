@@ -483,7 +483,7 @@
       border-top: 3px solid var(--accent-bright);
       border-radius: 14px;
       width: 100%;
-      max-width: 500px;
+      max-width: 560px;
       max-height: 90dvh;
       display: flex;
       flex-direction: column;
@@ -533,6 +533,51 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+    }
+
+    .history-filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .history-filters input[type="date"] {
+      grid-column: span 2;
+    }
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+    .history-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .history-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .room-pill {
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 10px;
+      font-weight: 600;
     }
 
     .list-box {
@@ -710,6 +755,7 @@
       <div class="modal-tabs">
         <button class="modal-tab active" data-tab="users">Usuários</button>
         <button class="modal-tab" data-tab="rooms">Salas / Grupos</button>
+        <button class="modal-tab" data-tab="history">Histórico</button>
       </div>
 
       <div class="modal-body" id="tab-users">
@@ -743,6 +789,24 @@
         <div class="error-msg" id="admin-room-msg"></div>
         <strong style="font-size:12px;color:var(--muted);margin-top:6px;">Salas existentes</strong>
         <div class="list-box" id="admin-rooms-list"></div>
+      </div>
+
+      <div class="modal-body" id="tab-history" style="display:none;">
+        <div class="history-filters">
+          <select id="hist-user">
+            <option value="">Todos os usuários</option>
+          </select>
+          <select id="hist-room">
+            <option value="">Todas as salas</option>
+          </select>
+          <input type="date" id="hist-date" title="Filtrar por data (opcional)" />
+        </div>
+        <div class="row-between">
+          <button type="button" class="btn-primary" id="hist-search-btn" style="flex:1;">Buscar histórico</button>
+          <button type="button" class="btn-icon" id="hist-export-btn" disabled>Exportar CSV</button>
+        </div>
+        <div id="hist-summary" style="font-size:12px;color:var(--muted);"></div>
+        <div class="history-list" id="hist-results"></div>
       </div>
     </div>
   </div>
@@ -816,7 +880,6 @@
         const ctx = c.getContext("2d");
         ctx.drawImage(img, 0, 0, 64, 64);
 
-        // Bolinha vermelha no canto superior direito
         ctx.beginPath();
         ctx.arc(48, 16, 15, 0, Math.PI * 2);
         ctx.fillStyle = "#ef4444";
@@ -825,7 +888,6 @@
         ctx.strokeStyle = "#05382c";
         ctx.stroke();
 
-        // Número
         ctx.fillStyle = "#ffffff";
         ctx.font = "bold 20px Arial, sans-serif";
         ctx.textAlign = "center";
@@ -865,6 +927,7 @@
     let allUsers = {};
     let allRooms = {};
     let editingRoomId = null;
+    let lastHistoryResults = [];
     let soundEnabled = localStorage.getItem("chat_sound") !== "off";
     let isFirstMsgLoad = true;
     let activeMsgListener = null;
@@ -1146,6 +1209,7 @@
       usersRef.on("value", (snap) => {
         allUsers = snap.val() || {};
         renderAdminUsers();
+        populateHistoryFilters();
       });
 
       roomsRef.on("value", (snap) => {
@@ -1170,6 +1234,7 @@
         });
 
         renderAdminRooms();
+        populateHistoryFilters();
       });
     }
 
@@ -1372,6 +1437,7 @@
       resetRoomForm();
       renderAdminUsers();
       renderAdminRooms();
+      populateHistoryFilters();
       adminModal.classList.add("open");
     });
     closeAdmin.addEventListener("click", () => adminModal.classList.remove("open"));
@@ -1382,6 +1448,7 @@
         tab.classList.add("active");
         document.getElementById("tab-users").style.display = tab.dataset.tab === "users" ? "flex" : "none";
         document.getElementById("tab-rooms").style.display = tab.dataset.tab === "rooms" ? "flex" : "none";
+        document.getElementById("tab-history").style.display = tab.dataset.tab === "history" ? "flex" : "none";
       });
     });
 
@@ -1509,6 +1576,170 @@
         list.appendChild(row);
       });
     }
+
+    // ===== HISTÓRICO POR USUÁRIO (ADMIN) =====
+    function populateHistoryFilters() {
+      const userSel = document.getElementById("hist-user");
+      const roomSel = document.getElementById("hist-room");
+      if (!userSel || !roomSel) return;
+
+      const prevUser = userSel.value;
+      const prevRoom = roomSel.value;
+
+      userSel.innerHTML = `<option value="">Todos os usuários</option>`;
+      Object.keys(allUsers).sort().forEach(u => {
+        const opt = document.createElement("option");
+        opt.value = u;
+        opt.textContent = u;
+        userSel.appendChild(opt);
+      });
+      userSel.value = prevUser;
+
+      roomSel.innerHTML = `<option value="">Todas as salas</option><option value="geral"># Geral</option>`;
+      Object.entries(allRooms).forEach(([id, r]) => {
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = `🔒 ${r.name}`;
+        roomSel.appendChild(opt);
+      });
+      roomSel.value = prevRoom;
+    }
+
+    function getRoomLabel(roomId) {
+      if (roomId === "geral") return "# Geral";
+      if (allRooms[roomId]) return allRooms[roomId].name;
+      return roomId;
+    }
+
+    function toIsoDateLocal(ts) {
+      if (!ts) return "";
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDateTimeBr(ts, fallbackTime) {
+      if (!ts) return fallbackTime || "";
+      const d = new Date(ts);
+      return d.toLocaleString("pt-BR", {
+        day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit"
+      });
+    }
+
+    document.getElementById("hist-search-btn").addEventListener("click", async () => {
+      if (currentUser.role !== "admin") return;
+      const selectedUser = document.getElementById("hist-user").value;
+      const selectedRoom = document.getElementById("hist-room").value;
+      const selectedDate = document.getElementById("hist-date").value;
+      const resultsBox = document.getElementById("hist-results");
+      const summary = document.getElementById("hist-summary");
+      const exportBtn = document.getElementById("hist-export-btn");
+
+      resultsBox.innerHTML = `<span style="font-size:12px;color:var(--muted);">Carregando histórico...</span>`;
+      summary.textContent = "";
+      exportBtn.disabled = true;
+
+      const snap = selectedRoom
+        ? await msgsRef.child(selectedRoom).once("value")
+        : await msgsRef.once("value");
+
+      const raw = snap.val();
+      const collected = [];
+
+      if (raw) {
+        const roomBuckets = selectedRoom ? { [selectedRoom]: raw } : raw;
+        Object.entries(roomBuckets).forEach(([rId, msgsObj]) => {
+          if (!msgsObj || typeof msgsObj !== "object") return;
+          Object.values(msgsObj).forEach(msg => {
+            if (!msg || !msg.sender) return;
+            if (selectedUser && msg.sender !== selectedUser) return;
+            if (selectedDate && toIsoDateLocal(msg.timestamp) !== selectedDate) return;
+            collected.push({ ...msg, roomId: rId, roomName: getRoomLabel(rId) });
+          });
+        });
+      }
+
+      collected.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+      lastHistoryResults = collected;
+      resultsBox.innerHTML = "";
+
+      if (collected.length === 0) {
+        summary.textContent = "Nenhuma mensagem encontrada com esses filtros.";
+        return;
+      }
+
+      summary.textContent = `${collected.length} mensagem(ns) encontrada(s).`;
+      exportBtn.disabled = false;
+
+      collected.forEach(msg => {
+        const userColor = getUserColor(msg.sender);
+        const item = document.createElement("div");
+        item.className = "history-item";
+        item.innerHTML = `
+          <div class="history-meta">
+            <span style="display:flex;align-items:center;gap:6px;">
+              <strong style="color:${userColor};">${escapeHtml(msg.sender)}</strong>
+              <span class="role-tag ${escapeHtml(msg.role || "")}">${escapeHtml(msg.role || "")}</span>
+              <span class="room-pill">${escapeHtml(msg.roomName)}</span>
+            </span>
+            <span>${escapeHtml(formatDateTimeBr(msg.timestamp, msg.time))}</span>
+          </div>
+        `;
+        if (msg.text) {
+          const textDiv = document.createElement("div");
+          textDiv.textContent = msg.text;
+          item.appendChild(textDiv);
+        }
+        if (msg.fileData && msg.fileType) {
+          if (msg.fileType.startsWith("image/")) {
+            const img = document.createElement("img");
+            img.src = msg.fileData;
+            img.className = "msg-img";
+            img.alt = msg.fileName || "Imagem";
+            img.addEventListener("click", () => {
+              imgPreviewSrc.src = msg.fileData;
+              imgPreviewModal.classList.add("open");
+            });
+            item.appendChild(img);
+          } else {
+            const a = document.createElement("a");
+            a.href = msg.fileData;
+            a.download = msg.fileName || "arquivo";
+            a.className = "msg-file";
+            a.textContent = `📄 ${msg.fileName || "Baixar arquivo"}`;
+            item.appendChild(a);
+          }
+        }
+        resultsBox.appendChild(item);
+      });
+    });
+
+    document.getElementById("hist-export-btn").addEventListener("click", () => {
+      if (!lastHistoryResults.length) return;
+      const csvEscape = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+      const header = ["Data/Hora", "Sala", "Usuário", "Cargo", "Mensagem", "Anexo"];
+      const rows = lastHistoryResults.map(m => [
+        formatDateTimeBr(m.timestamp, m.time),
+        m.roomName,
+        m.sender,
+        m.role || "",
+        m.text || "",
+        m.fileName || ""
+      ].map(csvEscape).join(";"));
+
+      const csvContent = "\uFEFF" + [header.map(csvEscape).join(";"), ...rows].join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const uFilter = document.getElementById("hist-user").value || "todos";
+      a.href = url;
+      a.download = `historico_chat_${uFilter}_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
 
     document.getElementById("create-user-btn").addEventListener("click", async () => {
       if (currentUser.role !== "admin") return;
