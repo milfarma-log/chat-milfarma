@@ -620,6 +620,10 @@
     body.mini-mode header h1 {
       font-size: 13px;
     }
+    body.mini-mode .header-actions {
+      flex-wrap: wrap !important;
+      overflow-x: visible !important;
+    }
     body.mini-mode header #mini-room-select {
       display: inline-block !important;
       width: auto;
@@ -634,19 +638,8 @@
       height: 30px;
       padding: 5px 9px;
       font-size: 12px;
+      flex-shrink: 0;
     }
-    body.mini-mode .header-actions {
-  flex-wrap: wrap !important;
-  overflow-x: visible !important;
-}
-body.mini-mode header #mini-chat-btn {
-  display: inline-flex !important;
-  align-items: center;
-  height: 30px;
-  padding: 5px 9px;
-  font-size: 12px;
-  flex-shrink: 0;
-}
     #mini-dock {
       display: none;
       flex: 1;
@@ -1125,28 +1118,29 @@ body.mini-mode header #mini-chat-btn {
       aside.sidebar.open { transform: translateX(0); }
       .msg { max-width: 92%; }
     }
-  @media (min-width: 701px) {
-  body.mini-mode header .header-logo,
-  body.mini-mode header #online-btn,
-  body.mini-mode header #pass-btn,
-  body.mini-mode header #manage-btn,
-  body.mini-mode header #sound-btn,
-  body.mini-mode header a[href*="Gerador"] {
-    display: revert !important;
-  }
-  body.mini-mode aside.sidebar,
-  body.mini-mode .chat-main {
-    display: flex !important;
-  }
-  #mini-toggle-btn,
-  #mini-room-select,
-  #mini-chat-btn,
-  body.mini-mode #mini-dock,
-  body.mini-mode #mini-room-select,
-  body.mini-mode #mini-chat-btn {
-    display: none !important;
-  }
-}
+
+    @media (min-width: 701px) {
+      body.mini-mode header .header-logo,
+      body.mini-mode header #online-btn,
+      body.mini-mode header #pass-btn,
+      body.mini-mode header #manage-btn,
+      body.mini-mode header #sound-btn,
+      body.mini-mode header a[href*="Gerador"] {
+        display: revert !important;
+      }
+      body.mini-mode aside.sidebar,
+      body.mini-mode .chat-main {
+        display: flex !important;
+      }
+      #mini-toggle-btn,
+      #mini-room-select,
+      #mini-chat-btn,
+      body.mini-mode #mini-dock,
+      body.mini-mode #mini-room-select,
+      body.mini-mode #mini-chat-btn {
+        display: none !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1737,28 +1731,28 @@ body.mini-mode header #mini-chat-btn {
       if (room && canSeeRoom(room)) selectRoom(id, room.name);
     });
 
-    ffunction syncMiniRoomSelect() {
-  if (!miniRoomSelect || !currentUser) return;
-  const isMini = document.body.classList.contains("mini-mode") && window.innerWidth <= 700;
-  miniRoomSelect.style.display = isMini ? "inline-block" : "none";
-  if (!isMini) return;
+    function syncMiniRoomSelect() {
+      if (!miniRoomSelect || !currentUser) return;
+      const isMini = document.body.classList.contains("mini-mode") && window.innerWidth <= 700;
+      miniRoomSelect.style.display = isMini ? "inline-block" : "none";
+      if (!isMini) return;
 
-  const prev = currentRoomId;
-  miniRoomSelect.innerHTML = `<option value="geral"># Geral</option>`;
-  Object.entries(allRooms).forEach(([id, room]) => {
-    if (canSeeRoom(room)) {
-      const opt = document.createElement("option");
-      opt.value = id;
-      opt.textContent = `🔒 ${room.name}`;
-      miniRoomSelect.appendChild(opt);
+      const prev = currentRoomId;
+      miniRoomSelect.innerHTML = `<option value="geral"># Geral</option>`;
+      Object.entries(allRooms).forEach(([id, room]) => {
+        if (canSeeRoom(room)) {
+          const opt = document.createElement("option");
+          opt.value = id;
+          opt.textContent = `🔒 ${room.name}`;
+          miniRoomSelect.appendChild(opt);
+        }
+      });
+      miniRoomSelect.value = Array.from(miniRoomSelect.options).some(o => o.value === prev) ? prev : "geral";
     }
-  });
-  miniRoomSelect.value = Array.from(miniRoomSelect.options).some(o => o.value === prev) ? prev : "geral";
-}
 
-window.addEventListener("resize", () => {
-  if (currentUser) syncMiniRoomSelect();
-});
+    window.addEventListener("resize", () => {
+      if (currentUser) syncMiniRoomSelect();
+    });
 
     function renderMiniChatModal() {
       if (!miniChatModal.classList.contains("open")) return;
