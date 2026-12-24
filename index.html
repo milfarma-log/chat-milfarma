@@ -448,7 +448,7 @@
       flex-shrink: 0;
     }
 
-    #attach-btn, #record-btn {
+    #attach-btn, #camera-btn, #record-btn {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -462,7 +462,7 @@
       justify-content: center;
       flex-shrink: 0;
     }
-    #attach-btn:hover, #record-btn:hover { border-color: var(--accent-bright); }
+    #attach-btn:hover, #camera-btn:hover, #record-btn:hover { border-color: var(--accent-bright); }
     #record-btn.recording {
       background: rgba(239, 68, 68, 0.25);
       border-color: var(--danger);
@@ -896,7 +896,9 @@
 
       <form class="input-bar" id="chat-form">
         <input type="file" id="file-input" style="display:none;" accept="image/*,.pdf,.xlsx,.xls,.csv,.txt,.doc,.docx,.zip" />
+        <input type="file" id="camera-input" style="display:none;" accept="image/*" capture="environment" />
         <button type="button" id="attach-btn" title="Enviar imagem ou arquivo">📎</button>
+        <button type="button" id="camera-btn" title="Tirar foto">📷</button>
         <button type="button" id="record-btn" title="Gravar áudio (clique para iniciar/enviar)">🎙️</button>
         <input type="text" id="msg-input" placeholder="Digite ou bipe um código/endereço..." autocomplete="off" />
         <button type="submit" id="send-btn">Enviar</button>
@@ -1288,6 +1290,8 @@
     const msgInput = document.getElementById("msg-input");
     const fileInput = document.getElementById("file-input");
     const attachBtn = document.getElementById("attach-btn");
+    const cameraInput = document.getElementById("camera-input");
+    const cameraBtn = document.getElementById("camera-btn");
     const recordBtn = document.getElementById("record-btn");
     const imgPreviewModal = document.getElementById("img-preview-modal");
     const imgPreviewSrc = document.getElementById("img-preview-src");
@@ -1797,6 +1801,22 @@
     }
 
     attachBtn.addEventListener("click", () => fileInput.click());
+
+    cameraBtn.addEventListener("click", () => cameraInput.click());
+
+    cameraInput.addEventListener("change", () => {
+      const file = cameraInput.files[0];
+      if (!file) return;
+      compressImage(file, (dataUrl) => {
+        sendMessage(msgInput.value, {
+          data: dataUrl,
+          name: file.name || `foto_${Date.now()}.jpg`,
+          type: "image/jpeg"
+        });
+        msgInput.value = "";
+        cameraInput.value = "";
+      });
+    });
 
     fileInput.addEventListener("change", () => {
       const file = fileInput.files[0];
