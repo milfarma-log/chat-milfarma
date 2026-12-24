@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <link rel="icon" type="image/png" href="favicon.png.png" />
-  <link rel="apple-touch-icon" href="favicon.png.png" />
+  <link rel="icon" type="image/png" href="favicon.png.png?v=2" />
+  <link rel="apple-touch-icon" href="favicon.png.png?v=2" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Chat Operacional — Milfarma</title>
@@ -23,6 +23,7 @@
       --admin-badge: #10b981;
       --danger: #ef4444;
       --success: #22c55e;
+      --warn: #f59e0b;
     }
 
     * {
@@ -94,6 +95,8 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
     }
 
     .btn-icon {
@@ -168,7 +171,7 @@
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 11px 12px;
+      padding: 10px 12px;
       font-size: 14px;
       outline: none;
       width: 100%;
@@ -180,12 +183,13 @@
       color: #fff;
       border: 1px solid var(--accent-bright);
       border-radius: 10px;
-      padding: 12px;
+      padding: 11px 14px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
     }
     .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .error-msg {
       color: #fca5a5;
@@ -491,6 +495,10 @@
       flex-direction: column;
       overflow: hidden;
     }
+    .modal.modal-lg {
+      max-width: 780px;
+      height: 92dvh;
+    }
 
     .modal-header {
       padding: 14px 16px;
@@ -499,6 +507,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
     }
 
     .modal-tabs {
@@ -535,6 +544,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
     }
 
     .history-filters {
@@ -580,6 +590,122 @@
       padding: 1px 7px;
       font-size: 10px;
       font-weight: 600;
+    }
+    .room-pill.warn {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+    .room-pill.danger {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+    }
+
+    /* Cards de Planilhas para Coletor */
+    .sheet-send-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sheet-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 560px) {
+      .sheet-grid-2 { grid-template-columns: 1fr; }
+    }
+    .task-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--accent-bright);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .task-card.done {
+      opacity: 0.58;
+      border-left-color: #64748b;
+    }
+    .task-card.sem-pulmao {
+      border-left-color: var(--danger);
+    }
+    .task-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .task-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.3;
+    }
+    .task-kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 6px;
+    }
+    .task-kv {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .task-kv span.k {
+      font-size: 10px;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    .task-kv span.v {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      word-break: break-word;
+    }
+    .task-kv.highlight span.v {
+      font-size: 16px;
+      color: #6ee7b7;
+    }
+    .task-pulmao-box {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px dashed rgba(16, 185, 129, 0.4);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #d1fae5;
+      word-break: break-word;
+    }
+    .task-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .badge-count {
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 999px;
+      margin-left: 4px;
     }
 
     .list-box {
@@ -648,6 +774,7 @@
       <h1 id="header-title">Chat Operacional</h1>
     </div>
     <div class="header-actions">
+      <button class="btn-icon" id="sheets-btn" style="display:none;">Planilhas<span class="badge-count" id="sheets-badge" style="display:none;">0</span></button>
       <a href="Gerador_Universal-v6.html" target="_blank" class="btn-icon" style="text-decoration:none;">Gerador</a>
       <button class="btn-icon online-btn" id="online-btn" style="display:none;" title="Ver quem está online">
         <span class="dot-inline"></span>
@@ -715,6 +842,88 @@
   <!-- Modal Visualizar Imagem -->
   <div class="modal-backdrop" id="img-preview-modal">
     <img id="img-preview-src" src="" alt="Visualização" />
+  </div>
+
+  <!-- Modal Planilhas / Tarefas direcionadas por Usuário -->
+  <div class="modal-backdrop" id="sheets-modal">
+    <div class="modal modal-lg">
+      <div class="modal-header">
+        <strong>Planilhas / Tarefas para Coletor</strong>
+        <button class="btn-icon" id="close-sheets">Fechar</button>
+      </div>
+      <div class="modal-tabs" id="sheets-tabs">
+        <button class="modal-tab active" data-stab="list">Minhas Tarefas / Enviadas</button>
+        <button class="modal-tab" data-stab="import" id="stab-import-btn" style="display:none;">Importar & Enviar</button>
+      </div>
+
+      <!-- Aba Lista de Tarefas -->
+      <div class="modal-body" id="stab-list" style="flex:1;">
+        <div class="sheet-grid-2">
+          <select id="task-batch-filter">
+            <option value="">Todos os lotes recebidos</option>
+          </select>
+          <select id="task-status-filter">
+            <option value="pendente">Apenas pendentes</option>
+            <option value="todos">Todos (pendentes + concluídos)</option>
+            <option value="concluido">Apenas concluídos</option>
+          </select>
+        </div>
+        <div class="sheet-grid-2">
+          <select id="task-sector-filter">
+            <option value="">Todos os setores / regiões</option>
+          </select>
+          <input type="text" id="task-search-input" placeholder="Buscar código, produto ou endereço..." />
+        </div>
+        <div class="row-between">
+          <span id="task-summary" style="font-size:12px;color:var(--muted);"></span>
+          <button type="button" class="btn-icon danger" id="delete-batch-btn" style="display:none;">Excluir lote selecionado</button>
+        </div>
+        <div id="tasks-container" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+
+      <!-- Aba Importar XLSX e Enviar para Usuário específico -->
+      <div class="modal-body" id="stab-import" style="display:none;flex:1;">
+        <div class="sheet-send-box">
+          <strong style="font-size:13px;">1. Selecione a planilha (.xlsx)</strong>
+          <input type="file" id="xlsx-file-input" accept=".xlsx,.xls" />
+          <div id="xlsx-info" style="font-size:12px;color:var(--muted);">
+            Suporta: REPRESSADOS.xlsx, QUERY.xlsx, CUBAGEM query.xlsx e QUERY end sem cad.xlsx.
+          </div>
+
+          <div id="xlsx-options" style="display:none;flex-direction:column;gap:10px;">
+            <div class="sheet-grid-2">
+              <div>
+                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">2. Aba operacional:</label>
+                <select id="xlsx-sheet-select"></select>
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">3. Filtrar Setor/Região (opcional):</label>
+                <select id="xlsx-sector-filter">
+                  <option value="">Todos os setores</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="sheet-grid-2">
+              <div>
+                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">4. Enviar para qual usuário?</label>
+                <select id="xlsx-target-user">
+                  <option value="__ALL__">Todos os usuários</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">5. Nome do lote (opcional):</label>
+                <input type="text" id="xlsx-batch-title" placeholder="Ex: Repressados RCK Turno B" />
+              </div>
+            </div>
+
+            <div id="xlsx-preview-summary" style="font-size:12px;color:#6ee7b7;"></div>
+            <button type="button" class="btn-primary" id="xlsx-send-btn">Enviar para o usuário selecionado</button>
+          </div>
+          <div class="error-msg" id="xlsx-msg"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- Modal Trocar Própria Senha (todos os usuários) -->
@@ -815,6 +1024,7 @@
 
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
 
   <script>
     const firebaseConfig = {
@@ -835,8 +1045,8 @@
     const msgsRef = db.ref("mensagens_salas");
     const historyRef = db.ref("historico_mensagens");
     const onlineRef = db.ref("online");
+    const tasksRef = db.ref("tarefas_planilhas");
 
-    // Paleta estilo Twitch (alto contraste em fundo escuro)
     const TWITCH_COLORS = [
       "#ff6b6b", "#ff9f43", "#feca57", "#48dbfb",
       "#ff9ff3", "#54a0ff", "#5f27cd", "#00d2d3",
@@ -854,9 +1064,8 @@
       return TWITCH_COLORS[Math.abs(hash) % TWITCH_COLORS.length];
     }
 
-    // ===== NOTIFICAÇÃO NA ABA ESTILO WHATSAPP =====
     const BASE_TITLE = "Chat Operacional — Milfarma";
-    const BASE_ICON_SRC = "logo.png.jpeg.png";
+    const BASE_ICON_SRC = "favicon.png.png";
     let unreadCount = 0;
 
     document.addEventListener("click", () => {
@@ -871,7 +1080,7 @@
       if (!link) return;
 
       if (count <= 0) {
-        link.href = BASE_ICON_SRC;
+        link.href = `${BASE_ICON_SRC}?v=2`;
         return;
       }
 
@@ -929,12 +1138,18 @@
     let currentRoomName = "Geral";
     let allUsers = {};
     let allRooms = {};
+    let allBatches = {};
     let editingRoomId = null;
     let lastHistoryResults = [];
     let soundEnabled = localStorage.getItem("chat_sound") !== "off";
     let isFirstMsgLoad = true;
     let activeMsgListener = null;
     let myPresenceRef = null;
+
+    // Estado do importador XLSX
+    let parsedWorkbook = null;
+    let parsedFileName = "";
+    let parsedRowsForSheet = [];
 
     const statusDot = document.getElementById("status-dot");
     const loginScreen = document.getElementById("login-screen");
@@ -946,6 +1161,10 @@
     const authPass = document.getElementById("auth-pass");
     const authSubmit = document.getElementById("auth-submit");
     const headerTitle = document.getElementById("header-title");
+    const sheetsBtn = document.getElementById("sheets-btn");
+    const sheetsBadge = document.getElementById("sheets-badge");
+    const sheetsModal = document.getElementById("sheets-modal");
+    const stabImportBtn = document.getElementById("stab-import-btn");
     const onlineBtn = document.getElementById("online-btn");
     const onlineHeaderCount = document.getElementById("online-header-count");
     const onlineSidebarCount = document.getElementById("online-sidebar-count");
@@ -1147,6 +1366,7 @@
       currentUser = { username, role };
       loginScreen.style.display = "none";
       appScreen.style.display = "flex";
+      sheetsBtn.style.display = "inline-block";
       onlineBtn.style.display = "inline-flex";
       passBtn.style.display = "inline-block";
       logoutBtn.style.display = "inline-block";
@@ -1156,8 +1376,13 @@
       adminBtn.style.display = role === "admin" ? "inline-block" : "none";
       clearBtn.style.display = role === "admin" ? "inline-block" : "none";
 
+      const canImport = role === "admin" || role === "pc";
+      stabImportBtn.style.display = canImport ? "block" : "none";
+      document.getElementById("delete-batch-btn").style.display = canImport ? "inline-block" : "none";
+
       registerPresence();
       loadUsersAndRooms();
+      listenTasks();
       selectRoom("geral", "Geral");
     }
 
@@ -1213,6 +1438,7 @@
         allUsers = snap.val() || {};
         renderAdminUsers();
         populateHistoryFilters();
+        populateTargetUsersSelect();
       });
 
       roomsRef.on("value", (snap) => {
@@ -1239,6 +1465,22 @@
         renderAdminRooms();
         populateHistoryFilters();
       });
+    }
+
+    function populateTargetUsersSelect() {
+      const sel = document.getElementById("xlsx-target-user");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="__ALL__">Todos os usuários</option>`;
+      Object.values(allUsers)
+        .sort((a, b) => a.username.localeCompare(b.username))
+        .forEach(u => {
+          const opt = document.createElement("option");
+          opt.value = u.username;
+          opt.textContent = `${u.username} (${u.role})`;
+          sel.appendChild(opt);
+        });
+      if (prev) sel.value = prev;
     }
 
     function selectRoom(id, name) {
@@ -1345,7 +1587,6 @@
         payload.fileType = attachment.type;
       }
 
-      // Salva no chat ao vivo e no histórico permanente
       msgsRef.child(currentRoomId).push(payload);
       historyRef.child(currentRoomId).push(payload);
     }
@@ -1430,6 +1671,405 @@
       }
     });
 
+    // ===== MÓDULO DE PLANILHAS / TAREFAS DIRECIONADAS POR USUÁRIO =====
+    sheetsBtn.addEventListener("click", () => {
+      sheetsModal.classList.add("open");
+      renderTasksList();
+    });
+    document.getElementById("close-sheets").addEventListener("click", () => sheetsModal.classList.remove("open"));
+
+    document.querySelectorAll("#sheets-tabs .modal-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll("#sheets-tabs .modal-tab").forEach(t => t.classList.remove("active"));
+        tab.classList.add("active");
+        document.getElementById("stab-list").style.display = tab.dataset.stab === "list" ? "flex" : "none";
+        document.getElementById("stab-import").style.display = tab.dataset.stab === "import" ? "flex" : "none";
+      });
+    });
+
+    const IGNORED_SHEETS = new Set(["consumo", "pulmao", "pulmão", "base_enderecos_livres"]);
+
+    function findHeaderRow(rows) {
+      for (let i = 0; i < Math.min(rows.length, 6); i++) {
+        const nonEmpty = (rows[i] || []).filter(c => String(c ?? "").trim() !== "");
+        if (nonEmpty.length >= 3) {
+          const joined = nonEmpty.join(" ").toLowerCase();
+          if (joined.includes("cod") || joined.includes("cód") || joined.includes("id") || joined.includes("etiqueta") || joined.includes("endereço") || joined.includes("endereco") || joined.includes("produto")) {
+            return i;
+          }
+        }
+      }
+      return 0;
+    }
+
+    function normalizeSheetRows(ws, sheetName) {
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!aoa.length) return [];
+      const hIdx = findHeaderRow(aoa);
+      const headers = (aoa[hIdx] || []).map(h => String(h || "").trim());
+      const out = [];
+
+      for (let r = hIdx + 1; r < aoa.length; r++) {
+        const rowArr = aoa[r] || [];
+        if (rowArr.every(c => String(c ?? "").trim() === "")) continue;
+        const obj = {};
+        headers.forEach((h, cIdx) => {
+          if (h) obj[h] = rowArr[cIdx] ?? "";
+        });
+
+        const item = mapRowToCard(obj, sheetName);
+        if (item) out.push(item);
+      }
+      return out;
+    }
+
+    function pick(obj, keys) {
+      const lowerMap = {};
+      Object.keys(obj).forEach(k => lowerMap[k.toLowerCase().trim()] = obj[k]);
+      for (const k of keys) {
+        const val = lowerMap[k.toLowerCase()];
+        if (val !== undefined && val !== null && String(val).trim() !== "") return String(val).trim();
+      }
+      return "";
+    }
+
+    function inferSector(addr) {
+      if (!addr) return "";
+      const m = String(addr).toUpperCase().match(/^(AF|RCK|PLT|PBL|PRT|CRT|VLM|P\d+|C\d+)/);
+      return m ? m[1] : String(addr).slice(0, 3).toUpperCase();
+    }
+
+    function mapRowToCard(obj, sheetName) {
+      const code = pick(obj, ["Cód.", "Código", "CODPRO", "ID"]);
+      const product = pick(obj, ["Produto", "DESPRO", "PRODUTO"]);
+      const curve = pick(obj, ["Curva"]);
+      const dest = pick(obj, ["Endereço", "Endereço picking", "END_CONSUMO", "Endereco_Livre_Sugerido", "Etiqueta Endereço"]);
+      const sector = pick(obj, ["Setor", "Regiao", "Tipo / Prefixo"]) || inferSector(dest);
+      const statusPulmao = pick(obj, ["Status Pulmão", "Situação do lote"]);
+      const pegar = pick(obj, ["PEGAR", "Total a pegar", "Qtd a pegar", "Capacidade_Sugerida"]);
+      const qtdAtual = pick(obj, ["Qtd. Atual", "Qtd Atual", "SALDO_CONSUMO", "Reposicao_Sugerida"]);
+      const loteAtual = pick(obj, ["Lote Atual", "Lote", "LOTE", "LOTE_PULMAO"]);
+      const vencPulmao = pick(obj, ["VENC_PULMAO", "VENCIMENTO"]);
+      const vencConsumo = pick(obj, ["MENOR_VENC_CONSUMO", "LOTES_VENC_CONSUMO"]);
+      const pulmaoInfo = pick(obj, [
+        "Pegar de (end · lote × qtd)",
+        "Enderecos_Pulmao",
+        "END_PULMAO",
+        "Endereço pulmão",
+        "PULMAO"
+      ]);
+      const ua = pick(obj, ["UA", "UA pulmão"]);
+      const qtdPulmao = pick(obj, ["Qtd. Pulmão", "QTD_PULMAO", "Qtd. Pulmao"]);
+      const macroArea = pick(obj, ["Macro Área", "Rua / Módulo"]);
+
+      if (!code && !product && !dest) return null;
+
+      let pulmaoDetail = pulmaoInfo;
+      if (!pulmaoDetail && (ua || qtdPulmao)) {
+        pulmaoDetail = [ua ? `UA ${ua}` : "", qtdPulmao ? `Qtd ${qtdPulmao}` : ""].filter(Boolean).join(" · ");
+      } else if (ua && !pulmaoDetail.includes("UA")) {
+        pulmaoDetail = `${pulmaoDetail} · UA ${ua}`;
+      }
+
+      return {
+        sheetName,
+        sector: sector || "GERAL",
+        statusPulmao,
+        code,
+        product: product || (dest ? `Endereço livre: ${dest}` : "Item"),
+        curve,
+        dest,
+        loteAtual,
+        qtdAtual,
+        pegar,
+        pulmaoDetail,
+        qtdPulmao,
+        vencPulmao,
+        vencConsumo,
+        macroArea,
+        done: false
+      };
+    }
+
+    document.getElementById("xlsx-file-input").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      const msgEl = document.getElementById("xlsx-msg");
+      const optBox = document.getElementById("xlsx-options");
+      msgEl.style.display = "none";
+      optBox.style.display = "none";
+      if (!file) return;
+
+      parsedFileName = file.name;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          parsedWorkbook = XLSX.read(new Uint8Array(ev.target.result), { type: "array", cellDates: true });
+          const sheetSel = document.getElementById("xlsx-sheet-select");
+          sheetSel.innerHTML = "";
+
+          const validSheets = parsedWorkbook.SheetNames.filter(n => !IGNORED_SHEETS.has(n.toLowerCase().trim()));
+          if (!validSheets.length) {
+            return showError(msgEl, "Nenhuma aba operacional encontrada nessa planilha.");
+          }
+
+          validSheets.forEach(n => {
+            const opt = document.createElement("option");
+            opt.value = n;
+            opt.textContent = n;
+            sheetSel.appendChild(opt);
+          });
+
+          document.getElementById("xlsx-batch-title").value = `${file.name.replace(/\.(xlsx|xls)$/i, "")} - ${validSheets[0]}`;
+          optBox.style.display = "flex";
+          loadSelectedSheetForPreview();
+        } catch (err) {
+          showError(msgEl, "Erro ao ler o arquivo Excel. Verifique se é um .xlsx válido.");
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    function loadSelectedSheetForPreview() {
+      if (!parsedWorkbook) return;
+      const sheetName = document.getElementById("xlsx-sheet-select").value;
+      const ws = parsedWorkbook.Sheets[sheetName];
+      parsedRowsForSheet = normalizeSheetRows(ws, sheetName);
+
+      const sectorSel = document.getElementById("xlsx-sector-filter");
+      const sectors = Array.from(new Set(parsedRowsForSheet.map(r => r.sector).filter(Boolean))).sort();
+      sectorSel.innerHTML = `<option value="">Todos os setores (${parsedRowsForSheet.length} itens)</option>`;
+      sectors.forEach(s => {
+        const cnt = parsedRowsForSheet.filter(r => r.sector === s).length;
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = `${s} (${cnt} itens)`;
+        sectorSel.appendChild(opt);
+      });
+      updateXlsxPreviewSummary();
+    }
+
+    function updateXlsxPreviewSummary() {
+      const sector = document.getElementById("xlsx-sector-filter").value;
+      const filtered = sector ? parsedRowsForSheet.filter(r => r.sector === sector) : parsedRowsForSheet;
+      const targetUser = document.getElementById("xlsx-target-user").value;
+      const targetLabel = targetUser === "__ALL__" ? "Todos os usuários" : targetUser;
+      document.getElementById("xlsx-preview-summary").textContent =
+        `Pronto para enviar ${filtered.length} tarefa(s) para: ${targetLabel}.`;
+    }
+
+    document.getElementById("xlsx-sheet-select").addEventListener("change", () => {
+      const sheetName = document.getElementById("xlsx-sheet-select").value;
+      document.getElementById("xlsx-batch-title").value = `${parsedFileName.replace(/\.(xlsx|xls)$/i, "")} - ${sheetName}`;
+      loadSelectedSheetForPreview();
+    });
+    document.getElementById("xlsx-sector-filter").addEventListener("change", updateXlsxPreviewSummary);
+    document.getElementById("xlsx-target-user").addEventListener("change", updateXlsxPreviewSummary);
+
+    document.getElementById("xlsx-send-btn").addEventListener("click", async () => {
+      const msgEl = document.getElementById("xlsx-msg");
+      const sector = document.getElementById("xlsx-sector-filter").value;
+      const targetUser = document.getElementById("xlsx-target-user").value;
+      const sheetName = document.getElementById("xlsx-sheet-select").value;
+      const title = document.getElementById("xlsx-batch-title").value.trim() || `${parsedFileName} - ${sheetName}`;
+
+      const rows = sector ? parsedRowsForSheet.filter(r => r.sector === sector) : parsedRowsForSheet;
+      if (!rows.length) return showError(msgEl, "Nenhum item encontrado para enviar.");
+
+      const limitedRows = rows.slice(0, 500);
+      const batchRef = tasksRef.push();
+      const itemsObj = {};
+      limitedRows.forEach((item, idx) => {
+        itemsObj[`i_${idx}`] = { ...item, id: `i_${idx}` };
+      });
+
+      await batchRef.set({
+        title,
+        fileName: parsedFileName,
+        sheetName,
+        sectorFilter: sector || "TODOS",
+        targetUser,
+        createdBy: currentUser.username,
+        createdAt: firebase.database.ServerValue.TIMESTAMP,
+        total: limitedRows.length,
+        items: itemsObj
+      });
+
+      const aviso = rows.length > 500 ? ` (enviados os primeiros 500 de ${rows.length} para manter rápido no coletor)` : "";
+      showError(msgEl, `Lote "${title}" enviado com ${limitedRows.length} tarefas!${aviso}`, true);
+
+      // Muda para a aba de lista
+      document.querySelector('#sheets-tabs .modal-tab[data-stab="list"]').click();
+      document.getElementById("task-batch-filter").value = batchRef.key;
+      renderTasksList();
+    });
+
+    function listenTasks() {
+      tasksRef.on("value", (snap) => {
+        allBatches = snap.val() || {};
+        updateSheetsBadgeAndDropdown();
+        renderTasksList();
+      });
+    }
+
+    function getVisibleBatches() {
+      return Object.entries(allBatches)
+        .filter(([, b]) => {
+          if (!b) return false;
+          if (currentUser.role === "admin" || currentUser.role === "pc") return true;
+          return b.targetUser === "__ALL__" || b.targetUser === currentUser.username;
+        })
+        .sort((a, b) => (b[1].createdAt || 0) - (a[1].createdAt || 0));
+    }
+
+    function updateSheetsBadgeAndDropdown() {
+      const visible = getVisibleBatches();
+      let pendingCount = 0;
+
+      visible.forEach(([, b]) => {
+        const items = Object.values(b.items || {});
+        pendingCount += items.filter(i => !i.done).length;
+      });
+
+      if (pendingCount > 0) {
+        sheetsBadge.style.display = "inline-block";
+        sheetsBadge.textContent = pendingCount > 99 ? "99+" : pendingCount;
+      } else {
+        sheetsBadge.style.display = "none";
+      }
+
+      const batchSel = document.getElementById("task-batch-filter");
+      const prev = batchSel.value;
+      batchSel.innerHTML = `<option value="">Todos os lotes (${visible.length})</option>`;
+      visible.forEach(([id, b]) => {
+        const targetText = b.targetUser === "__ALL__" ? "Todos" : b.targetUser;
+        const opt = document.createElement("option");
+        opt.value = id;
+        opt.textContent = `${b.title} → ${targetText}`;
+        batchSel.appendChild(opt);
+      });
+      if (prev && allBatches[prev]) batchSel.value = prev;
+    }
+
+    function renderTasksList() {
+      const container = document.getElementById("tasks-container");
+      const summary = document.getElementById("task-summary");
+      const batchFilter = document.getElementById("task-batch-filter").value;
+      const statusFilter = document.getElementById("task-status-filter").value;
+      const sectorFilter = document.getElementById("task-sector-filter").value;
+      const searchQ = document.getElementById("task-search-input").value.trim().toLowerCase();
+
+      const visible = getVisibleBatches().filter(([id]) => !batchFilter || id === batchFilter);
+
+      // Atualiza filtro de setores dinamicamente
+      const allSectors = new Set();
+      visible.forEach(([, b]) => {
+        Object.values(b.items || {}).forEach(it => { if (it.sector) allSectors.add(it.sector); });
+      });
+      const secSel = document.getElementById("task-sector-filter");
+      const prevSec = secSel.value;
+      secSel.innerHTML = `<option value="">Todos os setores / regiões</option>`;
+      Array.from(allSectors).sort().forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s;
+        opt.textContent = s;
+        secSel.appendChild(opt);
+      });
+      if (prevSec && allSectors.has(prevSec)) secSel.value = prevSec;
+
+      container.innerHTML = "";
+      let shown = 0;
+
+      visible.forEach(([batchId, batch]) => {
+        const items = Object.entries(batch.items || {});
+        items.forEach(([itemId, it]) => {
+          if (statusFilter === "pendente" && it.done) return;
+          if (statusFilter === "concluido" && !it.done) return;
+          if (sectorFilter && it.sector !== sectorFilter) return;
+          if (searchQ) {
+            const hay = `${it.code} ${it.product} ${it.dest} ${it.pulmaoDetail} ${it.loteAtual}`.toLowerCase();
+            if (!hay.includes(searchQ)) return;
+          }
+          shown++;
+
+          const isSemPulmao = String(it.statusPulmao || "").toUpperCase().includes("SEM PULM");
+          const card = document.createElement("div");
+          card.className = `task-card ${it.done ? "done" : ""} ${isSemPulmao ? "sem-pulmao" : ""}`;
+
+          const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
+          card.innerHTML = `
+            <div class="task-header">
+              <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                <span class="room-pill">${escapeHtml(it.sector || "GERAL")}</span>
+                ${it.curve ? `<span class="room-pill warn">Curva ${escapeHtml(it.curve)}</span>` : ""}
+                ${it.statusPulmao ? `<span class="room-pill ${isSemPulmao ? "danger" : ""}">${escapeHtml(it.statusPulmao)}</span>` : ""}
+                <span style="font-size:11px;color:var(--muted);">Para: <strong style="color:${getUserColor(targetLabel)};">${escapeHtml(targetLabel)}</strong></span>
+              </div>
+              <span style="font-size:11px;color:var(--muted);">${escapeHtml(batch.sheetName || "")}</span>
+            </div>
+            <div class="task-title">${it.code ? `${escapeHtml(it.code)} — ` : ""}${escapeHtml(it.product || "")}</div>
+            <div class="task-kv-grid">
+              ${it.dest ? `<div class="task-kv"><span class="k">Destino</span><span class="v">${escapeHtml(it.dest)}</span></div>` : ""}
+              ${it.pegar ? `<div class="task-kv highlight"><span class="k">Pegar / Cap.</span><span class="v">${escapeHtml(it.pegar)}</span></div>` : ""}
+              ${it.qtdAtual !== "" ? `<div class="task-kv"><span class="k">Qtd. Atual</span><span class="v">${escapeHtml(it.qtdAtual)}</span></div>` : ""}
+              ${it.loteAtual ? `<div class="task-kv"><span class="k">Lote Atual</span><span class="v">${escapeHtml(it.loteAtual)}</span></div>` : ""}
+              ${it.vencPulmao ? `<div class="task-kv"><span class="k">Venc. Pulmão</span><span class="v">${escapeHtml(formatMaybeDate(it.vencPulmao))}</span></div>` : ""}
+              ${it.vencConsumo ? `<div class="task-kv"><span class="k">Venc. Consumo</span><span class="v">${escapeHtml(formatMaybeDate(it.vencConsumo))}</span></div>` : ""}
+              ${it.macroArea ? `<div class="task-kv"><span class="k">Área</span><span class="v">${escapeHtml(it.macroArea)}</span></div>` : ""}
+            </div>
+            ${it.pulmaoDetail ? `<div class="task-pulmao-box"><strong>Pulmão / Origem:</strong> ${escapeHtml(it.pulmaoDetail)}</div>` : ""}
+            <div class="task-footer">
+              <span style="font-size:11px;color:var(--muted);">
+                ${it.done ? `Concluído por <strong>${escapeHtml(it.doneBy || "")}</strong> às ${escapeHtml(it.doneAt || "")}` : `Enviado por ${escapeHtml(batch.createdBy || "")}`}
+              </span>
+              <button type="button" class="btn-icon ${it.done ? "" : "primary"} toggle-done-btn">
+                ${it.done ? "Reabrir" : "Concluir"}
+              </button>
+            </div>
+          `;
+
+          card.querySelector(".toggle-done-btn").addEventListener("click", () => {
+            const nextDone = !it.done;
+            tasksRef.child(batchId).child("items").child(itemId).update({
+              done: nextDone,
+              doneBy: nextDone ? currentUser.username : "",
+              doneAt: nextDone ? new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""
+            });
+          });
+
+          container.appendChild(card);
+        });
+      });
+
+      summary.textContent = shown === 0
+        ? "Nenhuma tarefa encontrada com esses filtros."
+        : `${shown} tarefa(s) exibida(s).`;
+    }
+
+    function formatMaybeDate(v) {
+      if (!v) return "";
+      const d = new Date(v);
+      if (!isNaN(d.getTime()) && String(v).includes("T") || String(v).includes("GMT")) {
+        return d.toLocaleDateString("pt-BR");
+      }
+      return String(v);
+    }
+
+    document.getElementById("task-batch-filter").addEventListener("change", renderTasksList);
+    document.getElementById("task-status-filter").addEventListener("change", renderTasksList);
+    document.getElementById("task-sector-filter").addEventListener("change", renderTasksList);
+    document.getElementById("task-search-input").addEventListener("input", renderTasksList);
+
+    document.getElementById("delete-batch-btn").addEventListener("click", () => {
+      const batchId = document.getElementById("task-batch-filter").value;
+      if (!batchId || !allBatches[batchId]) {
+        return alert("Selecione um lote específico no filtro acima para excluir.");
+      }
+      if (confirm(`Excluir o lote "${allBatches[batchId].title}"?`)) {
+        tasksRef.child(batchId).remove();
+        document.getElementById("task-batch-filter").value = "";
+      }
+    });
+
     const adminModal = document.getElementById("admin-modal");
     const closeAdmin = document.getElementById("close-admin");
     const adminUserMsg = document.getElementById("admin-user-msg");
@@ -1447,9 +2087,9 @@
     });
     closeAdmin.addEventListener("click", () => adminModal.classList.remove("open"));
 
-    document.querySelectorAll(".modal-tab").forEach(tab => {
+    document.querySelectorAll("#admin-modal .modal-tab").forEach(tab => {
       tab.addEventListener("click", () => {
-        document.querySelectorAll(".modal-tab").forEach(t => t.classList.remove("active"));
+        document.querySelectorAll("#admin-modal .modal-tab").forEach(t => t.classList.remove("active"));
         tab.classList.add("active");
         document.getElementById("tab-users").style.display = tab.dataset.tab === "users" ? "flex" : "none";
         document.getElementById("tab-rooms").style.display = tab.dataset.tab === "rooms" ? "flex" : "none";
@@ -1582,7 +2222,6 @@
       });
     }
 
-    // ===== HISTÓRICO PERMANENTE POR USUÁRIO (ADMIN) =====
     function populateHistoryFilters() {
       const userSel = document.getElementById("hist-user");
       const roomSel = document.getElementById("hist-room");
