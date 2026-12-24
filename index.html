@@ -833,6 +833,7 @@
     const usersRef = db.ref("usuarios");
     const roomsRef = db.ref("salas");
     const msgsRef = db.ref("mensagens_salas");
+    const historyRef = db.ref("historico_mensagens");
     const onlineRef = db.ref("online");
 
     // Paleta estilo Twitch (alto contraste em fundo escuro)
@@ -1344,7 +1345,9 @@
         payload.fileType = attachment.type;
       }
 
+      // Salva no chat ao vivo e no histórico permanente
       msgsRef.child(currentRoomId).push(payload);
+      historyRef.child(currentRoomId).push(payload);
     }
 
     attachBtn.addEventListener("click", () => fileInput.click());
@@ -1422,7 +1425,7 @@
 
     clearBtn.addEventListener("click", () => {
       if (currentUser.role !== "admin") return;
-      if (confirm(`Apagar todas as mensagens da sala "${currentRoomName}"?`)) {
+      if (confirm(`Limpar as mensagens visíveis da sala "${currentRoomName}"? (O histórico do Admin será mantido.)`)) {
         msgsRef.child(currentRoomId).remove();
       }
     });
@@ -1567,7 +1570,7 @@
         });
 
         row.querySelector(".del-room-btn").addEventListener("click", () => {
-          if (confirm(`Excluir a sala "${room.name}" e todas as mensagens dela?`)) {
+          if (confirm(`Excluir a sala "${room.name}" e todas as mensagens visíveis dela? (O histórico permanece salvo.)`)) {
             roomsRef.child(id).remove();
             msgsRef.child(id).remove();
             if (currentRoomId === id) selectRoom("geral", "Geral");
@@ -1579,7 +1582,7 @@
       });
     }
 
-    // ===== HISTÓRICO POR USUÁRIO (ADMIN) =====
+    // ===== HISTÓRICO PERMANENTE POR USUÁRIO (ADMIN) =====
     function populateHistoryFilters() {
       const userSel = document.getElementById("hist-user");
       const roomSel = document.getElementById("hist-room");
@@ -1645,8 +1648,8 @@
       exportBtn.disabled = true;
 
       const snap = selectedRoom
-        ? await msgsRef.child(selectedRoom).once("value")
-        : await msgsRef.once("value");
+        ? await historyRef.child(selectedRoom).once("value")
+        : await historyRef.once("value");
 
       const raw = snap.val();
       const collected = [];
