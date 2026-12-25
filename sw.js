@@ -1,10 +1,10 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v9
-   Injeta tambem a camada de efeitos do avatar.
+   LOGDIS - Chat Operacional | service worker v10
+   Injeta a camada de efeitos do avatar (v2).
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v9";
-const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=1">';
-const INJETAR_JS = '<script src="efeitos.js?v=1"><\/script>';
+const CACHE_NAME = "logdis-chat-v10";
+const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=2">';
+const INJETAR_JS = '<script src="efeitos.js?v=2"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -60,6 +60,8 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/redesign\.css(\?v=\d+)?/g, "redesign.css?v=6");
           novo = novo.replace(/visual\.js(\?v=\d+)?/g, "visual.js?v=4");
           novo = novo.replace(/permissoes\.js(\?v=\d+)?/g, "permissoes.js?v=3");
+          novo = novo.replace(/efeitos\.css(\?v=\d+)?/g, "efeitos.css?v=2");
+          novo = novo.replace(/efeitos\.js(\?v=\d+)?/g, "efeitos.js?v=2");
           if (novo.indexOf("efeitos.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
