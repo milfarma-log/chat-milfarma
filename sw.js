@@ -1,10 +1,10 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v8
+   LOGDIS - Chat Operacional | service worker v9
+   Injeta tambem a camada de efeitos do avatar.
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v8";
-const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=6">';
-const INJETAR_JS = '<script src="permissoes.js?v=3"><\/script>' +
-                   '<script src="visual.js?v=4"><\/script>';
+const CACHE_NAME = "logdis-chat-v9";
+const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=1">';
+const INJETAR_JS = '<script src="efeitos.js?v=1"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -12,7 +12,8 @@ self.addEventListener("install", (event) => {
       .open(CACHE_NAME)
       .then((cache) =>
         cache.addAll([
-          "./", "./?mini=1", "./redesign.css", "./permissoes.js", "./visual.js"
+          "./", "./?mini=1", "./redesign.css", "./permissoes.js", "./visual.js",
+          "./efeitos.css", "./efeitos.js"
         ])
       )
       .catch(() => {})
@@ -59,10 +60,10 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/redesign\.css(\?v=\d+)?/g, "redesign.css?v=6");
           novo = novo.replace(/visual\.js(\?v=\d+)?/g, "visual.js?v=4");
           novo = novo.replace(/permissoes\.js(\?v=\d+)?/g, "permissoes.js?v=3");
-          if (novo.indexOf("redesign.css") === -1 && novo.indexOf("</head>") !== -1) {
+          if (novo.indexOf("efeitos.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
-          if (novo.indexOf("visual.js") === -1 && novo.indexOf("</body>") !== -1) {
+          if (novo.indexOf("efeitos.js") === -1 && novo.indexOf("</body>") !== -1) {
             novo = novo.replace("</body>", INJETAR_JS + "</body>");
           }
           return new Response(novo, {
