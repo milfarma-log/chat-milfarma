@@ -1,10 +1,10 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v5
+   LOGDIS - Chat Operacional | service worker v6
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v5";
-const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=3">';
-const INJETAR_JS = '<script src="permissoes.js?v=2"><\/script>' +
-                   '<script src="visual.js?v=3"><\/script>';
+const CACHE_NAME = "logdis-chat-v6";
+const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=4">';
+const INJETAR_JS = '<script src="permissoes.js?v=3"><\/script>' +
+                   '<script src="visual.js?v=4"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
