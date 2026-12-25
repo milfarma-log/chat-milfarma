@@ -1977,8 +1977,6 @@
           username, passHash, role: "admin",
           createdBy: "sistema",
           createdAt: firebase.database.ServerValue.TIMESTAMP
-        
-          setor: (document.getElementById("new-setor") || {}).value || "geral",});
         isFirstSetup = false;
         saveSession(username, "admin", passHash);
         loginSuccess(username, "admin");
@@ -3575,8 +3573,6 @@
           name, members,
           createdBy: currentUser.username,
           createdAt: firebase.database.ServerValue.TIMESTAMP
-        
-          setor: (document.getElementById("new-room-setor") || {}).value || "",});
         resetRoomForm();
         showError(adminRoomMsg, `Sala "${name}" criada!`, true);
       }
