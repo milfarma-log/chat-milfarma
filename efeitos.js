@@ -1,10 +1,35 @@
 /* =========================================================
-   LOGDIS | efeitos de anel do avatar, escolha por usuario
-   Cor por perfil: admin dourado, lider azul, supervisor
-   violeta, pc ciano, coletor verde-claro.
+   LOGDIS | efeitos de anel + avatar por setor
+   v7: alem do efeito, cada pessoa escolhe um avatar entre
+   os 20 do seu setor (10 mulheres + 10 homens).
    ========================================================= */
 (function () {
   "use strict";
+
+  var BASE_AV = "https://generated-images.adapta.one/italo23henrique%40gmail.com/01a2ae6d-f9f5-718b-a1c0-963e8f9b9bcb/";
+
+  var GRADE_AVATAR = {
+    admin: [
+      BASE_AV + "2026-12-25T23-06-08-378Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
+      BASE_AV + "2026-12-25T23-07-14-028Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
+    ],
+    lider: [
+      BASE_AV + "2026-12-25T23-06-09-572Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
+      BASE_AV + "2026-12-25T23-07-14-518Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
+    ],
+    supervisor: [
+      BASE_AV + "2026-12-25T23-06-09-329Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
+      BASE_AV + "2026-12-25T23-07-14-811Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
+    ],
+    pc: [
+      BASE_AV + "2026-12-25T23-06-07-548Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
+      BASE_AV + "2026-12-25T23-07-14-247Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
+    ],
+    coletor: [
+      BASE_AV + "2026-12-25T23-06-09-109Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
+      BASE_AV + "2026-12-25T23-07-13-855Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
+    ]
+  };
 
   var MASCARA = [2, 3, 4, 5, 9, 10, 13, 14, 19, 20, 22, 23, 26, 27, 30, 46, 47, 48];
   var POR_CARGO = { admin: 1, lider: 10, supervisor: 46, pc: 22, coletor: 27 };
@@ -23,11 +48,14 @@
     "Radar", "Eclipse", "Anel de energia", "Particulas orbitando", "Sinal de notificacao"
   ];
   var PREFIXO = "chat_fx_";
+  var PREFIXO_AV = "chat_av_";
 
   var mapa = {};
   var cargos = {};
+  var mapaAv = {};
   var atual = null;
   var meu = null;
+  var meuAv = null;
   var inscrito = false;
 
   function db() {
@@ -66,6 +94,17 @@
     try { localStorage.setItem(PREFIXO + u, String(n)); } catch (e) {}
   }
 
+  function lerAvLocal(u) {
+    try {
+      var v = localStorage.getItem(PREFIXO_AV + u);
+      return v ? parseInt(v, 10) : null;
+    } catch (e) { return null; }
+  }
+
+  function gravarAvLocal(u, n) {
+    try { localStorage.setItem(PREFIXO_AV + u, String(n)); } catch (e) {}
+  }
+
   function avisar(msg) {
     try {
       if (window.LOGDIS && typeof window.LOGDIS.toast === "function") {
@@ -95,6 +134,18 @@
     return tag ? tag.textContent.trim().toLowerCase() : "";
   }
 
+  function posicaoDaGrade(n, cargo) {
+    if (!n || !GRADE_AVATAR[cargo]) return null;
+    var idx = n - 1;
+    if (idx < 0 || idx > 19) return null;
+    var grade = GRADE_AVATAR[cargo][idx < 10 ? 0 : 1];
+    if (!grade) return null;
+    var i = idx % 10;
+    var col = i % 5;
+    var row = Math.floor(i / 5);
+    return { url: grade, x: (col * 25) + "%", y: (row * 100) + "%" };
+  }
+
   function assinarUsuarios() {
     if (inscrito) return;
     var d = db();
@@ -105,22 +156,53 @@
         var data = snap.val() || {};
         var novo = {};
         var novosCargos = {};
+        var novosAv = {};
         Object.keys(data).forEach(function (k) {
           var u = data[k];
           if (!u) return;
           var chave = String(k).toLowerCase();
           if (u.efeito) novo[chave] = parseInt(u.efeito, 10);
+          if (u.avatar) novosAv[chave] = parseInt(u.avatar, 10);
           if (u.role) novosCargos[chave] = String(u.role).toLowerCase();
         });
         mapa = novo;
         cargos = novosCargos;
+        mapaAv = novosAv;
         if (atual && meu === null && mapa[atual.toLowerCase()]) {
           meu = mapa[atual.toLowerCase()];
           gravarLocal(atual, meu);
         }
+        if (atual && meuAv === null && mapaAv[atual.toLowerCase()]) {
+          meuAv = mapaAv[atual.toLowerCase()];
+          gravarAvLocal(atual, meuAv);
+        }
         decorar();
       });
     } catch (e) { inscrito = false; }
+  }
+
+  function aplicarAvatar(el, nome, cargo) {
+    var n = (nome && mapaAv[nome]) || (nome && atual && nome.toLowerCase() === atual.toLowerCase() ? meuAv : null);
+    if (!n) {
+      if (el.dataset.av) {
+        el.style.backgroundImage = "";
+        el.style.backgroundSize = "";
+        el.style.backgroundPosition = "";
+        el.dataset.av = "";
+      }
+      return;
+    }
+    var pos = posicaoDaGrade(n, cargo);
+    if (!pos) return;
+    if (el.dataset.av !== String(n) + cargo) {
+      el.style.backgroundImage = 'url("' + pos.url + '")';
+      el.style.backgroundSize = "500% 200%";
+      el.style.backgroundPosition = pos.x + " " + pos.y;
+      el.style.backgroundRepeat = "no-repeat";
+      el.style.color = "transparent";
+      el.style.textShadow = "none";
+      el.dataset.av = String(n) + cargo;
+    }
   }
 
   function aplicar(el) {
@@ -142,6 +224,8 @@
     el.style.setProperty("--c", cor);
     el.style.background = cor;
     el.style.color = textoDoCargo(cargo);
+
+    aplicarAvatar(el, nome, cargo);
   }
 
   function decorar() {
@@ -149,6 +233,7 @@
     if (u && u !== atual) {
       atual = u;
       meu = lerLocal(u);
+      meuAv = lerAvLocal(u);
       assinarUsuarios();
       try {
         var d = db();
@@ -159,6 +244,15 @@
               meu = parseInt(v, 10);
               mapa[u.toLowerCase()] = meu;
               gravarLocal(u, meu);
+              decorar();
+            }
+          });
+          d.ref("users").child(u).child("avatar").once("value", function (snap) {
+            var v = snap.val();
+            if (v) {
+              meuAv = parseInt(v, 10);
+              mapaAv[u.toLowerCase()] = meuAv;
+              gravarAvLocal(u, meuAv);
               decorar();
             }
           });
@@ -176,10 +270,17 @@
 
   function marcarSelecionado() {
     var grid = document.getElementById("fx-grid");
-    if (!grid) return;
-    grid.querySelectorAll(".fx-opt").forEach(function (o) {
-      o.classList.toggle("sel", String(meu) === o.dataset.n);
-    });
+    if (grid) {
+      grid.querySelectorAll(".fx-opt:not(.fx-avopt)").forEach(function (o) {
+        o.classList.toggle("sel", String(meu) === o.dataset.n);
+      });
+    }
+    var avGrid = document.getElementById("fx-av-grid");
+    if (avGrid) {
+      avGrid.querySelectorAll(".fx-avopt").forEach(function (o) {
+        o.classList.toggle("sel", String(meuAv) === o.dataset.a);
+      });
+    }
   }
 
   function escolher(n) {
@@ -200,6 +301,49 @@
     avisar("Efeito " + n + " escolhido: " + NOMES[n - 1]);
   }
 
+  function escolherAvatar(n) {
+    n = parseInt(n, 10);
+    if (!(n >= 1 && n <= 20)) return;
+    meuAv = n;
+    if (atual) {
+      gravarAvLocal(atual, n);
+      mapaAv[atual.toLowerCase()] = n;
+    }
+    var d = db();
+    if (d && atual) {
+      try { d.ref("users").child(atual).child("avatar").set(n); } catch (e) {}
+    }
+    decorar();
+    marcarSelecionado();
+    fecharPainel();
+    avisar("Avatar " + n + " escolhido");
+  }
+
+  function montarGradeAvatares(avGrid) {
+    var cargo = cargoAtual();
+    var cor = corDoCargo(cargo);
+    if (!GRADE_AVATAR[cargo]) return;
+
+    for (var n = 1; n <= 20; n++) {
+      var pos = posicaoDaGrade(n, cargo);
+      if (!pos) continue;
+      var op = document.createElement("button");
+      op.type = "button";
+      op.className = "fx-avopt";
+      op.dataset.a = String(n);
+      op.title = n <= 10 ? ("Avatar " + n + " (mulher)") : ("Avatar " + n + " (homem)");
+      op.innerHTML =
+        '<span class="fx-avimg" style="background-image:url(\'' + pos.url + '\');background-position:' + pos.x + ' ' + pos.y + ';border-color:' + cor + ';"></span>' +
+        '<b>' + n + '</b>';
+      avGrid.appendChild(op);
+    }
+
+    avGrid.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest(".fx-avopt") : null;
+      if (b) escolherAvatar(b.dataset.a);
+    });
+  }
+
   function montarPainel() {
     if (document.getElementById("fx-modal")) return;
 
@@ -207,13 +351,18 @@
     back.id = "fx-modal";
     back.className = "fx-backdrop";
     back.innerHTML =
-      '<div class="fx-modal" role="dialog" aria-modal="true" aria-label="Escolher efeito do avatar">' +
+      '<div class="fx-modal" role="dialog" aria-modal="true" aria-label="Escolher avatar e efeito">' +
         '<div class="fx-head">' +
-          '<div><strong>Efeito do avatar</strong><br><span>Escolha o efeito do anel do seu avatar</span></div>' +
+          '<div><strong>Efeito do avatar</strong><br><span>Escolha o seu avatar e o efeito do anel</span></div>' +
           '<button type="button" class="fx-close" aria-label="Fechar">&times;</button>' +
         '</div>' +
-        '<div class="fx-busca-wrap"><input id="fx-busca" class="fx-busca" type="search" placeholder="Buscar efeito..." aria-label="Buscar efeito"></div>' +
-        '<div class="fx-grid" id="fx-grid"></div>' +
+        '<div class="fx-scroll">' +
+          '<div class="fx-sec-title">Avatar do seu perfil</div>' +
+          '<div class="fx-av-grid" id="fx-av-grid"></div>' +
+          '<div class="fx-sec-title">Efeito do anel</div>' +
+          '<div class="fx-busca-wrap"><input id="fx-busca" class="fx-busca" type="search" placeholder="Buscar efeito..." aria-label="Buscar efeito"></div>' +
+          '<div class="fx-grid" id="fx-grid"></div>' +
+        '</div>' +
       '</div>';
     document.body.appendChild(back);
 
@@ -242,6 +391,8 @@
       if (b) escolher(b.dataset.n);
     });
 
+    montarGradeAvatares(back.querySelector("#fx-av-grid"));
+
     back.addEventListener("click", function (e) {
       if (e.target === back) fecharPainel();
     });
@@ -267,8 +418,6 @@
     marcarSelecionado();
     var b = document.getElementById("fx-modal");
     if (b) b.classList.add("open");
-    var busca = document.getElementById("fx-busca");
-    if (busca) setTimeout(function () { try { busca.focus(); } catch (e) {} }, 120);
   }
 
   function pendurarNoMenu() {
@@ -278,7 +427,7 @@
     b.type = "button";
     b.className = "logdis-menu-item";
     b.id = "fx-menu-btn";
-    b.textContent = "Efeito do avatar";
+    b.textContent = "Avatar e efeito";
     b.addEventListener("click", function () {
       menu.classList.remove("open");
       abrirPainel();
@@ -302,9 +451,11 @@
 
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.setEfeito = function (n) { escolher(n); return true; };
+  window.LOGDIS.setAvatar = function (n) { escolherAvatar(n); return true; };
   window.LOGDIS.abrirEfeitos = abrirPainel;
   window.LOGDIS.coresPorPerfil = CORES;
   window.LOGDIS.listaEfeitos = function () { return NOMES.slice(); };
+  window.LOGDIS.gradesAvatar = GRADE_AVATAR;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
