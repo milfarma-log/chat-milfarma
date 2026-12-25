@@ -1,5 +1,5 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | camada visual v2
+   LOGDIS - Chat Operacional | camada visual v4
    ========================================================= */
 
 :root {
@@ -234,6 +234,37 @@ body.somente-leitura .chat-main::before {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
 }
+
+/* ---------- tela de login ---------- */
+#login-screen .card {
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  gap: 16px;
+}
+.login-marca {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.login-marca .login-logo {
+  width: 84px;
+  max-width: 50%;
+  object-fit: contain;
+}
+.login-marca span {
+  font-size: 11px;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 700;
+}
+.login-dica {
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+#auth-submit { min-height: var(--tap); }
 
 /* ---------- toque no coletor ---------- */
 @media (max-width: 700px) {
