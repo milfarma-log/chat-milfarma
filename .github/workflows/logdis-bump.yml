@@ -20,13 +20,13 @@ jobs:
           p = pathlib.Path("index.html")
           html = p.read_text(encoding="utf-8")
           orig = html
-          html = re.sub(r'redesign\.css(\?v=\d+)?', 'redesign.css?v=5', html)
+          html = re.sub(r'redesign\.css(\?v=\d+)?', 'redesign.css?v=6', html)
           html = re.sub(r'permissoes\.js(\?v=\d+)?', 'permissoes.js?v=3', html)
           html = re.sub(r'visual\.js(\?v=\d+)?', 'visual.js?v=4', html)
           p.write_text(html, encoding="utf-8")
           print("alterado" if html != orig else "sem alteracoes")
           for i, l in enumerate(html.splitlines(), 1):
-              if 'visual.js' in l or 'permissoes.js' in l or 'redesign.css' in l:
+              if 'redesign.css' in l:
                   print(i, l.strip()[:200])
           PY
 
@@ -38,6 +38,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): redesign.css v5 (cache bust)"
+            git commit -m "chore(index): redesign.css v6 (cache bust)"
             git push
           fi
