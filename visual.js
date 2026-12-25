@@ -1,5 +1,5 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | camada visual v3
+   LOGDIS - Chat Operacional | camada visual v4
    Inj etada pelo sw.js. Atua sobre o DOM ja renderizado.
    ========================================================= */
 (function () {
@@ -28,6 +28,35 @@
   function corrigeTitulo() {
     if (document.title.indexOf("Milfarma") !== -1) {
       document.title = document.title.replace(/Milfarma/g, "LOGDIS");
+    }
+  }
+
+  /* ---------- tela de login ---------- */
+  function decorarLogin() {
+    var card = document.querySelector("#login-screen .card");
+    if (!card || card.dataset.logdisLogin) return;
+    card.dataset.logdisLogin = "1";
+
+    var marca = document.createElement("div");
+    marca.className = "login-marca";
+    marca.innerHTML =
+      '<img class="login-logo" src="logo.png.jpeg.png" alt="LOGDIS" ' +
+      'onerror="this.style.display=&quot;none&quot;">' +
+      '<span>LOGDIS</span>';
+    card.insertBefore(marca, card.firstChild);
+
+    var titulo = document.getElementById("auth-title");
+    if (titulo) {
+      var dica = document.createElement("div");
+      dica.className = "login-dica";
+      dica.textContent = "Pressione Enter para entrar";
+      var botao = document.getElementById("auth-submit");
+      if (botao) card.insertBefore(dica, botao);
+    }
+
+    var campo = document.getElementById("auth-user");
+    if (campo && !campo.value) {
+      setTimeout(function () { try { campo.focus(); } catch (e) {} }, 150);
     }
   }
 
@@ -332,6 +361,7 @@
 
   function iniciar() {
     corrigeTitulo();
+    decorarLogin();
     montarMenuCabecalho();
     montarBusca();
     montarColapsoOnline();
@@ -344,6 +374,7 @@
     }
 
     setTimeout(function () {
+      decorarLogin();
       montarMenuCabecalho();
       montarBusca();
       montarColapsoOnline();
