@@ -1,4 +1,4 @@
-name: LOGDIS reverter setor no index
+name: LOGDIS restaurar fechamentos
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Remover o fragmento setor inserido
+      - name: Recolocar os fechamentos });
         run: |
           python3 - <<'PY'
           import pathlib, re
@@ -23,25 +23,31 @@ jobs:
           orig = html
 
           padrao = re.compile(
-              r'\n\s*setor:\s*\(document\.getElementById\("new-(?:room-)?setor"\)[^\n]*',
+              r'(ServerValue\.TIMESTAMP)(\s*\n\s*)(isFirstSetup = false;|resetRoomForm\(\);)'
           )
-          html, n = padrao.subn("", html)
-          print("fragmentos removidos:", n)
+          html, n = padrao.subn(r'\1});\2\3', html)
+          print("fechamentos restaurados:", n)
 
           p.write_text(html, encoding="utf-8")
           print("alterado" if html != orig else "sem alteracoes")
 
-          scripts = re.findall(
-              r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, flags=re.S
-          )
-          big = max(scripts, key=len) if scripts else ""
-          pathlib.Path("/tmp/inline.js").write_text(big, encoding="utf-8")
-          print("script inline:", len(big), "chars")
+          for i, linha in enumerate(html.splitlines(), 1):
+              if "isFirstSetup = false;" in linha or linha.strip().startswith("resetRoomForm();"):
+                  print(i, repr(html.splitlines()[i-2].strip()))
           PY
 
       - name: Diagnostico de sintaxe
         continue-on-error: true
-        run: node --check /tmp/inline.js && echo "SINTAXE OK" || echo "node --check reprovou"
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, flags=re.S)
+          big = max(scripts, key=len) if scripts else ""
+          pathlib.Path("/tmp/inline.js").write_text(big, encoding="utf-8")
+          print("script inline:", len(big), "chars")
+          PY
+          node --check /tmp/inline.js && echo "SINTAXE OK" || echo "SINTAXE FALHOU"
 
       - name: Commit e push
         run: |
@@ -51,6 +57,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "fix(index): remove setor injetado no script inline (corrige SyntaxError)"
+            git commit -m "fix(index): restaura os fechamentos }); removidos no patch do setor"
             git push
           fi
