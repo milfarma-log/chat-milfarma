@@ -29,12 +29,12 @@ jobs:
 
           links = [
               '  <link rel="stylesheet" href="redesign.css?v=6">',
-              '  <link rel="stylesheet" href="efeitos.css?v=8">',
+              '  <link rel="stylesheet" href="efeitos.css?v=9">',
           ]
           scripts = [
               '  <script src="permissoes.js?v=3">' + fech,
               '  <script src="visual.js?v=4">' + fech,
-              '  <script src="efeitos.js?v=8">' + fech,
+              '  <script src="efeitos.js?v=9">' + fech,
           ]
 
           chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js")
@@ -69,6 +69,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): efeitos v=8 (recorte corrigido e painel em 5x2)"
+            git commit -m "chore(index): efeitos v=9 (avatares 2x2)"
             git push
           fi
