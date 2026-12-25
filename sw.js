@@ -1,8 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v6
+   LOGDIS - Chat Operacional | service worker v7
+   Forca a versao nova do CSS no HTML servido (cache bust).
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v6";
-const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=4">';
+const CACHE_NAME = "logdis-chat-v7";
+const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=5">';
 const INJETAR_JS = '<script src="permissoes.js?v=3"><\/script>' +
                    '<script src="visual.js?v=4"><\/script>';
 
@@ -56,6 +57,9 @@ self.addEventListener("fetch", (event) => {
         if (!res || !res.ok) return res;
         return res.text().then((html) => {
           let novo = html;
+          novo = novo.replace(/redesign\.css(\?v=\d+)?/g, "redesign.css?v=5");
+          novo = novo.replace(/visual\.js(\?v=\d+)?/g, "visual.js?v=4");
+          novo = novo.replace(/permissoes\.js(\?v=\d+)?/g, "permissoes.js?v=3");
           if (novo.indexOf("redesign.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
