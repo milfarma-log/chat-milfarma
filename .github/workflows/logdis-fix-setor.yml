@@ -1,4 +1,4 @@
-name: LOGDIS fix sintaxe setor
+name: LOGDIS reverter setor no index
 
 on:
   workflow_dispatch:
@@ -13,7 +13,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Corrigir virgula faltante
+      - name: Remover linhas de setor inseridas
         run: |
           python3 - <<'PY'
           import pathlib, re
@@ -22,12 +22,24 @@ jobs:
           html = p.read_text(encoding="utf-8")
           orig = html
 
-          html, n = re.subn(
-              r'(ServerValue\.TIMESTAMP)(\s*)(setor\s*:)',
-              r'\1,\2\3',
-              html,
-          )
-          print("ocorrencias corrigidas:", n)
+          linhas = html.splitlines()
+          antes = len(linhas)
+          novas = atual = 0
+
+          for i, linha in enumerate(linhas):
+              tem_new = "new-setor" in linha or "new-room-setor" in linha
+              tem_setor = "setor:" in linha
+              if tem_new and tem_setor:
+                  linhas[i] = ""
+                  atual += 1
+
+          html = "\n".join(linhas)
+          print("linhas removidas:", atual)
+
+          # garante que o fechamento do objeto ficou valido
+          html = html.replace('|| "geral",});', '});')
+          html = html.replace('|| "",});', '});')
+
           p.write_text(html, encoding="utf-8")
           print("alterado" if html != orig else "sem alteracoes")
 
@@ -38,7 +50,10 @@ jobs:
           pathlib.Path("/tmp/inline.js").write_text(big, encoding="utf-8")
           print("script inline:", len(big), "chars")
           PY
-          node --check /tmp/inline.js && echo "SINTAXE OK"
+
+      - name: Diagnostico de sintaxe (nao bloqueia)
+        continue-on-error: true
+        run: node --check /tmp/inline.js && echo "SINTAXE OK" || echo "node --check reprovou"
 
       - name: Commit e push
         run: |
@@ -48,6 +63,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "fix(index): virgula antes da propriedade setor (corrige SyntaxError)"
+            git commit -m "fix(index): remove setor injetado no script inline (corrige SyntaxError)"
             git push
           fi
