@@ -1,6 +1,6 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v13: layout estilo Discord + bloco de importar foto.
+   v14: anel mais fino (3px na conversa, 4px no painel).
    ========================================================= */
 
 .avatar-iniciais {
@@ -8,7 +8,7 @@
   overflow: visible !important;
   isolation: isolate;
   --c: #2dd4a7;
-  --t: 4px;
+  --t: 3px;
   width: 34px !important;
   height: 34px !important;
   flex: 0 0 34px !important;
@@ -223,7 +223,7 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
   height: 42px !important;
   flex: 0 0 42px !important;
   font-size: 15px !important;
-  --t: 4px;
+  --t: 3px;
   z-index: 2;
 }
 
@@ -252,7 +252,7 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
     height: 34px !important;
     flex: 0 0 34px !important;
     font-size: 12.5px !important;
-    --t: 3px;
+    --t: 2.5px;
   }
 }
 
@@ -266,7 +266,7 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
   flex: 0 0 44px !important;
   font-size: 15px !important;
   margin: 8px 0 4px;
-  --t: 5px;
+  --t: 4px;
 }
 
 .fx-backdrop {
@@ -417,7 +417,7 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
   border-radius: 50%;
   background-size: 200% 200%;
   background-repeat: no-repeat;
-  border: 4px solid #2dd4a7;
+  border: 3px solid #2dd4a7;
   box-shadow: 0 4px 14px rgba(0, 0, 0, .45);
   display: block;
 }
