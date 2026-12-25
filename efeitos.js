@@ -1,10 +1,9 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v11: corrige o avatar que sumia. O shorthand
-   "background" apagava a background-image a cada
-   atualizacao; agora usa backgroundColor e reaplica a
-   imagem sempre que ela estiver faltando.
-   20 avatares por setor (10 mulheres + 10 homens).
+   v12: layout Discord + avatar importado do computador.
+   20 avatares por setor (10 mulheres + 10 homens) e a
+   opcao de enviar uma foto propria, redimensionada para
+   160x160 e guardada em users/<usuario>/avatarImg.
    ========================================================= */
 (function () {
   "use strict";
@@ -58,13 +57,16 @@
   ];
   var PREFIXO = "chat_fx_";
   var PREFIXO_AV = "chat_av_";
+  var PREFIXO_IMG = "chat_avi_";
 
   var mapa = {};
   var cargos = {};
   var mapaAv = {};
+  var mapaAvImg = {};
   var atual = null;
   var meu = null;
   var meuAv = null;
+  var meuAvImg = null;
   var inscrito = false;
 
   function db() {
@@ -112,6 +114,17 @@
 
   function gravarAvLocal(u, n) {
     try { localStorage.setItem(PREFIXO_AV + u, String(n)); } catch (e) {}
+  }
+
+  function lerImgLocal(u) {
+    try { return localStorage.getItem(PREFIXO_IMG + u) || null; } catch (e) { return null; }
+  }
+
+  function gravarImgLocal(u, v) {
+    try {
+      if (v) localStorage.setItem(PREFIXO_IMG + u, v);
+      else localStorage.removeItem(PREFIXO_IMG + u);
+    } catch (e) {}
   }
 
   function avisar(msg) {
@@ -179,17 +192,20 @@
         var novo = {};
         var novosCargos = {};
         var novosAv = {};
+        var novasImgs = {};
         Object.keys(data).forEach(function (k) {
           var u = data[k];
           if (!u) return;
           var chave = String(k).toLowerCase();
           if (u.efeito) novo[chave] = parseInt(u.efeito, 10);
           if (u.avatar) novosAv[chave] = parseInt(u.avatar, 10);
+          if (u.avatarImg) novasImgs[chave] = String(u.avatarImg);
           if (u.role) novosCargos[chave] = String(u.role).toLowerCase();
         });
         mapa = novo;
         cargos = novosCargos;
         mapaAv = novosAv;
+        mapaAvImg = novasImgs;
         if (atual && meu === null && mapa[atual.toLowerCase()]) {
           meu = mapa[atual.toLowerCase()];
           gravarLocal(atual, meu);
@@ -198,13 +214,34 @@
           meuAv = mapaAv[atual.toLowerCase()];
           gravarAvLocal(atual, meuAv);
         }
+        if (atual && meuAvImg === null && mapaAvImg[atual.toLowerCase()]) {
+          meuAvImg = mapaAvImg[atual.toLowerCase()];
+          gravarImgLocal(atual, meuAvImg);
+        }
         decorar();
       });
     } catch (e) { inscrito = false; }
   }
 
   function aplicarAvatar(el, nome, cargo) {
-    var n = (nome && mapaAv[nome]) || (nome && atual && nome.toLowerCase() === atual.toLowerCase() ? meuAv : null);
+    var chave = (nome || "").toLowerCase();
+    var img = (nome && mapaAvImg[chave]) || (nome && atual && chave === atual.toLowerCase() ? meuAvImg : null);
+
+    if (img) {
+      var marcaImg = "img" + img.length + img.slice(-16);
+      if (el.dataset.av !== marcaImg || !el.style.backgroundImage || el.style.backgroundImage === "none") {
+        el.style.backgroundImage = 'url("' + img + '")';
+        el.style.backgroundSize = "cover";
+        el.style.backgroundPosition = "center";
+        el.style.backgroundRepeat = "no-repeat";
+        el.style.color = "transparent";
+        el.style.textShadow = "none";
+        el.dataset.av = marcaImg;
+      }
+      return;
+    }
+
+    var n = (nome && mapaAv[chave]) || (nome && atual && chave === atual.toLowerCase() ? meuAv : null);
 
     if (!n) {
       if (el.dataset.av) {
@@ -262,6 +299,7 @@
       atual = u;
       meu = lerLocal(u);
       meuAv = lerAvLocal(u);
+      meuAvImg = lerImgLocal(u);
       assinarUsuarios();
       try {
         var d = db();
@@ -284,10 +322,82 @@
               decorar();
             }
           });
+          d.ref("users").child(u).child("avatarImg").once("value", function (snap) {
+            var v = snap.val();
+            if (v) {
+              meuAvImg = String(v);
+              mapaAvImg[u.toLowerCase()] = meuAvImg;
+              gravarImgLocal(u, meuAvImg);
+              decorar();
+            }
+          });
         }
       } catch (e) {}
     }
     document.querySelectorAll(".avatar-iniciais").forEach(aplicar);
+  }
+
+  /* ---------- avatar importado ---------- */
+  function redimensionar(file, cb) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var lado = 160;
+        var canvas = document.createElement("canvas");
+        canvas.width = lado;
+        canvas.height = lado;
+        var ctx = canvas.getContext("2d");
+        var escala = Math.max(lado / img.width, lado / img.height);
+        var w = Math.round(img.width * escala);
+        var h = Math.round(img.height * escala);
+        ctx.drawImage(img, Math.round((lado - w) / 2), Math.round((lado - h) / 2), w, h);
+        var data = reader.result;
+        try { data = canvas.toDataURL("image/jpeg", 0.82); } catch (e) {}
+        cb(data);
+      };
+      img.onerror = function () { avisar("Nao foi possivel ler a imagem"); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { avisar("Nao foi possivel ler o arquivo"); };
+    reader.readAsDataURL(file);
+  }
+
+  function salvarImagem(data) {
+    meuAvImg = data;
+    var d = db();
+    if (atual) {
+      gravarImgLocal(atual, data);
+      mapaAvImg[atual.toLowerCase()] = data;
+      if (d) {
+        try { d.ref("users").child(atual).child("avatarImg").set(data); } catch (e) {}
+      }
+    }
+    document.querySelectorAll(".avatar-iniciais").forEach(function (el) {
+      el.dataset.av = "";
+    });
+    decorar();
+    marcarSelecionado();
+    avisar("Foto importada");
+  }
+
+  function removerImagem() {
+    meuAvImg = null;
+    var d = db();
+    if (atual) {
+      gravarImgLocal(atual, null);
+      delete mapaAvImg[atual.toLowerCase()];
+      if (d) {
+        try { d.ref("users").child(atual).child("avatarImg").remove(); } catch (e) {}
+      }
+    }
+    document.querySelectorAll(".avatar-iniciais").forEach(function (el) {
+      el.dataset.av = "";
+      el.style.backgroundImage = "";
+    });
+    decorar();
+    marcarSelecionado();
+    avisar("Foto removida");
   }
 
   /* ---------- painel de escolha ---------- */
@@ -306,9 +416,13 @@
     var avGrid = document.getElementById("fx-av-grid");
     if (avGrid) {
       avGrid.querySelectorAll(".fx-avopt").forEach(function (o) {
-        o.classList.toggle("sel", String(meuAv) === o.dataset.a);
+        o.classList.toggle("sel", !meuAvImg && String(meuAv) === o.dataset.a);
       });
     }
+    var imp = document.getElementById("fx-imp-btn");
+    if (imp) imp.classList.toggle("sel", !!meuAvImg);
+    var rem = document.getElementById("fx-rem-btn");
+    if (rem) rem.style.display = meuAvImg ? "inline-flex" : "none";
   }
 
   function escolher(n) {
@@ -397,10 +511,16 @@
     back.innerHTML =
       '<div class="fx-modal" role="dialog" aria-modal="true" aria-label="Escolher avatar e efeito">' +
         '<div class="fx-head">' +
-          '<div><strong>Efeito do avatar</strong><br><span>Escolha o seu avatar e o efeito do anel</span></div>' +
+          '<div><strong>Efeito do avatar</strong><br><span>Escolha um avatar, importe uma foto ou troque o efeito do anel</span></div>' +
           '<button type="button" class="fx-close" aria-label="Fechar">&times;</button>' +
         '</div>' +
         '<div class="fx-scroll">' +
+          '<div class="fx-sec-title">Minha foto</div>' +
+          '<div class="fx-import">' +
+            '<input id="fx-file" class="fx-file" type="file" accept="image/*">' +
+            '<button type="button" class="fx-btn-imp" id="fx-imp-btn">Importar foto</button>' +
+            '<button type="button" class="fx-btn-rem" id="fx-rem-btn">Remover foto</button>' +
+          '</div>' +
           '<div class="fx-sec-title">Avatar do seu perfil</div>' +
           '<div class="fx-av-wrap" id="fx-av-grid"></div>' +
           '<div class="fx-sec-title">Efeito do anel</div>' +
@@ -436,6 +556,19 @@
     });
 
     montarGradeAvatares(back.querySelector("#fx-av-grid"));
+
+    var input = back.querySelector("#fx-file");
+    var botaoImp = back.querySelector("#fx-imp-btn");
+    var botaoRem = back.querySelector("#fx-rem-btn");
+
+    botaoImp.addEventListener("click", function () { input.value = ""; input.click(); });
+    botaoRem.addEventListener("click", removerImagem);
+    input.addEventListener("change", function () {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      if (!/^image\//.test(file.type)) { avisar("Escolha um arquivo de imagem"); return; }
+      redimensionar(file, salvarImagem);
+    });
 
     back.addEventListener("click", function (e) {
       if (e.target === back) fecharPainel();
