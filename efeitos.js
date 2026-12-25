@@ -1,11 +1,10 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v10: 20 avatares por setor (10 mulheres + 10 homens),
-   montados com duas folhas por grupo:
-   - folha 2x2 (4 retratos), quadrada
-   - folha 2x3 (6 retratos), retrato
-   Todas com celulas quadradas encostadas e sem anel
-   desenhado: o anel e sempre o do CSS, na cor do perfil.
+   v11: corrige o avatar que sumia. O shorthand
+   "background" apagava a background-image a cada
+   atualizacao; agora usa backgroundColor e reaplica a
+   imagem sempre que ela estiver faltando.
+   20 avatares por setor (10 mulheres + 10 homens).
    ========================================================= */
 (function () {
   "use strict";
@@ -17,8 +16,6 @@
   function q(hora) { return { u: BASE_AV + "2026-12-25T" + hora + SUF_Q, c: 2, r: 2 }; }
   function s6(hora) { return { u: BASE_AV + "2026-12-25T" + hora + SUF_R, c: 2, r: 3 }; }
 
-  /* m = folhas das mulheres (4 + 6 = 10)
-     h = folhas dos homens  (4 + 6 = 10) */
   var FOLHAS = {
     admin: {
       m: [ q("23-24-37-200"), s6("23-35-07-737") ],
@@ -146,10 +143,6 @@
     return tag ? tag.textContent.trim().toLowerCase() : "";
   }
 
-  /* 1 a 10 = mulheres, 11 a 20 = homens.
-     Dentro de cada grupo: os 4 primeiros vem da folha 2x2,
-     os 6 seguintes da folha 2x3. Cada celula e um quadrado
-     que contem exatamente um rosto. */
   function posicaoDaGrade(n, cargo) {
     var f = FOLHAS[cargo];
     if (!f) return null;
@@ -212,6 +205,7 @@
 
   function aplicarAvatar(el, nome, cargo) {
     var n = (nome && mapaAv[nome]) || (nome && atual && nome.toLowerCase() === atual.toLowerCase() ? meuAv : null);
+
     if (!n) {
       if (el.dataset.av) {
         el.style.backgroundImage = "";
@@ -221,16 +215,21 @@
       }
       return;
     }
+
     var pos = posicaoDaGrade(n, cargo);
     if (!pos) return;
-    if (el.dataset.av !== String(n) + cargo) {
+
+    var marca = String(n) + cargo;
+    var semImagem = !el.style.backgroundImage || el.style.backgroundImage === "none";
+
+    if (el.dataset.av !== marca || semImagem) {
       el.style.backgroundImage = 'url("' + pos.url + '")';
       el.style.backgroundSize = pos.size;
       el.style.backgroundPosition = pos.x + " " + pos.y;
       el.style.backgroundRepeat = "no-repeat";
       el.style.color = "transparent";
       el.style.textShadow = "none";
-      el.dataset.av = String(n) + cargo;
+      el.dataset.av = marca;
     }
   }
 
@@ -251,7 +250,7 @@
 
     var cor = corDoCargo(cargo);
     el.style.setProperty("--c", cor);
-    el.style.background = cor;
+    el.style.backgroundColor = cor;
     el.style.color = textoDoCargo(cargo);
 
     aplicarAvatar(el, nome, cargo);
@@ -342,6 +341,10 @@
     if (d && atual) {
       try { d.ref("users").child(atual).child("avatar").set(n); } catch (e) {}
     }
+    document.querySelectorAll(".avatar-iniciais").forEach(function (el) {
+      el.dataset.av = "";
+      el.style.backgroundImage = "";
+    });
     decorar();
     marcarSelecionado();
     fecharPainel();
@@ -421,7 +424,7 @@
         '<span class="avatar-iniciais fx-av fx-' + i + (MASCARA.indexOf(i) !== -1 ? ' fx-m' : '') + '">IT</span>' +
         '<b>' + i + '</b><i>' + NOMES[i - 1] + '</i>';
       var av = op.querySelector(".avatar-iniciais");
-      av.style.background = cor;
+      av.style.backgroundColor = cor;
       av.style.color = corTexto;
       av.style.setProperty("--c", cor);
       grid.appendChild(op);
