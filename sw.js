@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v22
+   LOGDIS - Chat Operacional | service worker v23
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v22";
+const CACHE_NAME = "logdis-chat-v23";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=14">';
-const INJETAR_JS = '<script src="efeitos.js?v=12"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=12"><\/script><script src="gestao.js?v=1"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -12,7 +12,7 @@ self.addEventListener("install", (event) => {
       .then((cache) =>
         cache.addAll([
           "./", "./?mini=1", "./redesign.css", "./permissoes.js", "./visual.js",
-          "./efeitos.css", "./efeitos.js"
+          "./efeitos.css", "./efeitos.js", "./gestao.js"
         ])
       )
       .catch(() => {})
@@ -61,11 +61,14 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/permissoes\.js(\?v=\d+)?/g, "permissoes.js?v=3");
           novo = novo.replace(/efeitos\.css(\?v=\d+)?/g, "efeitos.css?v=14");
           novo = novo.replace(/efeitos\.js(\?v=\d+)?/g, "efeitos.js?v=12");
+          novo = novo.replace(/gestao\.js(\?v=\d+)?/g, "gestao.js?v=1");
           if (novo.indexOf("efeitos.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
           if (novo.indexOf("efeitos.js") === -1 && novo.indexOf("</body>") !== -1) {
             novo = novo.replace("</body>", INJETAR_JS + "</body>");
+          } else if (novo.indexOf("gestao.js") === -1 && novo.indexOf("</body>") !== -1) {
+            novo = novo.replace("</body>", '<script src="gestao.js?v=1"><\/script></body>');
           }
           return new Response(novo, {
             status: res.status,
