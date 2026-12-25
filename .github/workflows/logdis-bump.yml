@@ -13,38 +13,53 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Corrigir tags e forcar versoes
+      - name: Regravar tags limpas das camadas
         run: |
           python3 - <<'PY'
           import pathlib, re
+
           p = pathlib.Path("index.html")
           html = p.read_text(encoding="utf-8")
           orig = html
+          bs = chr(92)
 
-          # conserta o fechamento de script gravado com barra invertida
-          html = html.replace("<\\/script>", "</" + "script>")
+          # 1) limpa qualquer barra invertida que tenha entrado antes de fechar script
+          html = html.replace("<" + bs + "/script>", "</" + "script>")
 
+          # 2) forca as versoes das camadas antigas
           html = re.sub(r'redesign\.css(\?v=\d+)?', 'redesign.css?v=6', html)
           html = re.sub(r'permissoes\.js(\?v=\d+)?', 'permissoes.js?v=3', html)
           html = re.sub(r'visual\.js(\?v=\d+)?', 'visual.js?v=4', html)
 
-          css = '<link rel="stylesheet" href="efeitos.css?v=2">'
-          js = '<script src="efeitos.js?v=2"></' + 'script>'
+          # 3) remove qualquer linha que cite as camadas novas, seja inteira ou quebrada
+          linhas = [l for l in html.splitlines() if 'efeitos.css' not in l and 'efeitos.js' not in l]
 
-          if 'efeitos.css' not in html:
-              html = html.replace('</head>', '  ' + css + '\n</head>')
-          else:
-              html = re.sub(r'efeitos\.css(\?v=\d+)?', 'efeitos.css?v=2', html)
+          # 4) reinsere as duas linhas limpas
+          css_tag = '  <link rel="stylesheet" href="efeitos.css?v=2">'
+          js_tag = '  <script src="efeitos.js?v=2"></' + 'script>'
 
-          if 'efeitos.js' not in html:
-              html = html.replace('</body>', '  ' + js + '\n</body>')
-          else:
-              html = re.sub(r'efeitos\.js(\?v=\d+)?', 'efeitos.js?v=2', html)
+          saida = []
+          for l in linhas:
+              if '</head>' in l and 'ijet' not in l:
+                  pos = l.index('</head>')
+                  saida.append(l[:pos].rstrip())
+                  saida.append(css_tag)
+                  saida.append(l[pos:])
+              elif '</body>' in l:
+                  pos = l.index('</body>')
+                  saida.append(l[:pos].rstrip())
+                  saida.append(js_tag)
+                  saida.append(l[pos:])
+              else:
+                  saida.append(l)
 
+          html = "\n".join(saida) + "\n"
           p.write_text(html, encoding="utf-8")
+
           print("alterado" if html != orig else "sem alteracoes")
+          print("barra invertida restante:", ("<" + bs + "/script>") in html)
           for i, l in enumerate(html.splitlines(), 1):
-              if 'efeitos' in l or 'redesign.css' in l:
+              if 'efeitos' in l:
                   print(i, l.strip()[:200])
           PY
 
@@ -56,6 +71,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "fix(index): corrige tag do efeitos.js e forca versoes"
+            git commit -m "fix(index): regrava tags limpas de efeitos.css e efeitos.js"
             git push
           fi
