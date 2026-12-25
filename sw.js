@@ -1,21 +1,21 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v2
-   ---------------------------------------------------------
-   Alem do cache, injeta no HTML as duas camadas novas
-   (redesign.css e permissoes.js) sem precisar editar o
-   index.html. O arquivo original continua intacto.
-   A injeção acontece apenas nas navegações do index.html.
+   LOGDIS - Chat Operacional | service worker v3
+   Injeta redesign.css, permissoes.js e visual.js no
+   index.html, sem editar o arquivo original.
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v2";
-const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=1">';
-const INJETAR_JS = '<script src="permissoes.js?v=1"><\/script>';
+const CACHE_NAME = "logdis-chat-v3";
+const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=2">';
+const INJETAR_JS = '<script src="permissoes.js?v=2"><\/script>' +
+                   '<script src="visual.js?v=1"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
       .then((cache) =>
-        cache.addAll(["./", "./?mini=1", "./redesign.css", "./permissoes.js"])
+        cache.addAll([
+          "./", "./?mini=1", "./redesign.css", "./permissoes.js", "./visual.js"
+        ])
       )
       .catch(() => {})
   );
@@ -61,7 +61,7 @@ self.addEventListener("fetch", (event) => {
           if (novo.indexOf("redesign.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
-          if (novo.indexOf("permissoes.js") === -1 && novo.indexOf("</body>") !== -1) {
+          if (novo.indexOf("visual.js") === -1 && novo.indexOf("</body>") !== -1) {
             novo = novo.replace("</body>", INJETAR_JS + "</body>");
           }
           return new Response(novo, {
