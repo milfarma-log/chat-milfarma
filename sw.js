@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v17
+   LOGDIS - Chat Operacional | service worker v18
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v17";
-const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=9">';
-const INJETAR_JS = '<script src="efeitos.js?v=9"><\/script>';
+const CACHE_NAME = "logdis-chat-v18";
+const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=10">';
+const INJETAR_JS = '<script src="efeitos.js?v=10"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -59,8 +59,8 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/redesign\.css(\?v=\d+)?/g, "redesign.css?v=6");
           novo = novo.replace(/visual\.js(\?v=\d+)?/g, "visual.js?v=4");
           novo = novo.replace(/permissoes\.js(\?v=\d+)?/g, "permissoes.js?v=3");
-          novo = novo.replace(/efeitos\.css(\?v=\d+)?/g, "efeitos.css?v=9");
-          novo = novo.replace(/efeitos\.js(\?v=\d+)?/g, "efeitos.js?v=9");
+          novo = novo.replace(/efeitos\.css(\?v=\d+)?/g, "efeitos.css?v=10");
+          novo = novo.replace(/efeitos\.js(\?v=\d+)?/g, "efeitos.js?v=10");
           if (novo.indexOf("efeitos.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
