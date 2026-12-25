@@ -1,7 +1,7 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v7: alem do efeito, cada pessoa escolhe um avatar entre
-   os 20 do seu setor (10 mulheres + 10 homens).
+   v8: recorte correto do avatar (celulas 5x2 mais altas
+   que largas) e painel em duas fileiras de 5.
    ========================================================= */
 (function () {
   "use strict";
@@ -134,6 +134,10 @@
     return tag ? tag.textContent.trim().toLowerCase() : "";
   }
 
+  /* As folhas tem 5 colunas x 2 linhas, com celulas mais altas
+     que largas (1536x864). Para recortar o circulo do avatar sem
+     cortar o topo da cabeca, a largura da celula vira o tamanho
+     do elemento e a posicao vertical centraliza o circulo. */
   function posicaoDaGrade(n, cargo) {
     if (!n || !GRADE_AVATAR[cargo]) return null;
     var idx = n - 1;
@@ -143,7 +147,11 @@
     var i = idx % 10;
     var col = i % 5;
     var row = Math.floor(i / 5);
-    return { url: grade, x: (col * 25) + "%", y: (row * 100) + "%" };
+    return {
+      url: grade,
+      x: (col * 25) + "%",
+      y: (row === 0 ? "11.2%" : "88.9%")
+    };
   }
 
   function assinarUsuarios() {
@@ -196,7 +204,7 @@
     if (!pos) return;
     if (el.dataset.av !== String(n) + cargo) {
       el.style.backgroundImage = 'url("' + pos.url + '")';
-      el.style.backgroundSize = "500% 200%";
+      el.style.backgroundSize = "500% auto";
       el.style.backgroundPosition = pos.x + " " + pos.y;
       el.style.backgroundRepeat = "no-repeat";
       el.style.color = "transparent";
@@ -319,29 +327,41 @@
     avisar("Avatar " + n + " escolhido");
   }
 
-  function montarGradeAvatares(avGrid) {
-    var cargo = cargoAtual();
-    var cor = corDoCargo(cargo);
-    if (!GRADE_AVATAR[cargo]) return;
+  function montarGrupo(wrap, titulo, inicio, cargo, cor) {
+    var t = document.createElement("div");
+    t.className = "fx-avgroup-title";
+    t.textContent = titulo;
+    wrap.appendChild(t);
 
-    for (var n = 1; n <= 20; n++) {
+    var grid = document.createElement("div");
+    grid.className = "fx-av-grid";
+    wrap.appendChild(grid);
+
+    for (var n = inicio; n < inicio + 10; n++) {
       var pos = posicaoDaGrade(n, cargo);
       if (!pos) continue;
       var op = document.createElement("button");
       op.type = "button";
       op.className = "fx-avopt";
       op.dataset.a = String(n);
-      op.title = n <= 10 ? ("Avatar " + n + " (mulher)") : ("Avatar " + n + " (homem)");
+      op.title = "Avatar " + n;
       op.innerHTML =
-        '<span class="fx-avimg" style="background-image:url(\'' + pos.url + '\');background-position:' + pos.x + ' ' + pos.y + ';border-color:' + cor + ';"></span>' +
-        '<b>' + n + '</b>';
-      avGrid.appendChild(op);
+        '<span class="fx-avimg" style="background-image:url(\'' + pos.url + '\');background-position:' + pos.x + ' ' + pos.y + ';border-color:' + cor + ';"></span>';
+      grid.appendChild(op);
     }
 
-    avGrid.addEventListener("click", function (e) {
+    grid.addEventListener("click", function (e) {
       var b = e.target.closest ? e.target.closest(".fx-avopt") : null;
       if (b) escolherAvatar(b.dataset.a);
     });
+  }
+
+  function montarGradeAvatares(wrap) {
+    var cargo = cargoAtual();
+    var cor = corDoCargo(cargo);
+    if (!GRADE_AVATAR[cargo]) return;
+    montarGrupo(wrap, "Mulheres", 1, cargo, cor);
+    montarGrupo(wrap, "Homens", 11, cargo, cor);
   }
 
   function montarPainel() {
@@ -358,7 +378,7 @@
         '</div>' +
         '<div class="fx-scroll">' +
           '<div class="fx-sec-title">Avatar do seu perfil</div>' +
-          '<div class="fx-av-grid" id="fx-av-grid"></div>' +
+          '<div class="fx-av-wrap" id="fx-av-grid"></div>' +
           '<div class="fx-sec-title">Efeito do anel</div>' +
           '<div class="fx-busca-wrap"><input id="fx-busca" class="fx-busca" type="search" placeholder="Buscar efeito..." aria-label="Buscar efeito"></div>' +
           '<div class="fx-grid" id="fx-grid"></div>' +
