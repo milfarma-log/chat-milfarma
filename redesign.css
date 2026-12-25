@@ -1,0 +1,212 @@
+/* =========================================================
+   LOGDIS - Chat Operacional | camada visual v1
+   Carregada por permissoes.js. Nao altera logica nenhuma,
+   apenas tipografia, espacamento, estados e acessibilidade.
+   ========================================================= */
+
+:root {
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 16px;
+  --fs-xl: 20px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --tap: 44px;
+  --focus: 0 0 0 2px rgba(16, 185, 129, 0.55);
+}
+
+/* ---------- tipografia ---------- */
+body {
+  font-size: var(--fs-md);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+header h1 { font-size: var(--fs-lg); letter-spacing: 0.3px; }
+header { padding: 10px 16px; gap: 12px; }
+.sidebar-header { font-size: 11px; letter-spacing: 0.9px; }
+.msg { font-size: var(--fs-md); line-height: 1.45; }
+.msg-meta { font-size: 11px; letter-spacing: 0.2px; }
+.card h2 { font-size: var(--fs-xl); }
+.card p.subtitle { font-size: var(--fs-sm); }
+.task-title { font-size: var(--fs-lg); }
+.modal-header strong { font-size: var(--fs-md); }
+
+/* ---------- botoes e foco ---------- */
+.btn-icon {
+  min-height: 34px;
+  border-radius: var(--r-sm);
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.btn-icon:hover { border-color: var(--accent-bright); }
+.btn-primary,
+#send-btn,
+.send-btn {
+  border-radius: var(--r-sm);
+  transition: background 0.15s ease;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+  border-radius: var(--r-sm);
+}
+input, select { border-radius: var(--r-sm); }
+
+/* ---------- sidebar ---------- */
+.room-item {
+  border-radius: var(--r-sm);
+  border-left: 3px solid transparent;
+  padding: 10px 12px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.room-item.active {
+  border-left-color: var(--accent-bright);
+  background: rgba(16, 185, 129, 0.12);
+}
+.online-user-item { border-radius: var(--r-sm); }
+
+/* ---------- mensagens agrupadas ---------- */
+.msg {
+  border-radius: var(--r-lg);
+  padding: 9px 13px;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.msg.mine { border-bottom-right-radius: 4px; }
+.msg.other { border-bottom-left-radius: 4px; }
+.msg.agrupada {
+  margin-top: -6px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.msg.agrupada .msg-meta { display: none; }
+
+/* separador de dia */
+.dia-separador {
+  align-self: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 2px 10px;
+  margin: 4px 0;
+}
+
+/* avatar de iniciais */
+.avatar-iniciais {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  color: #04241c;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* ---------- prioridade com rotulo alem da cor ---------- */
+.room-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  letter-spacing: 0.4px;
+}
+
+/* ---------- selo de somente leitura ---------- */
+body.somente-leitura .input-bar,
+body.somente-leitura .quick-bar {
+  display: none !important;
+}
+body.somente-leitura .chat-main::before {
+  content: "SOMENTE LEITURA";
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: var(--muted);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+  padding: 5px 8px;
+}
+
+/* ---------- modais ---------- */
+.modal { border-radius: var(--r-lg); }
+.modal-body { scrollbar-width: thin; }
+.modal-tab { letter-spacing: 0.2px; }
+.modal-backdrop { backdrop-filter: blur(2px); }
+
+/* ---------- barra de rolagem discreta ---------- */
+#messages::-webkit-scrollbar,
+.room-list::-webkit-scrollbar,
+.modal-body::-webkit-scrollbar { width: 8px; }
+#messages::-webkit-scrollbar-thumb,
+.room-list::-webkit-scrollbar-thumb,
+.modal-body::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 8px;
+}
+
+/* ---------- estados vazios ---------- */
+.estado-vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.estado-vazio strong { color: var(--text); font-size: var(--fs-md); }
+
+/* ---------- toasts ---------- */
+#logdis-toasts {
+  position: fixed;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 500;
+  pointer-events: none;
+}
+.logdis-toast {
+  pointer-events: auto;
+  min-width: 220px;
+  max-width: 340px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--accent-bright);
+  border-radius: var(--r-sm);
+  padding: 10px 12px;
+  font-size: var(--fs-sm);
+  color: var(--text);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  animation: toast-in 0.18s ease-out;
+}
+.logdis-toast.erro { border-left-color: var(--danger); }
+.logdis-toast.aviso { border-left-color: var(--warn); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- toque no coletor ---------- */
+@media (max-width: 700px) {
+  .btn-icon { min-height: var(--tap); padding: 8px 11px; }
+  #msg-input { height: var(--tap); }
+  #send-btn, .send-btn { height: var(--tap); }
+  #attach-btn, #camera-btn, #record-btn { height: var(--tap); }
+  .quick-btn { padding: 9px 14px; }
+}
