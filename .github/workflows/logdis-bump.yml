@@ -1,0 +1,43 @@
+name: LOGDIS bump visual v3
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Atualizar versao das camadas no index.html
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+          p = pathlib.Path("index.html")
+          html = p.read_text(encoding="utf-8")
+          orig = html
+          html = html.replace('visual.js?v=2', 'visual.js?v=3')
+          html = html.replace('permissoes.js?v=2', 'permissoes.js?v=3')
+          html = html.replace('redesign.css?v=3', 'redesign.css?v=4')
+          p.write_text(html, encoding="utf-8")
+          print("alterado" if html != orig else "sem alteracoes")
+          for i, l in enumerate(html.splitlines(), 1):
+              if 'visual.js' in l or 'permissoes.js' in l or 'redesign.css' in l:
+                  print(i, l.strip()[:160])
+          PY
+
+      - name: Commit e push
+        run: |
+          git config user.name "logdis-bot"
+          git config user.email "actions@github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Nada a commitar."
+          else
+            git commit -m "chore(index): bump de versao das camadas (cache bust)"
+            git push
+          fi
