@@ -1,13 +1,15 @@
 /* =========================================================
    LOGDIS | efeitos de anel do avatar, escolha por usuario
-   Cada pessoa escolhe o proprio efeito no menu. A escolha
-   fica no navegador e no perfil dela no Firebase.
+   Cor por perfil: admin dourado, lider azul, supervisor
+   violeta, pc ciano, coletor verde-claro.
    ========================================================= */
 (function () {
   "use strict";
 
   var MASCARA = [2, 3, 4, 5, 9, 10, 13, 14, 19, 20, 22, 23, 26, 27, 30, 46, 47, 48];
   var POR_CARGO = { admin: 1, lider: 10, supervisor: 46, pc: 22, coletor: 27 };
+  var CORES = { admin: "#f5c542", lider: "#38bdf8", supervisor: "#7c3aed", pc: "#22d3ee", coletor: "#4ade80" };
+  var COR_PADRAO = "#2dd4a7";
   var NOMES = [
     "Pulso radial", "Arco unico", "Arcos opostos", "Tres arcos", "Pontilhado andando",
     "Espessura pulsante", "Encolher e voltar", "Anel duplo", "Setores piscando", "Faixa clara",
@@ -23,6 +25,7 @@
   var PREFIXO = "chat_fx_";
 
   var mapa = {};
+  var cargos = {};
   var atual = null;
   var meu = null;
   var inscrito = false;
@@ -41,6 +44,15 @@
       }
     } catch (e) {}
     return null;
+  }
+
+  function cargoAtual() {
+    try {
+      if (typeof currentUser !== "undefined" && currentUser && currentUser.role) {
+        return String(currentUser.role).toLowerCase();
+      }
+    } catch (e) {}
+    return "";
   }
 
   function lerLocal(u) {
@@ -64,28 +76,22 @@
     console.log(msg);
   }
 
-  function corBase() {
-    var el = document.querySelector("#messages .avatar-iniciais");
-    if (el) {
-      var bg = el.style.background || el.style.backgroundColor || "";
-      if (bg) return bg;
-    }
-    return "#2dd4a7";
-  }
+  function corDoCargo(c) { return CORES[c] || COR_PADRAO; }
+  function textoDoCargo(c) { return c === "supervisor" ? "#ffffff" : "#04241c"; }
 
   function nomeDe(el) {
     if (!el.closest) return "";
-    var meta = el.closest(".msg-meta");
-    if (!meta) return "";
-    var s = meta.querySelector("strong");
+    var raiz = el.closest(".msg") || el.closest(".msg-meta");
+    if (!raiz) return "";
+    var s = raiz.querySelector("strong");
     return s ? s.textContent.trim() : "";
   }
 
   function cargoDe(el) {
     if (!el.closest) return "";
-    var meta = el.closest(".msg-meta");
-    if (!meta) return "";
-    var tag = meta.querySelector(".role-tag");
+    var raiz = el.closest(".msg") || el.closest(".msg-meta");
+    if (!raiz) return "";
+    var tag = raiz.querySelector(".role-tag");
     return tag ? tag.textContent.trim().toLowerCase() : "";
   }
 
@@ -98,16 +104,19 @@
       d.ref("users").on("value", function (snap) {
         var data = snap.val() || {};
         var novo = {};
+        var novosCargos = {};
         Object.keys(data).forEach(function (k) {
           var u = data[k];
-          if (u && u.efeito) novo[String(k).toLowerCase()] = parseInt(u.efeito, 10);
+          if (!u) return;
+          var chave = String(k).toLowerCase();
+          if (u.efeito) novo[chave] = parseInt(u.efeito, 10);
+          if (u.role) novosCargos[chave] = String(u.role).toLowerCase();
         });
         mapa = novo;
-        if (atual) {
-          if (meu === null && mapa[atual.toLowerCase()]) {
-            meu = mapa[atual.toLowerCase()];
-            gravarLocal(atual, meu);
-          }
+        cargos = novosCargos;
+        if (atual && meu === null && mapa[atual.toLowerCase()]) {
+          meu = mapa[atual.toLowerCase()];
+          gravarLocal(atual, meu);
         }
         decorar();
       });
@@ -118,7 +127,8 @@
     if (el.closest && el.closest("#fx-modal")) return;
 
     var nome = nomeDe(el).toLowerCase();
-    var n = (nome && mapa[nome]) || POR_CARGO[cargoDe(el)] || 1;
+    var cargo = cargoDe(el) || (nome && cargos[nome]) || "";
+    var n = (nome && mapa[nome]) || POR_CARGO[cargo] || 1;
 
     if (el.dataset.fx !== String(n)) {
       el.classList.remove("fx-m");
@@ -128,8 +138,10 @@
       el.dataset.fx = String(n);
     }
 
-    var cor = el.style.background || el.style.backgroundColor || "";
-    if (cor) el.style.setProperty("--c", cor);
+    var cor = corDoCargo(cargo);
+    el.style.setProperty("--c", cor);
+    el.style.background = cor;
+    el.style.color = textoDoCargo(cargo);
   }
 
   function decorar() {
@@ -206,7 +218,9 @@
     document.body.appendChild(back);
 
     var grid = back.querySelector("#fx-grid");
-    var cor = corBase();
+    var cargo = cargoAtual();
+    var cor = corDoCargo(cargo);
+    var corTexto = textoDoCargo(cargo);
 
     for (var i = 1; i <= 50; i++) {
       var op = document.createElement("button");
@@ -218,7 +232,8 @@
         '<b>' + i + '</b><i>' + NOMES[i - 1] + '</i>';
       var av = op.querySelector(".avatar-iniciais");
       av.style.background = cor;
-      av.style.color = "#04241c";
+      av.style.color = corTexto;
+      av.style.setProperty("--c", cor);
       grid.appendChild(op);
     }
 
@@ -288,6 +303,7 @@
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.setEfeito = function (n) { escolher(n); return true; };
   window.LOGDIS.abrirEfeitos = abrirPainel;
+  window.LOGDIS.coresPorPerfil = CORES;
   window.LOGDIS.listaEfeitos = function () { return NOMES.slice(); };
 
   if (document.readyState === "loading") {
