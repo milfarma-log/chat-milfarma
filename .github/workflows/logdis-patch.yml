@@ -1,0 +1,36 @@
+name: LOGDIS patch index.html
+
+on:
+  push:
+    branches: [redesign-visual]
+    paths:
+      - '.github/workflows/logdis-patch.yml'
+      - '.github/scripts/logdis_patch.py'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: redesign-visual
+
+      - name: Aplicar patch no index.html
+        run: python3 .github/scripts/logdis_patch.py
+
+      - name: Commit e push
+        run: |
+          git config user.name "logdis-bot"
+          git config user.email "actions@github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Nada a commitar."
+          else
+            git commit -m "chore(index): injeta redesign, perfil supervisor e campo setor"
+            git push origin HEAD:redesign-visual
+          fi
