@@ -1,21 +1,24 @@
 /* =========================================================
-   LOGDIS | 50 efeitos de anel para o avatar (.avatar-iniciais)
-   Camada independente: nao altera avatares nem o layout.
+   LOGDIS | 50 efeitos de anel do avatar (.avatar-iniciais)
+   v4: camadas em inset:0 (dentro do avatar) e overflow
+   forcado para o anel nunca ser cortado pelo circulo.
    ========================================================= */
 
 .avatar-iniciais {
   position: relative;
-  overflow: visible;
+  overflow: visible !important;
   isolation: isolate;
   --c: #2dd4a7;
   --t: 2px;
+  box-shadow: 0 0 0 0 transparent;
 }
 
 .avatar-iniciais::before,
 .avatar-iniciais::after {
   content: "";
   position: absolute;
-  inset: calc(var(--t) * -1.4);
+  inset: 0;
+  box-sizing: border-box;
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
@@ -42,8 +45,8 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
 /* ---------- keyframes ---------- */
 @keyframes ld-spin { to { transform: rotate(360deg); } }
 @keyframes ld-spinrev { to { transform: rotate(-360deg); } }
-@keyframes ld-pulseRadial { 0% { transform: scale(.9); opacity: .9; } 100% { transform: scale(1.55); opacity: 0; } }
-@keyframes ld-thick { from { border-width: var(--t); } to { border-width: calc(var(--t) * 2.6); } }
+@keyframes ld-pulseRadial { 0% { transform: scale(.92); opacity: .95; } 100% { transform: scale(1.6); opacity: 0; } }
+@keyframes ld-thick { from { border-width: var(--t); } to { border-width: calc(var(--t) * 2.8); } }
 @keyframes ld-shrink { 0%, 100% { transform: scale(1); } 50% { transform: scale(.8); } }
 @keyframes ld-duoA { 0%, 100% { transform: translateY(-1.5px); } 50% { transform: translateY(1.5px); } }
 @keyframes ld-duoB { 0%, 100% { transform: translateY(1.5px); } 50% { transform: translateY(-1.5px); } }
@@ -146,13 +149,13 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
 .fx-14::before { opacity: 1; background: conic-gradient(var(--c) 0 45%, transparent 45% 55%, var(--c) 55% 100%); animation: ld-spin 3s linear infinite; }
 .fx-15::before { opacity: 1; border: var(--t) solid var(--c); animation: ld-colorAlt 1s ease-in-out infinite alternate; }
 .fx-16::before { opacity: 1; border: var(--t) solid var(--c); animation: ld-thick 1.2s steps(4, end) infinite alternate; }
-.fx-17::before { opacity: 1; inset: 0; box-shadow: inset 0 0 12px 2px var(--c); animation: ld-innerGlow 2s ease-in-out infinite; }
+.fx-17::before { opacity: 1; inset: var(--t); box-shadow: inset 0 0 12px 2px var(--c); animation: ld-innerGlow 2s ease-in-out infinite; }
 .fx-18::before { opacity: 1; border-radius: 50%; animation: ld-aura 3s ease-in-out infinite; }
 .fx-19::before { opacity: 1; background: linear-gradient(120deg, transparent, var(--c), transparent, var(--c), transparent); background-size: 300% 300%; animation: ld-bgShift 2.5s linear infinite; }
 .fx-20::before { opacity: 1; background: repeating-conic-gradient(var(--c) 0 3deg, transparent 3deg 45deg); animation: ld-spin 1.6s steps(8, end) infinite; }
 
 /* ---------- GRUPO LUZ ---------- */
-.fx-21::before { opacity: 1; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .6) 50%, transparent 62%); background-size: 250% 250%; animation: ld-sweepX 3s linear infinite; }
+.fx-21::before { opacity: 1; inset: var(--t); background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .6) 50%, transparent 62%); background-size: 250% 250%; animation: ld-sweepX 3s linear infinite; }
 .fx-22::before { opacity: 1; background: conic-gradient(transparent 0 85%, #fff 93%, transparent 100%); animation: ld-spin 2.4s linear infinite; }
 .fx-23::before { opacity: 1; background: conic-gradient(#fff 0 7%, transparent 7%); animation: ld-spin 2.8s linear infinite; }
 .fx-23::after { opacity: 1; background: conic-gradient(#fff 0 7%, transparent 7%); animation: ld-spinrev 2.8s linear infinite; }
@@ -160,8 +163,8 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
 .fx-25::before { opacity: 1; border: var(--t) solid var(--c); animation: ld-flash2 2.2s linear infinite; }
 .fx-26::before { opacity: 1; background: conic-gradient(from 0deg, #fff 0 5%, var(--c) 22%, transparent 22% 100%); animation: ld-spin 3s linear infinite; }
 .fx-27::before { opacity: 1; background: conic-gradient(transparent 0 68%, var(--c) 100%); animation: ld-spin 2.6s linear infinite; }
-.fx-28::before { opacity: 1; inset: 0; background: linear-gradient(180deg, transparent 46%, rgba(255, 255, 255, .7) 50%, transparent 54%); background-size: 100% 300%; animation: ld-scanY 1.4s linear infinite; }
-.fx-29::before { opacity: 1; inset: 0; background: linear-gradient(90deg, transparent 46%, rgba(255, 255, 255, .7) 50%, transparent 54%); background-size: 300% 100%; animation: ld-scanX 1.4s linear infinite; }
+.fx-28::before { opacity: 1; inset: var(--t); background: linear-gradient(180deg, transparent 46%, rgba(255, 255, 255, .7) 50%, transparent 54%); background-size: 100% 300%; animation: ld-scanY 1.4s linear infinite; }
+.fx-29::before { opacity: 1; inset: var(--t); background: linear-gradient(90deg, transparent 46%, rgba(255, 255, 255, .7) 50%, transparent 54%); background-size: 300% 100%; animation: ld-scanX 1.4s linear infinite; }
 .fx-30::before { opacity: 1; background: conic-gradient(var(--c) 0 6%, transparent 6%); animation: ld-spin 1.2s steps(12, end) infinite; }
 
 /* ---------- GRUPO MOVIMENTO ---------- */
@@ -177,16 +180,16 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
 .fx-40 { animation: ld-orbit 4s linear infinite; }
 
 /* ---------- GRUPO INTERNO E OVERLAY ---------- */
-.fx-41::before { opacity: 1; inset: 0; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .18) 0 2px, transparent 2px 6px); animation: ld-holo 1.2s linear infinite; }
-.fx-42::before { opacity: .55; inset: 0; background-image: repeating-linear-gradient(180deg, var(--c) 0 2px, transparent 2px 9px), repeating-linear-gradient(90deg, var(--c) 0 2px, transparent 2px 9px); background-size: 100% 100%, 100% 100%; animation: ld-pixels 1.8s linear infinite; }
-.fx-43::before { inset: 0; background: repeating-conic-gradient(rgba(255, 255, 255, .35) 0 1deg, transparent 1deg 3deg); animation: ld-noise .3s steps(2) infinite; }
+.fx-41::before { opacity: 1; inset: var(--t); background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .18) 0 2px, transparent 2px 6px); animation: ld-holo 1.2s linear infinite; }
+.fx-42::before { opacity: .55; inset: var(--t); background-image: repeating-linear-gradient(180deg, var(--c) 0 2px, transparent 2px 9px), repeating-linear-gradient(90deg, var(--c) 0 2px, transparent 2px 9px); animation: ld-pixels 1.8s linear infinite; }
+.fx-43::before { inset: var(--t); background: repeating-conic-gradient(rgba(255, 255, 255, .35) 0 1deg, transparent 1deg 3deg); animation: ld-noise .3s steps(2) infinite; }
 .fx-44::before { opacity: 1; border: var(--t) solid var(--c); animation: ld-glitch 3s steps(1) infinite; }
-.fx-45::before { opacity: 1; inset: 0; background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .4) 0 1px, transparent 1px 4px); animation: ld-tv .6s steps(6) infinite; }
+.fx-45::before { opacity: 1; inset: var(--t); background: repeating-linear-gradient(180deg, rgba(255, 255, 255, .4) 0 1px, transparent 1px 4px); animation: ld-tv .6s steps(6) infinite; }
 .fx-46::before { opacity: 1; background: conic-gradient(var(--c) 0 12%, transparent 12%); animation: ld-spin 2.2s linear infinite; }
 .fx-47::before { opacity: 1; background: conic-gradient(transparent 0 68%, #0a100f 68% 100%); animation: ld-spin 3.4s linear infinite; }
 .fx-48::before { opacity: 1; background: conic-gradient(#fff 0 6%, transparent 6%); animation: ld-spin 1s linear infinite; }
 .fx-48::after { opacity: 1; background: conic-gradient(var(--c) 0 10%, transparent 10%); animation: ld-spinrev 1s linear infinite; }
-.fx-49::before { opacity: 1; inset: -4px; background-image: radial-gradient(circle at 50% 0%, var(--c) 0 2px, transparent 2.5px), radial-gradient(circle at 88% 62%, var(--c) 0 2px, transparent 2.5px), radial-gradient(circle at 12% 62%, var(--c) 0 2px, transparent 2.5px); animation: ld-spin 3s linear infinite; }
+.fx-49::before { opacity: 1; background-image: radial-gradient(circle at 50% 3%, var(--c) 0 2px, transparent 2.5px), radial-gradient(circle at 95% 60%, var(--c) 0 2px, transparent 2.5px), radial-gradient(circle at 5% 60%, var(--c) 0 2px, transparent 2.5px); animation: ld-spin 3s linear infinite; }
 .fx-50::before { opacity: 1; border: var(--t) solid var(--c); animation: ld-notify 2.2s ease-out infinite; }
 .fx-50::after { opacity: 1; border: var(--t) solid var(--c); animation: ld-notify 2.2s ease-out infinite; animation-delay: 1.1s; }
 
@@ -303,6 +306,7 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
   flex: 0 0 46px;
   font-size: 15px;
   margin: 0;
+  --t: 3px;
 }
 
 @media (max-width: 700px) {
