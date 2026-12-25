@@ -32,6 +32,29 @@
     }
   }
 
+  /* ---------- separador de dia ---------- */
+  function rotuloDia(ts) {
+    if (!ts) return "";
+    var d = new Date(Number(ts));
+    if (isNaN(d.getTime())) return "";
+    var agora = new Date();
+    var dia = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    var hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate());
+    var diff = Math.round((hoje - dia) / 86400000);
+    if (diff === 0) return "HOJE";
+    if (diff === 1) return "ONTEM";
+    return d.toLocaleDateString("pt-BR");
+  }
+
+  function listaDeMensagens() {
+    try {
+      if (typeof lastRoomMessages !== "undefined" && Array.isArray(lastRoomMessages)) {
+        return lastRoomMessages;
+      }
+    } catch (e) {}
+    return null;
+  }
+
   var MENU_ITENS = [
     { id: "mini-toggle-btn", rotulo: "Modo Mini" },
     { id: "online-btn", rotulo: "Quem esta online" },
@@ -145,11 +168,13 @@
   function decorarMensagens() {
     var box = document.getElementById("messages");
     if (!box) return;
-    var filhos = Array.prototype.slice.call(box.children);
-    var anterior = null;
 
-    filhos.forEach(function (el) {
-      if (!el.classList || !el.classList.contains("msg")) return;
+    var fontes = listaDeMensagens();
+    var elementos = Array.prototype.slice.call(box.querySelectorAll(".msg"));
+    var anterior = null;
+    var diaAnterior = null;
+
+    elementos.forEach(function (el, idx) {
       if (el.classList.contains("system-notice")) { anterior = null; return; }
 
       var meta = el.querySelector(".msg-meta");
@@ -171,11 +196,27 @@
       if (anterior && anterior === nome) el.classList.add("agrupada");
       else el.classList.remove("agrupada");
       anterior = nome;
+
+      /* separador de dia: usa o timestamp da mensagem original */
+      var fonte = fontes && fontes[idx];
+      var ts = fonte ? (fonte.timestamp || fonte.ts) : null;
+      var rotulo = rotuloDia(ts);
+      if (!rotulo) return;
+      if (rotulo === diaAnterior) return;
+      diaAnterior = rotulo;
+
+      var anteriorEl = el.previousElementSibling;
+      if (anteriorEl && anteriorEl.classList && anteriorEl.classList.contains("dia-separador")) {
+        anteriorEl.textContent = rotulo;
+        return;
+      }
+      var sep = document.createElement("div");
+      sep.className = "dia-separador";
+      sep.textContent = rotulo;
+      el.parentNode.insertBefore(sep, el);
     });
 
-    var temMensagem = filhos.some(function (el) {
-      return el.classList && el.classList.contains("msg");
-    });
+    var temMensagem = elementos.length > 0;
     var vazio = box.querySelector(".estado-vazio");
     if (!temMensagem) {
       if (!vazio) {
