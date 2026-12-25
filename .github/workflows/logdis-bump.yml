@@ -13,20 +13,32 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Forcar versoes das camadas no index.html
+      - name: Forcar versoes das camadas e inserir tags de efeitos
         run: |
           python3 - <<'PY'
           import pathlib, re
           p = pathlib.Path("index.html")
           html = p.read_text(encoding="utf-8")
           orig = html
+
           html = re.sub(r'redesign\.css(\?v=\d+)?', 'redesign.css?v=6', html)
           html = re.sub(r'permissoes\.js(\?v=\d+)?', 'permissoes.js?v=3', html)
           html = re.sub(r'visual\.js(\?v=\d+)?', 'visual.js?v=4', html)
+
+          if 'efeitos.css' not in html:
+              html = html.replace('</head>', '  <link rel="stylesheet" href="efeitos.css?v=2">\n</head>')
+          else:
+              html = re.sub(r'efeitos\.css(\?v=\d+)?', 'efeitos.css?v=2', html)
+
+          if 'efeitos.js' not in html:
+              html = html.replace('</body>', '  <script src="efeitos.js?v=2"><\/script>\n</body>')
+          else:
+              html = re.sub(r'efeitos\.js(\?v=\d+)?', 'efeitos.js?v=2', html)
+
           p.write_text(html, encoding="utf-8")
           print("alterado" if html != orig else "sem alteracoes")
           for i, l in enumerate(html.splitlines(), 1):
-              if 'redesign.css' in l:
+              if 'efeitos' in l or 'redesign.css' in l or 'visual.js' in l or 'permissoes.js' in l:
                   print(i, l.strip()[:200])
           PY
 
@@ -38,6 +50,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): redesign.css v6 (cache bust)"
+            git commit -m "chore(index): insere efeitos.css e efeitos.js e forca versoes das camadas"
             git push
           fi
