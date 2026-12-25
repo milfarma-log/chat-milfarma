@@ -1,7 +1,6 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | camada visual (parte 2)
-   Injetada pelo sw.js. Atua sobre o DOM ja renderizado,
-   sem alterar a logica do index.html.
+   LOGDIS - Chat Operacional | camada visual v3
+   Inj etada pelo sw.js. Atua sobre o DOM ja renderizado.
    ========================================================= */
 (function () {
   "use strict";
@@ -46,10 +45,33 @@
     return d.toLocaleDateString("pt-BR");
   }
 
-  function listaDeMensagens() {
+  var __ts = null;
+  var __sala = null;
+  var __tsRef = null;
+
+  function assinarTimestamps() {
+    try {
+      if (typeof firebase === "undefined" || !firebase.database) return;
+      var rid = (typeof currentRoomId !== "undefined" && currentRoomId) || "geral";
+      if (__sala === rid) return;
+      if (__tsRef) { try { __tsRef.off(); } catch (e) {} }
+      __sala = rid;
+      __ts = null;
+      __tsRef = firebase.database().ref("mensagens_salas").child(rid).limitToLast(100);
+      __tsRef.on("value", function (snap) {
+        var data = snap.val() || {};
+        var chaves = Object.keys(data).sort();
+        __ts = chaves.map(function (k) { return data[k] && data[k].timestamp; });
+        decorarMensagens();
+      });
+    } catch (e) {}
+  }
+
+  function timestampsAtuais() {
+    if (__ts) return __ts;
     try {
       if (typeof lastRoomMessages !== "undefined" && Array.isArray(lastRoomMessages)) {
-        return lastRoomMessages;
+        return lastRoomMessages.map(function (m) { return m && m.timestamp; });
       }
     } catch (e) {}
     return null;
@@ -169,7 +191,9 @@
     var box = document.getElementById("messages");
     if (!box) return;
 
-    var fontes = listaDeMensagens();
+    assinarTimestamps();
+
+    var fontes = timestampsAtuais();
     var elementos = Array.prototype.slice.call(box.querySelectorAll(".msg"));
     var anterior = null;
     var diaAnterior = null;
@@ -197,9 +221,7 @@
       else el.classList.remove("agrupada");
       anterior = nome;
 
-      /* separador de dia: usa o timestamp da mensagem original */
-      var fonte = fontes && fontes[idx];
-      var ts = fonte ? (fonte.timestamp || fonte.ts) : null;
+      var ts = fontes ? fontes[idx] : null;
       var rotulo = rotuloDia(ts);
       if (!rotulo) return;
       if (rotulo === diaAnterior) return;
@@ -230,6 +252,34 @@
     }
   }
 
+  /* ---------- separador de dia no historico ---------- */
+  function decorarHistorico() {
+    var box = document.getElementById("hist-results");
+    if (!box) return;
+    var itens = Array.prototype.slice.call(box.querySelectorAll(".history-item"));
+    var diaAnterior = null;
+
+    itens.forEach(function (el) {
+      var meta = el.querySelector(".history-meta");
+      var texto = meta ? meta.textContent : "";
+      var m = String(texto).match(/(\d{2})\/(\d{2})\/(\d{4})/);
+      if (!m) return;
+      var rotulo = m[1] + "/" + m[2] + "/" + m[3];
+      if (rotulo === diaAnterior) return;
+      diaAnterior = rotulo;
+
+      var prev = el.previousElementSibling;
+      if (prev && prev.classList && prev.classList.contains("dia-separador")) {
+        prev.textContent = rotulo;
+        return;
+      }
+      var sep = document.createElement("div");
+      sep.className = "dia-separador";
+      sep.textContent = rotulo;
+      el.parentNode.insertBefore(sep, el);
+    });
+  }
+
   function rotularPrioridades() {
     document.querySelectorAll(".room-pill").forEach(function (pill) {
       if (pill.dataset.logdis) return;
@@ -257,6 +307,13 @@
         var busca = document.getElementById("logdis-busca");
         if (busca && busca.value) busca.dispatchEvent(new Event("input"));
       }).observe(lista, { childList: true });
+    }
+
+    var hist = document.getElementById("hist-results");
+    if (hist && !hist.dataset.logdisObs) {
+      hist.dataset.logdisObs = "1";
+      new MutationObserver(decorarHistorico).observe(hist, { childList: true });
+      decorarHistorico();
     }
 
     var modal = document.querySelector("#sheets-modal .modal-body, #admin-modal .modal-body");
