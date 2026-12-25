@@ -1,36 +1,28 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v8: recorte correto do avatar (celulas 5x2 mais altas
-   que largas) e painel em duas fileiras de 5.
+   v9: pranchas 2x2 (celulas quadradas encostadas, sem anel
+   desenhado). 8 avatares por setor: 4 mulheres + 4 homens.
+   O anel e sempre o do CSS, na cor do perfil.
    ========================================================= */
 (function () {
   "use strict";
 
   var BASE_AV = "https://generated-images.adapta.one/italo23henrique%40gmail.com/01a2ae6d-f9f5-718b-a1c0-963e8f9b9bcb/";
+  var SUF = "Z_Original_user_intent_A_perfectly_square_image_div.png";
 
+  function p(hora) { return BASE_AV + "2026-12-25T" + hora + SUF; }
+
+  /* [0] = prancha das mulheres, [1] = prancha dos homens.
+     Cada prancha e um quadrado 2x2 com 4 retratos. */
   var GRADE_AVATAR = {
-    admin: [
-      BASE_AV + "2026-12-25T23-06-08-378Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
-      BASE_AV + "2026-12-25T23-07-14-028Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
-    ],
-    lider: [
-      BASE_AV + "2026-12-25T23-06-09-572Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
-      BASE_AV + "2026-12-25T23-07-14-518Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
-    ],
-    supervisor: [
-      BASE_AV + "2026-12-25T23-06-09-329Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
-      BASE_AV + "2026-12-25T23-07-14-811Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
-    ],
-    pc: [
-      BASE_AV + "2026-12-25T23-06-07-548Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
-      BASE_AV + "2026-12-25T23-07-14-247Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
-    ],
-    coletor: [
-      BASE_AV + "2026-12-25T23-06-09-109Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png",
-      BASE_AV + "2026-12-25T23-07-13-855Z_Original_user_intent_A_5_columns_by_2_rows_grid_o.png"
-    ]
+    admin: [ p("23-24-37-200"), p("23-27-09-091") ],
+    lider: [ p("23-25-01-923"), p("23-27-10-986") ],
+    supervisor: [ p("23-25-02-876"), p("23-27-10-480") ],
+    pc: [ p("23-25-02-634"), p("23-27-10-182") ],
+    coletor: [ p("23-25-02-121"), p("23-27-09-904") ]
   };
 
+  var TOTAL_AV = 8;
   var MASCARA = [2, 3, 4, 5, 9, 10, 13, 14, 19, 20, 22, 23, 26, 27, 30, 46, 47, 48];
   var POR_CARGO = { admin: 1, lider: 10, supervisor: 46, pc: 22, coletor: 27 };
   var CORES = { admin: "#f5c542", lider: "#38bdf8", supervisor: "#7c3aed", pc: "#22d3ee", coletor: "#4ade80" };
@@ -134,24 +126,19 @@
     return tag ? tag.textContent.trim().toLowerCase() : "";
   }
 
-  /* As folhas tem 5 colunas x 2 linhas, com celulas mais altas
-     que largas (1536x864). Para recortar o circulo do avatar sem
-     cortar o topo da cabeca, a largura da celula vira o tamanho
-     do elemento e a posicao vertical centraliza o circulo. */
+  /* Cada celula da prancha 2x2 e um quadrado que e exatamente
+     um avatar: 1 = cima-esquerda, 2 = cima-direita,
+     3 = baixo-esquerda, 4 = baixo-direita. 5 a 8 sao os homens. */
   function posicaoDaGrade(n, cargo) {
-    if (!n || !GRADE_AVATAR[cargo]) return null;
+    if (!GRADE_AVATAR[cargo]) return null;
     var idx = n - 1;
-    if (idx < 0 || idx > 19) return null;
-    var grade = GRADE_AVATAR[cargo][idx < 10 ? 0 : 1];
-    if (!grade) return null;
-    var i = idx % 10;
-    var col = i % 5;
-    var row = Math.floor(i / 5);
-    return {
-      url: grade,
-      x: (col * 25) + "%",
-      y: (row === 0 ? "11.2%" : "88.9%")
-    };
+    if (idx < 0 || idx > (TOTAL_AV - 1)) return null;
+    var url = GRADE_AVATAR[cargo][idx < 4 ? 0 : 1];
+    if (!url) return null;
+    var i = idx % 4;
+    var col = i % 2;
+    var row = Math.floor(i / 2);
+    return { url: url, x: (col * 100) + "%", y: (row * 100) + "%" };
   }
 
   function assinarUsuarios() {
@@ -204,7 +191,7 @@
     if (!pos) return;
     if (el.dataset.av !== String(n) + cargo) {
       el.style.backgroundImage = 'url("' + pos.url + '")';
-      el.style.backgroundSize = "500% auto";
+      el.style.backgroundSize = "200% 200%";
       el.style.backgroundPosition = pos.x + " " + pos.y;
       el.style.backgroundRepeat = "no-repeat";
       el.style.color = "transparent";
@@ -311,7 +298,7 @@
 
   function escolherAvatar(n) {
     n = parseInt(n, 10);
-    if (!(n >= 1 && n <= 20)) return;
+    if (!(n >= 1 && n <= TOTAL_AV)) return;
     meuAv = n;
     if (atual) {
       gravarAvLocal(atual, n);
@@ -337,7 +324,7 @@
     grid.className = "fx-av-grid";
     wrap.appendChild(grid);
 
-    for (var n = inicio; n < inicio + 10; n++) {
+    for (var n = inicio; n < inicio + 4; n++) {
       var pos = posicaoDaGrade(n, cargo);
       if (!pos) continue;
       var op = document.createElement("button");
@@ -361,7 +348,7 @@
     var cor = corDoCargo(cargo);
     if (!GRADE_AVATAR[cargo]) return;
     montarGrupo(wrap, "Mulheres", 1, cargo, cor);
-    montarGrupo(wrap, "Homens", 11, cargo, cor);
+    montarGrupo(wrap, "Homens", 5, cargo, cor);
   }
 
   function montarPainel() {
