@@ -1,0 +1,53 @@
+name: LOGDIS tags no index.html
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tags:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Aplicar tags e titulo no index.html
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+
+          p = pathlib.Path("index.html")
+          html = p.read_text(encoding="utf-8")
+          orig = html
+
+          html = re.sub(r'<link[^>]*redesign\.css[^>]*>\s*', '', html)
+          html = re.sub(r'<script[^>]*permissoes\.js[^>]*>\s*</script>\s*', '', html)
+          html = re.sub(r'<script[^>]*visual\.js[^>]*>\s*</script>\s*', '', html)
+
+          css = '<link rel="stylesheet" href="redesign.css?v=3">'
+          js = '<script src="permissoes.js?v=2"></script><script src="visual.js?v=2"></script>'
+
+          if '</head>' in html:
+              html = html.replace('</head>', css + '</head>', 1)
+          if '</body>' in html:
+              html = html.replace('</body>', js + '</body>', 1)
+
+          html = html.replace('Chat Operacional \u2014 Milfarma', 'Chat Operacional \u2014 LOGDIS')
+
+          p.write_text(html, encoding="utf-8")
+          print("alterado" if html != orig else "sem alteracoes")
+          PY
+
+      - name: Commit e push
+        run: |
+          git config user.name "logdis-bot"
+          git config user.email "actions@github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Nada a commitar."
+          else
+            git commit -m "fix(index): carrega redesign.css, permissoes.js e visual.js direto no HTML"
+            git push
+          fi
