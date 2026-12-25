@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#05382c" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Chat Operacional — Milfarma</title>
+  <title>Chat Operacional — LOGDIS</title>
   <style>
     :root {
       --bg: #0e1513;
@@ -1143,8 +1143,7 @@
       }
     }
   </style>
-  <link rel="stylesheet" href="redesign.css?v=1">
-</head>
+  <link rel="stylesheet" href="redesign.css?v=3"></head>
 <body>
 
   <header>
@@ -1551,7 +1550,7 @@
       return TWITCH_COLORS[Math.abs(hash) % TWITCH_COLORS.length];
     }
 
-    const BASE_TITLE = "Chat Operacional — Milfarma";
+    const BASE_TITLE = "Chat Operacional — LOGDIS";
     const BASE_ICON_SRC = "favicon.png.png";
     let unreadCount = 0;
     let loginTimestamp = Date.now();
@@ -3587,6 +3586,5 @@
       return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
   </script>
-  <script src="permissoes.js?v=1"></script>
-</body>
+  <script src="permissoes.js?v=2"></script><script src="visual.js?v=2"></script></body>
 </html>
