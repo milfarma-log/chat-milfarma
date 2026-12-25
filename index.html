@@ -491,6 +491,7 @@
     }
     .role-tag.admin { background: var(--admin-badge); color: #04241c; }
     .role-tag.lider { background: var(--leader-badge); color: #062033; }
+    .role-tag.supervisor { background: #7c3aed; color: #fff; }
     .role-tag.pc { background: #0e7490; }
     .role-tag.coletor { background: #0e6b54; }
 
@@ -1142,6 +1143,7 @@
       }
     }
   </style>
+  <link rel="stylesheet" href="redesign.css?v=1">
 </head>
 <body>
 
@@ -1453,7 +1455,10 @@
           <option value="pc">PC / Mesa</option>
           <option value="lider">Líder</option>
           <option value="admin">Administrador</option>
+        
+          <option value="supervisor">Supervisor</option>
         </select>
+        <select id="new-setor" title="Setor do usuario"><option value="geral">Setor: Geral</option><option value="ressuprimento">Ressuprimento</option><option value="picking">Picking</option><option value="recebimento">Recebimento</option><option value="expedicao">Expedicao</option><option value="todos">Todos os setores (supervisor)</option></select>
         <button class="btn-primary" id="create-user-btn">Criar Conta</button>
         <div class="error-msg" id="admin-user-msg"></div>
         <strong style="font-size:12px;color:var(--muted);margin-top:6px;">Contas registadas & auditoria</strong>
@@ -1462,6 +1467,7 @@
 
       <div class="modal-body" id="tab-rooms" style="display:none;">
         <input type="text" id="new-room-name" placeholder="Nome da sala (ex: Conferência Rua A)" />
+        <select id="new-room-setor" title="Setor da sala"><option value="">Setor: todos</option><option value="ressuprimento">Ressuprimento</option><option value="picking">Picking</option><option value="recebimento">Recebimento</option><option value="expedicao">Expedicao</option></select>
         <div class="row-between">
           <strong style="font-size:12px;color:var(--muted);">Participantes:</strong>
           <div style="display:flex;gap:6px;">
@@ -1972,7 +1978,8 @@
           username, passHash, role: "admin",
           createdBy: "sistema",
           createdAt: firebase.database.ServerValue.TIMESTAMP
-        });
+        
+          setor: (document.getElementById("new-setor") || {}).value || "geral",});
         isFirstSetup = false;
         saveSession(username, "admin", passHash);
         loginSuccess(username, "admin");
@@ -2002,12 +2009,13 @@
       headerTitle.textContent = `${username} (${role.toUpperCase()})`;
 
       const isAdmin = role === "admin";
+      const isSupervisor = role === "supervisor";
       const isLeader = role === "lider";
-      const canManage = isAdmin || isLeader;
-      const canImport = isAdmin || isLeader || role === "pc";
+      const canManage = isAdmin || isLeader || isSupervisor;
+      const canImport = isAdmin || isLeader || isSupervisor || role === "pc";
 
       manageBtn.style.display = canManage ? "inline-block" : "none";
-      manageBtn.textContent = isAdmin ? "Admin" : "Líder";
+      manageBtn.textContent = isAdmin ? "Admin" : (isSupervisor ? "Supervisor" : "Líder");
       document.getElementById("manage-title").textContent = isAdmin ? "Painel do Administrador" : "Painel do Líder";
       document.getElementById("tab-history-btn").style.display = isAdmin ? "block" : "none";
       document.querySelector('#new-role option[value="admin"]').disabled = !isAdmin;
@@ -3567,7 +3575,8 @@
           name, members,
           createdBy: currentUser.username,
           createdAt: firebase.database.ServerValue.TIMESTAMP
-        });
+        
+          setor: (document.getElementById("new-room-setor") || {}).value || "",});
         resetRoomForm();
         showError(adminRoomMsg, `Sala "${name}" criada!`, true);
       }
@@ -3577,5 +3586,6 @@
       return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
     }
   </script>
+  <script src="permissoes.js?v=1"></script>
 </body>
 </html>
