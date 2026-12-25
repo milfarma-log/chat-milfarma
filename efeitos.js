@@ -1,28 +1,48 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v9: pranchas 2x2 (celulas quadradas encostadas, sem anel
-   desenhado). 8 avatares por setor: 4 mulheres + 4 homens.
-   O anel e sempre o do CSS, na cor do perfil.
+   v10: 20 avatares por setor (10 mulheres + 10 homens),
+   montados com duas folhas por grupo:
+   - folha 2x2 (4 retratos), quadrada
+   - folha 2x3 (6 retratos), retrato
+   Todas com celulas quadradas encostadas e sem anel
+   desenhado: o anel e sempre o do CSS, na cor do perfil.
    ========================================================= */
 (function () {
   "use strict";
 
   var BASE_AV = "https://generated-images.adapta.one/italo23henrique%40gmail.com/01a2ae6d-f9f5-718b-a1c0-963e8f9b9bcb/";
-  var SUF = "Z_Original_user_intent_A_perfectly_square_image_div.png";
+  var SUF_Q = "Z_Original_user_intent_A_perfectly_square_image_div.png";
+  var SUF_R = "Z_Original_user_intent_An_image_divided_into_a_2_co.png";
 
-  function p(hora) { return BASE_AV + "2026-12-25T" + hora + SUF; }
+  function q(hora) { return { u: BASE_AV + "2026-12-25T" + hora + SUF_Q, c: 2, r: 2 }; }
+  function s6(hora) { return { u: BASE_AV + "2026-12-25T" + hora + SUF_R, c: 2, r: 3 }; }
 
-  /* [0] = prancha das mulheres, [1] = prancha dos homens.
-     Cada prancha e um quadrado 2x2 com 4 retratos. */
-  var GRADE_AVATAR = {
-    admin: [ p("23-24-37-200"), p("23-27-09-091") ],
-    lider: [ p("23-25-01-923"), p("23-27-10-986") ],
-    supervisor: [ p("23-25-02-876"), p("23-27-10-480") ],
-    pc: [ p("23-25-02-634"), p("23-27-10-182") ],
-    coletor: [ p("23-25-02-121"), p("23-27-09-904") ]
+  /* m = folhas das mulheres (4 + 6 = 10)
+     h = folhas dos homens  (4 + 6 = 10) */
+  var FOLHAS = {
+    admin: {
+      m: [ q("23-24-37-200"), s6("23-35-07-737") ],
+      h: [ q("23-27-09-091"), s6("23-35-07-575") ]
+    },
+    lider: {
+      m: [ q("23-25-01-923"), s6("23-35-07-901") ],
+      h: [ q("23-27-10-986"), s6("23-35-07-417") ]
+    },
+    supervisor: {
+      m: [ q("23-25-02-876"), s6("23-35-07-256") ],
+      h: [ q("23-27-10-480"), s6("23-35-54-804") ]
+    },
+    pc: {
+      m: [ q("23-25-02-634"), s6("23-35-55-517") ],
+      h: [ q("23-27-10-182"), s6("23-35-55-832") ]
+    },
+    coletor: {
+      m: [ q("23-25-02-121"), s6("23-35-56-008") ],
+      h: [ q("23-27-09-904"), s6("23-35-55-369") ]
+    }
   };
 
-  var TOTAL_AV = 8;
+  var TOTAL_AV = 20;
   var MASCARA = [2, 3, 4, 5, 9, 10, 13, 14, 19, 20, 22, 23, 26, 27, 30, 46, 47, 48];
   var POR_CARGO = { admin: 1, lider: 10, supervisor: 46, pc: 22, coletor: 27 };
   var CORES = { admin: "#f5c542", lider: "#38bdf8", supervisor: "#7c3aed", pc: "#22d3ee", coletor: "#4ade80" };
@@ -126,19 +146,33 @@
     return tag ? tag.textContent.trim().toLowerCase() : "";
   }
 
-  /* Cada celula da prancha 2x2 e um quadrado que e exatamente
-     um avatar: 1 = cima-esquerda, 2 = cima-direita,
-     3 = baixo-esquerda, 4 = baixo-direita. 5 a 8 sao os homens. */
+  /* 1 a 10 = mulheres, 11 a 20 = homens.
+     Dentro de cada grupo: os 4 primeiros vem da folha 2x2,
+     os 6 seguintes da folha 2x3. Cada celula e um quadrado
+     que contem exatamente um rosto. */
   function posicaoDaGrade(n, cargo) {
-    if (!GRADE_AVATAR[cargo]) return null;
+    var f = FOLHAS[cargo];
+    if (!f) return null;
     var idx = n - 1;
-    if (idx < 0 || idx > (TOTAL_AV - 1)) return null;
-    var url = GRADE_AVATAR[cargo][idx < 4 ? 0 : 1];
-    if (!url) return null;
-    var i = idx % 4;
-    var col = i % 2;
-    var row = Math.floor(i / 2);
-    return { url: url, x: (col * 100) + "%", y: (row * 100) + "%" };
+    if (idx < 0 || idx >= TOTAL_AV) return null;
+
+    var grupo = idx < 10 ? f.m : f.h;
+    var local = idx % 10;
+
+    var folha, i;
+    if (local < 4) { folha = grupo[0]; i = local; }
+    else { folha = grupo[1]; i = local - 4; }
+    if (!folha) return null;
+
+    var col = i % folha.c;
+    var row = Math.floor(i / folha.c);
+
+    return {
+      url: folha.u,
+      size: (folha.c * 100) + "% " + (folha.r * 100) + "%",
+      x: (col * 100) + "%",
+      y: (row * (100 / (folha.r - 1))) + "%"
+    };
   }
 
   function assinarUsuarios() {
@@ -191,7 +225,7 @@
     if (!pos) return;
     if (el.dataset.av !== String(n) + cargo) {
       el.style.backgroundImage = 'url("' + pos.url + '")';
-      el.style.backgroundSize = "200% 200%";
+      el.style.backgroundSize = pos.size;
       el.style.backgroundPosition = pos.x + " " + pos.y;
       el.style.backgroundRepeat = "no-repeat";
       el.style.color = "transparent";
@@ -324,7 +358,7 @@
     grid.className = "fx-av-grid";
     wrap.appendChild(grid);
 
-    for (var n = inicio; n < inicio + 4; n++) {
+    for (var n = inicio; n < inicio + 10; n++) {
       var pos = posicaoDaGrade(n, cargo);
       if (!pos) continue;
       var op = document.createElement("button");
@@ -333,7 +367,7 @@
       op.dataset.a = String(n);
       op.title = "Avatar " + n;
       op.innerHTML =
-        '<span class="fx-avimg" style="background-image:url(\'' + pos.url + '\');background-position:' + pos.x + ' ' + pos.y + ';border-color:' + cor + ';"></span>';
+        '<span class="fx-avimg" style="background-image:url(\'' + pos.url + '\');background-size:' + pos.size + ';background-position:' + pos.x + ' ' + pos.y + ';border-color:' + cor + ';"></span>';
       grid.appendChild(op);
     }
 
@@ -346,9 +380,9 @@
   function montarGradeAvatares(wrap) {
     var cargo = cargoAtual();
     var cor = corDoCargo(cargo);
-    if (!GRADE_AVATAR[cargo]) return;
+    if (!FOLHAS[cargo]) return;
     montarGrupo(wrap, "Mulheres", 1, cargo, cor);
-    montarGrupo(wrap, "Homens", 5, cargo, cor);
+    montarGrupo(wrap, "Homens", 11, cargo, cor);
   }
 
   function montarPainel() {
@@ -412,10 +446,10 @@
 
     var busca = back.querySelector("#fx-busca");
     busca.addEventListener("input", function () {
-      var q = busca.value.trim().toLowerCase();
+      var q2 = busca.value.trim().toLowerCase();
       grid.querySelectorAll(".fx-opt").forEach(function (o) {
         var txt = (o.textContent || "").toLowerCase();
-        o.style.display = (!q || txt.indexOf(q) !== -1) ? "" : "none";
+        o.style.display = (!q2 || txt.indexOf(q2) !== -1) ? "" : "none";
       });
     });
   }
@@ -462,7 +496,7 @@
   window.LOGDIS.abrirEfeitos = abrirPainel;
   window.LOGDIS.coresPorPerfil = CORES;
   window.LOGDIS.listaEfeitos = function () { return NOMES.slice(); };
-  window.LOGDIS.gradesAvatar = GRADE_AVATAR;
+  window.LOGDIS.folhasAvatar = FOLHAS;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
