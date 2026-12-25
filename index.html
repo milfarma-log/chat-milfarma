@@ -1976,7 +1976,7 @@
         await usersRef.child(username).set({
           username, passHash, role: "admin",
           createdBy: "sistema",
-          createdAt: firebase.database.ServerValue.TIMESTAMP
+          createdAt: firebase.database.ServerValue.TIMESTAMP});
         isFirstSetup = false;
         saveSession(username, "admin", passHash);
         loginSuccess(username, "admin");
@@ -3572,7 +3572,7 @@
         await newRoomRef.set({
           name, members,
           createdBy: currentUser.username,
-          createdAt: firebase.database.ServerValue.TIMESTAMP
+          createdAt: firebase.database.ServerValue.TIMESTAMP});
         resetRoomForm();
         showError(adminRoomMsg, `Sala "${name}" criada!`, true);
       }
