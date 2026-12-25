@@ -1,7 +1,5 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | camada visual v1
-   Carregada por permissoes.js. Nao altera logica nenhuma,
-   apenas tipografia, espacamento, estados e acessibilidade.
+   LOGDIS - Chat Operacional | camada visual v2
    ========================================================= */
 
 :root {
@@ -17,7 +15,6 @@
   --focus: 0 0 0 2px rgba(16, 185, 129, 0.55);
 }
 
-/* ---------- tipografia ---------- */
 body {
   font-size: var(--fs-md);
   line-height: 1.45;
@@ -42,10 +39,7 @@ header { padding: 10px 16px; gap: 12px; }
 .btn-icon:hover { border-color: var(--accent-bright); }
 .btn-primary,
 #send-btn,
-.send-btn {
-  border-radius: var(--r-sm);
-  transition: background 0.15s ease;
-}
+.send-btn { border-radius: var(--r-sm); transition: background 0.15s ease; }
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
@@ -55,6 +49,46 @@ a:focus-visible {
   border-radius: var(--r-sm);
 }
 input, select { border-radius: var(--r-sm); }
+
+/* ---------- cabecalho enxuto + menu ---------- */
+.logdis-no-cabecalho { display: none !important; }
+
+.header-actions { position: relative; }
+
+#logdis-menu-btn {
+  font-size: 18px;
+  line-height: 1;
+  padding: 6px 12px;
+}
+
+.logdis-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 190px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  padding: 6px;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 400;
+}
+.logdis-menu.open { display: flex; }
+
+.logdis-menu-item {
+  background: transparent;
+  border: none;
+  color: var(--text);
+  text-align: left;
+  font-size: var(--fs-sm);
+  padding: 9px 10px;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.logdis-menu-item:hover { background: rgba(16, 185, 129, 0.14); }
 
 /* ---------- sidebar ---------- */
 .room-item {
@@ -69,7 +103,17 @@ input, select { border-radius: var(--r-sm); }
 }
 .online-user-item { border-radius: var(--r-sm); }
 
-/* ---------- mensagens agrupadas ---------- */
+.logdis-busca-wrap { padding: 8px 8px 4px; }
+#logdis-busca {
+  height: 34px;
+  font-size: var(--fs-sm);
+  background: var(--bg);
+}
+
+.online-section.colapsada { max-height: 40px; overflow: hidden; }
+.online-section.colapsada .online-list { display: none; }
+
+/* ---------- mensagens ---------- */
 .msg {
   border-radius: var(--r-lg);
   padding: 9px 13px;
@@ -84,7 +128,6 @@ input, select { border-radius: var(--r-sm); }
 }
 .msg.agrupada .msg-meta { display: none; }
 
-/* separador de dia */
 .dia-separador {
   align-self: center;
   font-size: 11px;
@@ -98,7 +141,6 @@ input, select { border-radius: var(--r-sm); }
   margin: 4px 0;
 }
 
-/* avatar de iniciais */
 .avatar-iniciais {
   width: 28px;
   height: 28px;
@@ -112,22 +154,14 @@ input, select { border-radius: var(--r-sm); }
   color: #04241c;
   flex-shrink: 0;
   user-select: none;
+  margin-right: 6px;
 }
 
-/* ---------- prioridade com rotulo alem da cor ---------- */
-.room-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 10px;
-  letter-spacing: 0.4px;
-}
+.room-pill { display: inline-flex; align-items: center; gap: 4px; letter-spacing: 0.4px; }
 
-/* ---------- selo de somente leitura ---------- */
+/* ---------- somente leitura ---------- */
 body.somente-leitura .input-bar,
-body.somente-leitura .quick-bar {
-  display: none !important;
-}
+body.somente-leitura .quick-bar { display: none !important; }
 body.somente-leitura .chat-main::before {
   content: "SOMENTE LEITURA";
   display: block;
@@ -146,7 +180,6 @@ body.somente-leitura .chat-main::before {
 .modal-tab { letter-spacing: 0.2px; }
 .modal-backdrop { backdrop-filter: blur(2px); }
 
-/* ---------- barra de rolagem discreta ---------- */
 #messages::-webkit-scrollbar,
 .room-list::-webkit-scrollbar,
 .modal-body::-webkit-scrollbar { width: 8px; }
@@ -209,4 +242,5 @@ body.somente-leitura .chat-main::before {
   #send-btn, .send-btn { height: var(--tap); }
   #attach-btn, #camera-btn, #record-btn { height: var(--tap); }
   .quick-btn { padding: 9px 14px; }
+  .logdis-menu { right: 6px; }
 }
