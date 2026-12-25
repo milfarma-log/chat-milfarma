@@ -13,7 +13,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Restaurar todas as tags das camadas
+      - name: Regravar tags das camadas com versao nova
         run: |
           python3 - <<'PY'
           import pathlib
@@ -25,17 +25,16 @@ jobs:
           bs = chr(92)
           fech = "</" + "script>"
 
-          # remove qualquer barra invertida antes de fechar script
           html = html.replace("<" + bs + "/script>", fech)
 
           links = [
               '  <link rel="stylesheet" href="redesign.css?v=6">',
-              '  <link rel="stylesheet" href="efeitos.css?v=2">',
+              '  <link rel="stylesheet" href="efeitos.css?v=3">',
           ]
           scripts = [
               '  <script src="permissoes.js?v=3">' + fech,
               '  <script src="visual.js?v=4">' + fech,
-              '  <script src="efeitos.js?v=2">' + fech,
+              '  <script src="efeitos.js?v=3">' + fech,
           ]
 
           chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js")
@@ -57,7 +56,6 @@ jobs:
           p.write_text(html, encoding="utf-8")
 
           print("alterado" if html != orig else "sem alteracoes")
-          print("tem barra invertida:", ("<" + bs + "/script>") in html)
           for i, l in enumerate(html.splitlines(), 1):
               if any(k in l for k in chaves):
                   print(i, l.strip())
@@ -71,6 +69,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "fix(index): restaura redesign.css, permissoes.js, visual.js e efeitos"
+            git commit -m "chore(index): sobe efeitos.css/js para v=3 (cores por perfil)"
             git push
           fi
