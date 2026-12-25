@@ -29,15 +29,16 @@ jobs:
 
           links = [
               '  <link rel="stylesheet" href="redesign.css?v=6">',
-              '  <link rel="stylesheet" href="efeitos.css?v=13">',
+              '  <link rel="stylesheet" href="efeitos.css?v=14">',
           ]
           scripts = [
               '  <script src="permissoes.js?v=3">' + fech,
               '  <script src="visual.js?v=4">' + fech,
               '  <script src="efeitos.js?v=12">' + fech,
+              '  <script src="gestao.js?v=1">' + fech,
           ]
 
-          chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js")
+          chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js")
 
           linhas = [l for l in html.splitlines() if not any(k in l for k in chaves)]
 
@@ -69,6 +70,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): efeitos v=13 + js v=12 (importar foto)"
+            git commit -m "chore(index): incluir gestao.js (cargo e setor)"
             git push
           fi
