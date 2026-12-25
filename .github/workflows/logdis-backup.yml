@@ -1,0 +1,44 @@
+name: LOGDIS backup Firebase
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: logdis-parte-2
+
+      - name: Baixar snapshot do Realtime Database
+        run: |
+          mkdir -p backups
+          DATA=$(date -u +%Y-%m-%d_%H%M)
+          URL="https://app-de-mensagens-8e0e0-default-rtdb.firebaseio.com/.json"
+          HTTP=$(curl -s -o "backups/firebase-$DATA.json" -w "%{http_code}" "$URL")
+          echo "HTTP: $HTTP"
+          echo "Tamanho: $(wc -c < backups/firebase-$DATA.json) bytes"
+          if [ "$HTTP" != "200" ]; then
+            echo "Falha ao ler o banco (HTTP $HTTP)"
+            rm -f "backups/firebase-$DATA.json"
+            exit 1
+          fi
+
+      - name: Commit e push do backup
+        run: |
+          git config user.name "logdis-bot"
+          git config user.email "actions@github.com"
+          git add backups
+          if git diff --cached --quiet; then
+            echo "Nada a commitar."
+          else
+            git commit -m "chore(backup): snapshot do Realtime Database"
+            git push origin HEAD:logdis-parte-2
+          fi
