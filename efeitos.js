@@ -1,26 +1,84 @@
 /* =========================================================
-   LOGDIS | aplica os efeitos de anel (efeitos.css) no avatar
+   LOGDIS | efeitos de anel do avatar, escolha por usuario
+   Cada pessoa escolhe o proprio efeito no menu. A escolha
+   fica no navegador e no perfil dela no Firebase.
    ========================================================= */
 (function () {
   "use strict";
 
   var MASCARA = [2, 3, 4, 5, 9, 10, 13, 14, 19, 20, 22, 23, 26, 27, 30, 46, 47, 48];
   var POR_CARGO = { admin: 1, lider: 10, supervisor: 46, pc: 22, coletor: 27 };
-  var CHAVE = "chat_efeito_avatar";
-  var forcar = null;
+  var NOMES = [
+    "Pulso radial", "Arco unico", "Arcos opostos", "Tres arcos", "Pontilhado andando",
+    "Espessura pulsante", "Encolher e voltar", "Anel duplo", "Setores piscando", "Faixa clara",
+    "Tremor de contorno", "Contorno organico", "Arco de 300 graus", "Falhas girando", "Duas cores",
+    "Espessura em degraus", "Brilho interno", "Aura externa", "Degrade diagonal", "Oito tracos",
+    "Feixe diagonal", "Reflexo girando", "Luzes opostas", "Neon falhando", "Flash duplo",
+    "Canto iluminado", "Luz com cauda", "Scanner horizontal", "Scanner vertical", "Luz quicando",
+    "Pendulo", "Flutuacao", "Respiracao", "Inclinacao 3D", "Vira ao contrario",
+    "Tremor de entrada", "Zoom de foco", "Salto", "Vibracao sutil", "Orbita",
+    "Holograma", "Chuva de pixels", "Ruido", "Glitch", "Estatica de TV",
+    "Radar", "Eclipse", "Anel de energia", "Particulas orbitando", "Sinal de notificacao"
+  ];
+  var PREFIXO = "chat_fx_";
 
-  function salvo() {
+  var mapa = {};
+  var atual = null;
+  var meu = null;
+  var inscrito = false;
+
+  function db() {
     try {
-      var v = localStorage.getItem(CHAVE);
+      if (typeof firebase !== "undefined" && firebase.database) return firebase.database();
+    } catch (e) {}
+    return null;
+  }
+
+  function usuarioAtual() {
+    try {
+      if (typeof currentUser !== "undefined" && currentUser && currentUser.username) {
+        return String(currentUser.username);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function lerLocal(u) {
+    try {
+      var v = localStorage.getItem(PREFIXO + u);
       return v ? parseInt(v, 10) : null;
     } catch (e) { return null; }
   }
 
-  function corDe(el) {
-    var bg = el.style.background || el.style.backgroundColor || "";
-    if (!bg) return "";
-    if (bg.charAt(0) === "#" || bg.indexOf("rgb") === 0) return bg;
-    return "";
+  function gravarLocal(u, n) {
+    try { localStorage.setItem(PREFIXO + u, String(n)); } catch (e) {}
+  }
+
+  function avisar(msg) {
+    try {
+      if (window.LOGDIS && typeof window.LOGDIS.toast === "function") {
+        window.LOGDIS.toast(msg);
+        return;
+      }
+    } catch (e) {}
+    console.log(msg);
+  }
+
+  function corBase() {
+    var el = document.querySelector("#messages .avatar-iniciais");
+    if (el) {
+      var bg = el.style.background || el.style.backgroundColor || "";
+      if (bg) return bg;
+    }
+    return "#2dd4a7";
+  }
+
+  function nomeDe(el) {
+    if (!el.closest) return "";
+    var meta = el.closest(".msg-meta");
+    if (!meta) return "";
+    var s = meta.querySelector("strong");
+    return s ? s.textContent.trim() : "";
   }
 
   function cargoDe(el) {
@@ -31,49 +89,206 @@
     return tag ? tag.textContent.trim().toLowerCase() : "";
   }
 
+  function assinarUsuarios() {
+    if (inscrito) return;
+    var d = db();
+    if (!d) return;
+    inscrito = true;
+    try {
+      d.ref("users").on("value", function (snap) {
+        var data = snap.val() || {};
+        var novo = {};
+        Object.keys(data).forEach(function (k) {
+          var u = data[k];
+          if (u && u.efeito) novo[String(k).toLowerCase()] = parseInt(u.efeito, 10);
+        });
+        mapa = novo;
+        if (atual) {
+          if (meu === null && mapa[atual.toLowerCase()]) {
+            meu = mapa[atual.toLowerCase()];
+            gravarLocal(atual, meu);
+          }
+        }
+        decorar();
+      });
+    } catch (e) { inscrito = false; }
+  }
+
   function aplicar(el) {
-    var n = forcar || salvo() || POR_CARGO[cargoDe(el)] || 1;
-    if (el.dataset.fx === String(n)) return;
-    el.classList.remove("fx-m");
-    for (var i = 1; i <= 50; i++) el.classList.remove("fx-" + i);
-    el.classList.add("fx-" + n);
-    if (MASCARA.indexOf(n) !== -1) el.classList.add("fx-m");
-    el.dataset.fx = String(n);
-    var cor = corDe(el);
+    if (el.closest && el.closest("#fx-modal")) return;
+
+    var nome = nomeDe(el).toLowerCase();
+    var n = (nome && mapa[nome]) || POR_CARGO[cargoDe(el)] || 1;
+
+    if (el.dataset.fx !== String(n)) {
+      el.classList.remove("fx-m");
+      for (var i = 1; i <= 50; i++) el.classList.remove("fx-" + i);
+      el.classList.add("fx-" + n);
+      if (MASCARA.indexOf(n) !== -1) el.classList.add("fx-m");
+      el.dataset.fx = String(n);
+    }
+
+    var cor = el.style.background || el.style.backgroundColor || "";
     if (cor) el.style.setProperty("--c", cor);
   }
 
   function decorar() {
+    var u = usuarioAtual();
+    if (u && u !== atual) {
+      atual = u;
+      meu = lerLocal(u);
+      assinarUsuarios();
+      try {
+        var d = db();
+        if (d) {
+          d.ref("users").child(u).child("efeito").once("value", function (snap) {
+            var v = snap.val();
+            if (v) {
+              meu = parseInt(v, 10);
+              mapa[u.toLowerCase()] = meu;
+              gravarLocal(u, meu);
+              decorar();
+            }
+          });
+        }
+      } catch (e) {}
+    }
     document.querySelectorAll(".avatar-iniciais").forEach(aplicar);
+  }
+
+  /* ---------- painel de escolha ---------- */
+  function fecharPainel() {
+    var b = document.getElementById("fx-modal");
+    if (b) b.classList.remove("open");
+  }
+
+  function marcarSelecionado() {
+    var grid = document.getElementById("fx-grid");
+    if (!grid) return;
+    grid.querySelectorAll(".fx-opt").forEach(function (o) {
+      o.classList.toggle("sel", String(meu) === o.dataset.n);
+    });
+  }
+
+  function escolher(n) {
+    n = parseInt(n, 10);
+    if (!(n >= 1 && n <= 50)) return;
+    meu = n;
+    if (atual) {
+      gravarLocal(atual, n);
+      mapa[atual.toLowerCase()] = n;
+    }
+    var d = db();
+    if (d && atual) {
+      try { d.ref("users").child(atual).child("efeito").set(n); } catch (e) {}
+    }
+    decorar();
+    marcarSelecionado();
+    fecharPainel();
+    avisar("Efeito " + n + " escolhido: " + NOMES[n - 1]);
+  }
+
+  function montarPainel() {
+    if (document.getElementById("fx-modal")) return;
+
+    var back = document.createElement("div");
+    back.id = "fx-modal";
+    back.className = "fx-backdrop";
+    back.innerHTML =
+      '<div class="fx-modal" role="dialog" aria-modal="true" aria-label="Escolher efeito do avatar">' +
+        '<div class="fx-head">' +
+          '<div><strong>Efeito do avatar</strong><br><span>Escolha o efeito do anel do seu avatar</span></div>' +
+          '<button type="button" class="fx-close" aria-label="Fechar">&times;</button>' +
+        '</div>' +
+        '<div class="fx-busca-wrap"><input id="fx-busca" class="fx-busca" type="search" placeholder="Buscar efeito..." aria-label="Buscar efeito"></div>' +
+        '<div class="fx-grid" id="fx-grid"></div>' +
+      '</div>';
+    document.body.appendChild(back);
+
+    var grid = back.querySelector("#fx-grid");
+    var cor = corBase();
+
+    for (var i = 1; i <= 50; i++) {
+      var op = document.createElement("button");
+      op.type = "button";
+      op.className = "fx-opt";
+      op.dataset.n = String(i);
+      op.innerHTML =
+        '<span class="avatar-iniciais fx-av fx-' + i + (MASCARA.indexOf(i) !== -1 ? ' fx-m' : '') + '">IT</span>' +
+        '<b>' + i + '</b><i>' + NOMES[i - 1] + '</i>';
+      var av = op.querySelector(".avatar-iniciais");
+      av.style.background = cor;
+      av.style.color = "#04241c";
+      grid.appendChild(op);
+    }
+
+    grid.addEventListener("click", function (e) {
+      var b = e.target.closest ? e.target.closest(".fx-opt") : null;
+      if (b) escolher(b.dataset.n);
+    });
+
+    back.addEventListener("click", function (e) {
+      if (e.target === back) fecharPainel();
+    });
+
+    back.querySelector(".fx-close").addEventListener("click", fecharPainel);
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") fecharPainel();
+    });
+
+    var busca = back.querySelector("#fx-busca");
+    busca.addEventListener("input", function () {
+      var q = busca.value.trim().toLowerCase();
+      grid.querySelectorAll(".fx-opt").forEach(function (o) {
+        var txt = (o.textContent || "").toLowerCase();
+        o.style.display = (!q || txt.indexOf(q) !== -1) ? "" : "none";
+      });
+    });
+  }
+
+  function abrirPainel() {
+    montarPainel();
+    marcarSelecionado();
+    var b = document.getElementById("fx-modal");
+    if (b) b.classList.add("open");
+    var busca = document.getElementById("fx-busca");
+    if (busca) setTimeout(function () { try { busca.focus(); } catch (e) {} }, 120);
+  }
+
+  function pendurarNoMenu() {
+    var menu = document.getElementById("logdis-menu");
+    if (!menu || document.getElementById("fx-menu-btn")) return;
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "logdis-menu-item";
+    b.id = "fx-menu-btn";
+    b.textContent = "Efeito do avatar";
+    b.addEventListener("click", function () {
+      menu.classList.remove("open");
+      abrirPainel();
+    });
+    menu.appendChild(b);
   }
 
   function iniciar() {
     decorar();
+    pendurarNoMenu();
+
     var box = document.getElementById("messages");
     if (box) {
       new MutationObserver(decorar).observe(box, { childList: true, subtree: true });
     }
-    setTimeout(decorar, 800);
+
+    setTimeout(function () { decorar(); pendurarNoMenu(); }, 700);
+    setTimeout(function () { decorar(); pendurarNoMenu(); }, 1800);
+    setInterval(function () { decorar(); pendurarNoMenu(); }, 2500);
   }
 
   window.LOGDIS = window.LOGDIS || {};
-  window.LOGDIS.setEfeito = function (n) {
-    n = parseInt(n, 10);
-    if (!(n >= 1 && n <= 50)) return false;
-    forcar = n;
-    try { localStorage.setItem(CHAVE, String(n)); } catch (e) {}
-    decorar();
-    return true;
-  };
-  window.LOGDIS.limparEfeito = function () {
-    forcar = null;
-    try { localStorage.removeItem(CHAVE); } catch (e) {}
-    decorar();
-  };
-  window.LOGDIS.listaEfeitos = function () {
-    var nomes = ["Pulso radial", "Arco único", "Arcos opostos", "Três arcos", "Pontilhado andando", "Espessura pulsante", "Encolher e voltar", "Anel duplo", "Setores piscando", "Faixa clara", "Tremor de contorno", "Contorno orgânico", "Arco de 300 graus", "Falhas girando", "Duas cores", "Espessura em degraus", "Brilho interno", "Aura externa", "Degradê diagonal", "Oito traços", "Feixe diagonal", "Reflexo girando", "Luzes opostas", "Neon falhando", "Flash duplo", "Canto iluminado", "Luz com cauda", "Scanner horizontal", "Scanner vertical", "Luz quicando", "Pêndulo", "Flutuação", "Respiração", "Inclinação 3D", "Vira ao contrário", "Tremor de entrada", "Zoom de foco", "Salto", "Vibração sutil", "Órbita", "Holograma", "Chuva de pixels", "Ruído", "Glitch", "Estática de TV", "Radar", "Eclipse", "Anel de energia", "Partículas orbitando", "Sinal de notificação"];
-    return nomes;
-  };
+  window.LOGDIS.setEfeito = function (n) { escolher(n); return true; };
+  window.LOGDIS.abrirEfeitos = abrirPainel;
+  window.LOGDIS.listaEfeitos = function () { return NOMES.slice(); };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
