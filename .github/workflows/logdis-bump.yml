@@ -13,7 +13,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Regravar tags das camadas com versao nova
+      - name: Regravar tags das camadas
         run: |
           python3 - <<'PY'
           import pathlib
@@ -29,7 +29,7 @@ jobs:
 
           links = [
               '  <link rel="stylesheet" href="redesign.css?v=6">',
-              '  <link rel="stylesheet" href="efeitos.css?v=3">',
+              '  <link rel="stylesheet" href="efeitos.css?v=4">',
           ]
           scripts = [
               '  <script src="permissoes.js?v=3">' + fech,
@@ -69,6 +69,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): sobe efeitos.css/js para v=3 (cores por perfil)"
+            git commit -m "chore(index): efeitos.css v=4"
             git push
           fi
