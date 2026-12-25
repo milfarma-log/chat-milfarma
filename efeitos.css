@@ -1,7 +1,6 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v12: layout estilo Discord - avatar em coluna a esquerda,
-   fora da bolha, 40px, anel 4px bem visivel.
+   v13: layout estilo Discord + bloco de importar foto.
    ========================================================= */
 
 .avatar-iniciais {
@@ -337,6 +336,49 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
   color: #7f9d95;
 }
 
+/* ---------- bloco de importar foto ---------- */
+.fx-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 18px 6px;
+}
+
+.fx-file { display: none; }
+
+.fx-btn-imp,
+.fx-btn-rem {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 11px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, transform .1s ease;
+}
+
+.fx-btn-imp {
+  background: linear-gradient(180deg, #2dd4a7, #12a37f);
+  border: 1px solid transparent;
+  color: #052a22;
+  box-shadow: 0 6px 18px rgba(45, 212, 167, .28);
+}
+.fx-btn-imp:hover { filter: brightness(1.08); }
+.fx-btn-imp:active { transform: translateY(1px); }
+.fx-btn-imp.sel { box-shadow: 0 0 0 2px rgba(45, 212, 167, .35), 0 6px 18px rgba(45, 212, 167, .28); }
+
+.fx-btn-rem {
+  background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(239, 68, 68, .4);
+  color: #fca5a5;
+  display: none;
+}
+.fx-btn-rem:hover { background: rgba(239, 68, 68, .14); }
+
 .fx-av-wrap { padding: 0 18px 8px; }
 
 .fx-avgroup-title {
@@ -430,6 +472,8 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
   .fx-modal { width: 100%; }
   .fx-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; padding: 12px; }
   .fx-av-wrap { padding: 0 12px 6px; }
+  .fx-import { padding: 10px 12px 4px; gap: 8px; }
+  .fx-btn-imp, .fx-btn-rem { height: 38px; padding: 0 14px; font-size: 12.5px; }
   .fx-av-grid { gap: 6px; }
   .fx-avopt { padding: 4px; border-radius: 12px; }
   .fx-opt { padding: 13px 6px 9px; }
