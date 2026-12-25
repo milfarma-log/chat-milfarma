@@ -1,12 +1,12 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v3
+   LOGDIS - Chat Operacional | service worker v4
    Injeta redesign.css, permissoes.js e visual.js no
    index.html, sem editar o arquivo original.
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v3";
-const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=2">';
+const CACHE_NAME = "logdis-chat-v4";
+const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=3">';
 const INJETAR_JS = '<script src="permissoes.js?v=2"><\/script>' +
-                   '<script src="visual.js?v=1"><\/script>';
+                   '<script src="visual.js?v=2"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
