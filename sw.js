@@ -4,6 +4,7 @@
    Alem do cache, injeta no HTML as duas camadas novas
    (redesign.css e permissoes.js) sem precisar editar o
    index.html. O arquivo original continua intacto.
+   A injeção acontece apenas nas navegações do index.html.
    ========================================================= */
 const CACHE_NAME = "logdis-chat-v2";
 const INJETAR_CSS = '<link rel="stylesheet" href="redesign.css?v=1">';
@@ -34,6 +35,11 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+function ehIndex(url) {
+  const caminho = new URL(url).pathname;
+  return caminho.endsWith("/") || caminho.endsWith("/index.html");
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -41,7 +47,7 @@ self.addEventListener("fetch", (event) => {
   const aceitaHtml = (req.headers.get("accept") || "").includes("text/html");
   const ehNavegacao = req.mode === "navigate" || aceitaHtml;
 
-  if (!ehNavegacao) {
+  if (!ehNavegacao || !ehIndex(req.url)) {
     event.respondWith(fetch(req).catch(() => caches.match(req)));
     return;
   }
