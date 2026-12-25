@@ -1,0 +1,58 @@
+name: LOGDIS dedupe isSupervisor
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Remover const isSupervisor duplicado
+        run: |
+          python3 - <<'PY'
+          import pathlib, re
+
+          p = pathlib.Path("index.html")
+          html = p.read_text(encoding="utf-8")
+          orig = html
+
+          padrao = re.compile(
+              r'(const isSupervisor = role === "supervisor";\s*)(?:const isSupervisor = role === "supervisor";\s*)+'
+          )
+          html, n = padrao.subn(r'\1', html)
+          print("blocos duplicados normalizados:", n)
+
+          p.write_text(html, encoding="utf-8")
+          print("alterado" if html != orig else "sem alteracoes")
+
+          scripts = re.findall(r'<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>', html, flags=re.S)
+          big = max(scripts, key=len) if scripts else ""
+          pathlib.Path("/tmp/inline.js").write_text(big, encoding="utf-8")
+          print("script inline:", len(big), "chars")
+          for i, l in enumerate(html.splitlines(), 1):
+              if "isSupervisor" in l and "const" in l:
+                  print(i, l.strip())
+          PY
+
+      - name: Diagnostico de sintaxe
+        continue-on-error: true
+        run: |
+          node --check /tmp/inline.js && echo "SINTAXE OK" || echo "SINTAXE FALHOU"
+
+      - name: Commit e push
+        run: |
+          git config user.name "logdis-bot"
+          git config user.email "actions@github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Nada a commitar."
+          else
+            git commit -m "fix(index): remove declaracao duplicada de isSupervisor"
+            git push
+          fi
