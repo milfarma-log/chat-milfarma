@@ -1,11 +1,9 @@
 /* =========================================================
    LOGDIS | home de setores
-   v8: só assina as salas depois que o Firebase Auth confirma a
-   sessão.
-   v9: botão "Sair" na tela quando a conta não tem sala.
-   v10: o botão "Sair" fica sempre visível na tela inicial.
-   v11: ao entrar na sala passa o NOME junto do id — antes o
-   selectRoom(id) recebia só o id e o título saía "undefined".
+   v12: NÃO abre ouvintes próprios. Lê allRooms, allUsers e
+   onlineData — que o index já mantém com um ouvinte único —
+   e redesenha a cada meio segundo. Antes eram 3 ouvintes
+   extras em "salas", "online" e "usuarios".
    ========================================================= */
 (function () {
   "use strict";
@@ -16,11 +14,7 @@
   var decidido = false;
   var salas = [];
   var nomes = {};
-  var mapaOnline = {};
-  var mapaUsuarios = {};
-  var ultimoSnapshot = null;
-  var assinado = false;
-  var esperandoAuth = false;
+  var ultimoHash = "";
 
   function usuario() {
     try {
@@ -30,31 +24,22 @@
     return null;
   }
 
-  function usuariosGlobais() {
-    try { if (window.allUsers) return window.allUsers; } catch (e) {}
-    try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
+  function onlineGlobal() {
+    try { if (typeof onlineData !== "undefined" && onlineData) return onlineData; } catch (e) {}
+    try { if (window.onlineData) return window.onlineData; } catch (e) {}
     return {};
   }
 
-  function db() {
-    try {
-      if (typeof firebase !== "undefined" && firebase.database) return firebase.database();
-    } catch (e) {}
-    return null;
+  function usuariosGlobais() {
+    try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
+    try { if (window.allUsers) return window.allUsers; } catch (e) {}
+    return {};
   }
 
-  function refSalas() {
-    try { if (window.roomsRef) return window.roomsRef; } catch (e) {}
-    try { if (typeof roomsRef !== "undefined" && roomsRef) return roomsRef; } catch (e) {}
-    var d = db();
-    return d ? d.ref("salas") : null;
-  }
-
-  function refUsuarios() {
-    try { if (window.usersRef) return window.usersRef; } catch (e) {}
-    try { if (typeof usersRef !== "undefined" && usersRef) return usersRef; } catch (e) {}
-    var d = db();
-    return d ? d.ref("usuarios") : null;
+  function salasGlobais() {
+    try { if (typeof allRooms !== "undefined" && allRooms) return allRooms; } catch (e) {}
+    try { if (window.allRooms) return window.allRooms; } catch (e) {}
+    return {};
   }
 
   function norm(s) {
@@ -68,47 +53,32 @@
     return t === "geral" || t === "chat geral" || t === "sala geral" || t.indexOf("geral") === 0;
   }
 
+  function mapaUsuarios() {
+    return usuariosGlobais() || {};
+  }
+
   function cargoDe(nome) {
     var alvo = String(nome || "").toLowerCase();
     if (!alvo) return "";
+    var g = mapaUsuarios();
     var achou = "";
-
-    Object.keys(mapaUsuarios).forEach(function (k) {
+    Object.keys(g).forEach(function (k) {
       if (String(k).toLowerCase() === alvo) {
-        var r = String((mapaUsuarios[k] || {}).role || "").toLowerCase();
+        var r = String((g[k] || {}).role || "").toLowerCase();
         if (r) achou = r;
-      }
-    });
-    if (achou) return achou;
-
-    var globais = usuariosGlobais();
-    Object.keys(globais).forEach(function (k) {
-      if (String(k).toLowerCase() === alvo) {
-        var r2 = String((globais[k] || {}).role || "").toLowerCase();
-        if (r2) achou = r2;
       }
     });
     return achou;
   }
 
-  function ehAdminNome(nome) {
-    return cargoDe(nome) === "admin";
-  }
+  function ehAdminNome(nome) { return cargoDe(nome) === "admin"; }
 
   function setorDoUsuario(nome) {
     var alvo = String(nome || "").toLowerCase();
+    var g = mapaUsuarios();
     var achou = "";
-    Object.keys(mapaUsuarios).forEach(function (k) {
-      if (String(k).toLowerCase() === alvo) {
-        achou = norm((mapaUsuarios[k] || {}).setor || "");
-      }
-    });
-    if (achou) return achou;
-    var globais = usuariosGlobais();
-    Object.keys(globais).forEach(function (k) {
-      if (String(k).toLowerCase() === alvo) {
-        achou = norm((globais[k] || {}).setor || "");
-      }
+    Object.keys(g).forEach(function (k) {
+      if (String(k).toLowerCase() === alvo) achou = norm((g[k] || {}).setor || "");
     });
     return achou;
   }
@@ -130,9 +100,7 @@
     var cargo = String(u.role || "").toLowerCase();
     var nome = String(u.username || "").toLowerCase();
 
-    /* conversa direta: só quem participa enxerga */
     if (sala.dm) return ehMembro(sala, nome);
-
     if (cargo === "admin") return true;
 
     var ehCriador = String(sala.createdBy || "").toLowerCase() === nome;
@@ -191,7 +159,6 @@
     if (b) b.addEventListener("click", sair);
   }
 
-  /* ---------- sair da conta ---------- */
   function sair() {
     try {
       if (window.LOGDIS && typeof window.LOGDIS.sair === "function") {
@@ -237,7 +204,6 @@
       aviso.className = "home-vazio";
       aviso.innerHTML = msg;
       caixa.appendChild(aviso);
-
       grid.appendChild(caixa);
       return;
     }
@@ -259,7 +225,7 @@
     var h = document.getElementById("home-logdis");
     if (h) h.classList.add("aberta");
     aberto = true;
-    render();
+    lerTudo(true);
   }
 
   function fecharHome() {
@@ -283,8 +249,9 @@
   }
 
   function estaOnline(nome) {
+    var mapa = onlineGlobal();
     var k = String(nome || "").toLowerCase();
-    return Object.keys(mapaOnline).some(function (o) { return String(o).toLowerCase() === k; });
+    return Object.keys(mapa).some(function (o) { return String(o).toLowerCase() === k; });
   }
 
   function guardarFallback(id) {
@@ -316,71 +283,16 @@
     return lista;
   }
 
-  function recalcular() {
-    if (ultimoSnapshot) salas = montarLista(ultimoSnapshot);
+  /* leitura local dos dados que o index mantém — sem noves ouvintes */
+  function lerTudo(forcar) {
+    var data = salasGlobais();
+    var lista = montarLista(data);
+    var hash = JSON.stringify(lista) + Object.keys(onlineGlobal()).length;
+    if (!forcar && hash === ultimoHash) return;
+    ultimoHash = hash;
+    salas = lista;
+    if (salas.length) guardarFallback(salas[0].id);
     render();
-  }
-
-  /* ---------- sessão do Firebase Auth ---------- */
-  function authPronto(cb) {
-    try {
-      if (typeof firebase === "undefined" || typeof firebase.auth !== "function") {
-        setTimeout(function () { authPronto(cb); }, 400);
-        return;
-      }
-      var auth = firebase.auth();
-      if (auth.currentUser) return cb(true);
-      if (esperandoAuth) return;
-      esperandoAuth = true;
-      var cancelar = auth.onAuthStateChanged(function (u) {
-        esperandoAuth = false;
-        try { cancelar(); } catch (e) {}
-        cb(Boolean(u));
-      });
-    } catch (e) {
-      esperandoAuth = false;
-    }
-  }
-
-  function assinar() {
-    if (assinado) return;
-    var ref = refSalas();
-    if (!ref) return;
-    assinado = true;
-
-    ref.on("value", function (snap) {
-      ultimoSnapshot = snap.val() || {};
-      salas = montarLista(ultimoSnapshot);
-      if (salas.length) guardarFallback(salas[0].id);
-      render();
-    }, function () {
-      /* sem permissão ainda: volta a tentar quando o auth concluir */
-      assinado = false;
-      setTimeout(function () { carregar(); }, 1500);
-    });
-
-    var d = db();
-    if (d) {
-      d.ref("online").on("value", function (snap) {
-        mapaOnline = snap.val() || {};
-        recalcular();
-      });
-    }
-
-    var ru = refUsuarios();
-    if (ru) {
-      ru.on("value", function (snap) {
-        mapaUsuarios = snap.val() || {};
-        recalcular();
-      });
-    }
-  }
-
-  function carregar() {
-    if (assinado) return;
-    authPronto(function (ok) {
-      if (ok) assinar();
-    });
   }
 
   function logado() {
@@ -395,7 +307,6 @@
     if (decidido) return;
     if (!logado()) return;
     decidido = true;
-    carregar();
     abrirHome();
   }
 
@@ -412,15 +323,13 @@
     try { document.documentElement.classList.remove("home-ativo"); } catch (e) {}
     try { document.body.classList.remove("home-ativo"); } catch (e) {}
     montarHome();
-    carregar();
     carregarCamada("diretas.js");
 
-    var relogio = setInterval(function () {
-      if (logado()) {
-        decidir();
-        if (decidido) clearInterval(relogio);
-      }
-    }, 300);
+    setInterval(function () {
+      if (!logado()) return;
+      if (!decidido) decidir();
+      if (aberto) lerTudo(false);
+    }, 500);
 
     setTimeout(decidir, 120);
   }
