@@ -1,7 +1,7 @@
 /* =========================================================
    LOGDIS | avatar por setor
-   v2: os nomes deixam de ficar em CAIXA ALTA. Agora fica
-   apenas a primeira letra maiuscula e o resto minusculo.
+   v3: carrega tambem o setores-usuario.js (lista de setores do
+   Painel do Administrador + entrada automatica na sala).
    ========================================================= */
 (function () {
   "use strict";
@@ -117,6 +117,15 @@
     });
   }
 
+  /* ---------- carrega a camada de setores do usuario ---------- */
+  function carregarExtra() {
+    if (document.querySelector('script[src*="setores-usuario.js"]')) return;
+    var s = document.createElement("script");
+    s.src = "setores-usuario.js?v=" + Date.now();
+    s.async = false;
+    document.body.appendChild(s);
+  }
+
   function ciclo() {
     estilos();
     decorarLista();
@@ -126,6 +135,7 @@
 
   function iniciar() {
     ciclo();
+    carregarExtra();
 
     var alvos = ["room-list", "home-grid"];
     alvos.forEach(function (id) {
