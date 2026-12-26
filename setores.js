@@ -1,13 +1,13 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v6: completa o verde (botoes do cabecalho e respostas rapidas)
-   e troca os emojis de clipe, camera e gravacao por icones
-   de CONTORNO verde.
+   v7: o contador (badge) fica so com contorno vermelho brilhante
+   e numero vermelho; o botao Sair recebe o mesmo estilo.
    ========================================================= */
 (function () {
   "use strict";
 
   var VERDE = "#39ff9c";
+  var VERMELHO = "#ff3b3b";
   var selectRoomPreso = false;
   var iconesOk = false;
 
@@ -89,7 +89,6 @@
       "#mini-chat-messages .msg{color:" + VERDE + " !important;}",
       "#mini-chat-title{color:" + VERDE + " !important;}",
 
-      /* cabecalho, respostas rapidas e titulos dos modais em verde */
       "header .header-actions .btn-icon,header #planilhas-btn,header a.btn-icon{color:" + VERDE + " !important;border-color:rgba(57,255,156,.38) !important;}",
       ".quick-btn{color:" + VERDE + " !important;border-color:rgba(57,255,156,.32) !important;}",
       ".quick-btn:hover{color:" + VERDE + " !important;border-color:rgba(57,255,156,.7) !important;}",
@@ -98,11 +97,18 @@
       "#msg-input::placeholder{color:rgba(57,255,156,.55) !important;}",
       ".check-row,.checkbox-row{color:" + VERDE + " !important;}",
 
-      /* icones de clipe, camera e gravacao em contorno verde */
       "#attach-btn,#camera-btn,#record-btn{color:" + VERDE + " !important;background:transparent !important;border:1px solid rgba(57,255,156,.4) !important;}",
       "#attach-btn svg,#camera-btn svg,#record-btn svg{width:21px;height:21px;fill:none;stroke:" + VERDE + " !important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;}",
       "#attach-btn:hover,#camera-btn:hover,#record-btn:hover{border-color:" + VERDE + " !important;}",
       "#record-btn.recording svg{stroke:#ff6b6b !important;}",
+
+      /* contador: so contorno vermelho brilhante e numero vermelho */
+      ".badge-count,#sheets-badge{background:transparent !important;border:1px solid " + VERMELHO + " !important;color:" + VERMELHO + " !important;box-shadow:0 0 6px rgba(255,59,59,.45) !important;text-shadow:0 0 6px rgba(255,59,59,.6) !important;font-weight:800 !important;}",
+      ".badge-count{min-width:18px !important;height:18px !important;line-height:16px !important;text-align:center !important;}",
+
+      /* botao Sair no mesmo estilo do contador */
+      "header #logout-btn,header .header-actions #logout-btn{color:" + VERMELHO + " !important;background:transparent !important;border:1px solid " + VERMELHO + " !important;box-shadow:0 0 6px rgba(255,59,59,.45) !important;text-shadow:0 0 6px rgba(255,59,59,.6) !important;}",
+      "header #logout-btn:hover,header .header-actions #logout-btn:hover{color:#ff6b6b !important;border-color:#ff6b6b !important;background:rgba(255,59,59,.12) !important;}",
 
       "#room-list .room-item > span.setor-linha{display:flex !important;align-items:center !important;gap:8px !important;min-width:0 !important;max-width:100% !important;overflow:hidden !important;text-overflow:clip !important;}",
       "#current-room-name.setor-linha{display:inline-flex !important;align-items:center !important;gap:8px !important;}",
@@ -160,7 +166,6 @@
     });
   }
 
-  /* ---------- icones de contorno verde ---------- */
   function trocarIcone(id, nome, alternativo) {
     var b = document.getElementById(id);
     if (!b) return;
@@ -177,7 +182,6 @@
     trocarIcone("record-btn", "microfone", "parar");
   }
 
-  /* ---------- impede o cadeado de voltar ao trocar de sala ---------- */
   function guardarSelectRoom() {
     if (selectRoomPreso) return;
     if (typeof window.selectRoom !== "function") return;
