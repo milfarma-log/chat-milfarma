@@ -1,7 +1,7 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v12: carrega tambem o online.js (menu de online agrupado
-   por setor).
+   v13: carrega tambem o grupo.js (membros da sala ao clicar no
+   nome da sala, com opcao de remover).
    ========================================================= */
 (function () {
   "use strict";
@@ -223,6 +223,7 @@
     carregarScript("perfil.js");
     carregarScript("planilhas.js");
     carregarScript("online.js");
+    carregarScript("grupo.js");
   }
 
   function ciclo() {
