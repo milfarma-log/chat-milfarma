@@ -1,6 +1,9 @@
 /* =========================================================
    LOGDIS | home de setores
-   v5: o administrador nao entra na contagem de membros.
+   v6: escuta o no "usuarios" e recalcula a lista quando a
+   lista de usuarios chega. Antes o calculo acontecia antes
+   dos cargos chegarem, entao o administrador entrava na
+   contagem de membros.
    ========================================================= */
 (function () {
   "use strict";
@@ -11,6 +14,8 @@
   var decidido = false;
   var salas = [];
   var mapaOnline = {};
+  var mapaUsuarios = {};
+  var ultimoSnapshot = null;
   var assinado = false;
 
   function usuario() {
@@ -21,22 +26,10 @@
     return null;
   }
 
-  function usuarios() {
+  function usuariosGlobais() {
     try { if (window.allUsers) return window.allUsers; } catch (e) {}
     try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
     return {};
-  }
-
-  function ehAdminNome(nome) {
-    var mapa = usuarios();
-    var alvo = String(nome || "").toLowerCase();
-    var achou = false;
-    Object.keys(mapa).forEach(function (k) {
-      if (String(k).toLowerCase() === alvo) {
-        if (String((mapa[k] || {}).role || "").toLowerCase() === "admin") achou = true;
-      }
-    });
-    return achou;
   }
 
   function db() {
@@ -53,6 +46,13 @@
     return d ? d.ref("salas") : null;
   }
 
+  function refUsuarios() {
+    try { if (window.usersRef) return window.usersRef; } catch (e) {}
+    try { if (typeof usersRef !== "undefined" && usersRef) return usersRef; } catch (e) {}
+    var d = db();
+    return d ? d.ref("usuarios") : null;
+  }
+
   function norm(s) {
     return String(s || "").trim().toLowerCase()
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
@@ -64,12 +64,46 @@
     return t === "geral" || t === "chat geral" || t === "sala geral" || t.indexOf("geral") === 0;
   }
 
-  function setorDoUsuario(nome) {
-    var mapa = usuarios();
+  function cargoDe(nome) {
+    var alvo = String(nome || "").toLowerCase();
+    if (!alvo) return "";
     var achou = "";
-    Object.keys(mapa).forEach(function (k) {
-      if (String(k).toLowerCase() === String(nome).toLowerCase()) {
-        achou = norm((mapa[k] || {}).setor || "");
+
+    Object.keys(mapaUsuarios).forEach(function (k) {
+      if (String(k).toLowerCase() === alvo) {
+        var r = String((mapaUsuarios[k] || {}).role || "").toLowerCase();
+        if (r) achou = r;
+      }
+    });
+    if (achou) return achou;
+
+    var globais = usuariosGlobais();
+    Object.keys(globais).forEach(function (k) {
+      if (String(k).toLowerCase() === alvo) {
+        var r2 = String((globais[k] || {}).role || "").toLowerCase();
+        if (r2) achou = r2;
+      }
+    });
+    return achou;
+  }
+
+  function ehAdminNome(nome) {
+    return cargoDe(nome) === "admin";
+  }
+
+  function setorDoUsuario(nome) {
+    var alvo = String(nome || "").toLowerCase();
+    var achou = "";
+    Object.keys(mapaUsuarios).forEach(function (k) {
+      if (String(k).toLowerCase() === alvo) {
+        achou = norm((mapaUsuarios[k] || {}).setor || "");
+      }
+    });
+    if (achou) return achou;
+    var globais = usuariosGlobais();
+    Object.keys(globais).forEach(function (k) {
+      if (String(k).toLowerCase() === alvo) {
+        achou = norm((globais[k] || {}).setor || "");
       }
     });
     return achou;
@@ -222,6 +256,11 @@
     return lista;
   }
 
+  function recalcular() {
+    if (ultimoSnapshot) salas = montarLista(ultimoSnapshot);
+    render();
+  }
+
   function carregar() {
     if (assinado) return;
     var ref = refSalas();
@@ -229,7 +268,8 @@
     assinado = true;
 
     ref.on("value", function (snap) {
-      salas = montarLista(snap.val() || {});
+      ultimoSnapshot = snap.val() || {};
+      salas = montarLista(ultimoSnapshot);
       if (salas.length) guardarFallback(salas[0].id);
       render();
     });
@@ -238,23 +278,19 @@
     if (d) {
       d.ref("online").on("value", function (snap) {
         mapaOnline = snap.val() || {};
-        render();
+        recalcular();
       });
     }
 
-    var tentativas = 0;
-    var relogioUsuarios = setInterval(function () {
-      tentativas++;
-      if (tentativas > 40) { clearInterval(relogioUsuarios); return; }
-      if (!usuario()) return;
-      var r2 = refSalas();
-      if (!r2) return;
-      clearInterval(relogioUsuarios);
-      r2.once("value").then(function (snap) {
-        salas = montarLista(snap.val() || {});
-        render();
-      }).catch(function () {});
-    }, 500);
+    /* quando os cargos chegam, refaz a lista: e isso que tira
+       o administrador da contagem de membros */
+    var ru = refUsuarios();
+    if (ru) {
+      ru.on("value", function (snap) {
+        mapaUsuarios = snap.val() || {};
+        recalcular();
+      });
+    }
   }
 
   function logado() {
