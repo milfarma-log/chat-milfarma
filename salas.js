@@ -1,8 +1,8 @@
 /* =========================================================
    LOGDIS | salas de setor + botao de adicionar pessoas
-   v2: remove a sala Geral, cria as salas de setor e coloca
-   um botao "+" em cada sala da lista (so para admin) para
-   escolher quem participa dela.
+   v3: corrige a deteccao da sala Geral (o item da lista traz
+   icone/emoji e "#" antes do nome, entao a comparacao antiga
+   nunca casava). Agora limpa tudo e so compara letras.
    ========================================================= */
 (function () {
   "use strict";
@@ -41,10 +41,19 @@
     try { return window.allUsers || allUsers || {}; } catch (e) { return {}; }
   }
 
-  function norm(s) {
-    return String(s || "").trim().toLowerCase()
+  /* so letras e numeros, sem acento, sem icone, sem # */
+  function soLetras(s) {
+    return String(s || "")
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/\s+/g, " ");
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
+  }
+
+  function ehGeral(txt) {
+    var t = soLetras(txt);
+    if (!t) return false;
+    return t === "geral" || t === "chat geral" || t === "sala geral" || t.indexOf("geral") === 0;
   }
 
   function ehAdmin(u) {
@@ -66,10 +75,12 @@
     var lista = document.getElementById("room-list");
     if (!lista) return;
     Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
-      var t = norm(item.textContent);
-      if (t === "geral" || item.dataset.room === "geral") {
+      var id = item.dataset.room || item.dataset.id || "";
+      var txt = item.textContent || "";
+      if (String(id).toLowerCase() === "geral" || ehGeral(txt)) {
         item.style.display = "none";
         item.dataset.escondida = "1";
+        item.setAttribute("aria-hidden", "true");
       }
     });
   }
@@ -81,9 +92,9 @@
     try { atual = String(window.currentRoomId || currentRoomId || ""); } catch (e) {}
     var nomeTopo = "";
     var topo = document.getElementById("current-room-name");
-    if (topo) nomeTopo = norm(topo.textContent);
+    if (topo) nomeTopo = soLetras(topo.textContent);
 
-    var naGeral = (atual === "geral") || (nomeTopo === "geral");
+    var naGeral = (atual === "geral") || (nomeTopo === "geral") || (nomeTopo.indexOf("geral") === 0);
     if (!naGeral) return;
     if (!ids.length) return;
 
@@ -109,20 +120,20 @@
 
       Object.keys(data).forEach(function (k) {
         var r = data[k] || {};
-        var n = norm(r.name);
+        var n = soLetras(r.name);
         if (n) porNome[n] = k;
       });
 
       Object.keys(data).forEach(function (k) {
         var r = data[k] || {};
-        if (norm(r.name) === "geral" || k === "geral") {
+        if (k === "geral" || ehGeral(r.name)) {
           try { ref.child(k).remove(); } catch (e) {}
         }
       });
 
       if (ehAdmin(u)) {
         ALVOS.forEach(function (a) {
-          if (porNome[norm(a.nome)]) return;
+          if (porNome[soLetras(a.nome)]) return;
           var novo = ref.push();
           var membros = {};
           membros[u.username] = true;
@@ -145,7 +156,7 @@
           ALVOS.forEach(function (a) {
             Object.keys(d2).forEach(function (k) {
               var r = d2[k] || {};
-              if (norm(r.name) === norm(a.nome)) ids.push(k);
+              if (soLetras(r.name) === soLetras(a.nome)) ids.push(k);
             });
           });
           esconderGeral();
@@ -167,8 +178,9 @@
         Object.keys(data).forEach(function (k) {
           var r = data[k] || {};
           if (!r.name) return;
-          mapaSalas[norm(r.name)] = { id: k, name: r.name, members: r.members || {} };
+          mapaSalas[soLetras(r.name)] = { id: k, name: r.name, members: r.members || {} };
         });
+        esconderGeral();
         decorarBotoes();
       });
     } catch (e) {}
@@ -180,7 +192,7 @@
     var oc = item.getAttribute("onclick") || "";
     var m = oc.match(/['\"]([^'\"]+)['\"]/);
     if (m) return m[1];
-    var nome = norm(item.textContent);
+    var nome = soLetras(item.textContent);
     var achou = null;
     Object.keys(mapaSalas).forEach(function (k) {
       if (nome.indexOf(k) !== -1 && (!achou || k.length > achou.length)) achou = k;
@@ -310,6 +322,7 @@
     if (!lista) return;
     Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
       if (item.dataset.salaBtn === "1") return;
+      if (item.dataset.escondida === "1") return;
       item.dataset.salaBtn = "1";
       var b = document.createElement("button");
       b.type = "button";
@@ -326,6 +339,11 @@
     });
   }
 
+  function ciclo() {
+    esconderGeral();
+    decorarBotoes();
+  }
+
   function iniciar() {
     estilos();
     esconderGeral();
@@ -335,23 +353,20 @@
 
     var lista = document.getElementById("room-list");
     if (lista) {
-      new MutationObserver(function () {
-        esconderGeral();
-        decorarBotoes();
-      }).observe(lista, { childList: true, subtree: true });
+      new MutationObserver(ciclo).observe(lista, { childList: true, subtree: true, characterData: true });
     }
 
     setInterval(function () {
-      esconderGeral();
-      decorarBotoes();
+      ciclo();
       if (!feito) garantir();
-    }, 2000);
+    }, 1500);
   }
 
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.salasDeSetor = ALVOS;
   window.LOGDIS.criarSalasDeSetor = garantir;
   window.LOGDIS.abrirPessoasDaSala = abrir;
+  window.LOGDIS.esconderGeral = esconderGeral;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
