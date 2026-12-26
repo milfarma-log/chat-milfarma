@@ -1,7 +1,7 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v10: esconde a barra de sugestoes (.quick-bar) acima do
-   campo de mensagem e troca o placeholder do campo.
+   v11: carrega tambem o planilhas.js (botao Planilhas restrito
+   ao setor Ressuprimento e destinatarios filtrados).
    ========================================================= */
 (function () {
   "use strict";
@@ -98,7 +98,6 @@
       "#msg-input::placeholder{color:rgba(57,255,156,.55) !important;}",
       ".check-row,.checkbox-row{color:" + VERDE + " !important;}",
 
-      /* barra de sugestoes escondida */
       ".quick-bar{display:none !important;}",
 
       "#attach-btn,#camera-btn,#record-btn{color:" + VERDE + " !important;background:transparent !important;border:1px solid rgba(57,255,156,.4) !important;}",
@@ -184,12 +183,10 @@
     trocarIcone("record-btn", "microfone", "parar");
   }
 
-  /* ---------- placeholder do campo de mensagem ---------- */
   function ajustarPlaceholder() {
     var inp = document.getElementById("msg-input");
     if (!inp) return;
     var atual = inp.getAttribute("placeholder") || "";
-    /* durante a gravacao o app escreve outro texto; nao mexer */
     if (atual.indexOf("Digite, bipe") === 0 || atual === "") {
       inp.setAttribute("placeholder", PLACEHOLDER);
     }
@@ -224,6 +221,7 @@
   function carregarExtra() {
     carregarScript("setores-usuario.js");
     carregarScript("perfil.js");
+    carregarScript("planilhas.js");
   }
 
   function ciclo() {
