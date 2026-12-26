@@ -1,11 +1,8 @@
 /* =========================================================
    LOGDIS | Autenticação (Firebase Auth) — sem Cloud Functions
-   v4: tudo roda no cliente (plano Spark, sem Blaze).
-   - login por usuário + senha, migração automática das contas
-     antigas e sessão restaurada pelo Firebase Auth;
-   - criar conta: app secundário do Auth (não derruba a sessão);
-   - excluir: remove o perfil (o login passa a ser bloqueado);
-   - redefinir senha de outra pessoa: indisponível sem Blaze.
+   v4: tudo roda no cliente (plano Spark).
+   v5: no computador a sessão NÃO persiste — cada recarga da
+   página exige login de novo. No celular continua guardada.
    ========================================================= */
 (function () {
   "use strict";
@@ -15,8 +12,18 @@
   var sdkPronto = null;
   var entrando = false;
   var restaurado = false;
+  var persistenciaAplicada = null;
 
   function emailDe(u) { return String(u) + DOMINIO; }
+
+  /* PC = qualquer coisa que não seja celular/tablet */
+  function ehComputador() {
+    try {
+      var ua = navigator.userAgent || "";
+      if (/Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua)) return false;
+      return true;
+    } catch (e) { return true; }
+  }
 
   function carregarSDK() {
     if (sdkPronto) return sdkPronto;
@@ -31,6 +38,26 @@
       document.head.appendChild(s);
     });
     return sdkPronto;
+  }
+
+  /* No PC: sessão só na memória (recarregou, pede login). */
+  async function aplicarPersistencia(auth) {
+    try {
+      var alvo = ehComputador()
+        ? firebase.auth.Auth.Persistence.NONE
+        : firebase.auth.Auth.Persistence.LOCAL;
+      if (persistenciaAplicada === alvo) return;
+      await auth.setPersistence(alvo);
+      persistenciaAplicada = alvo;
+    } catch (e) {}
+  }
+
+  function limparSessaoAntiga() {
+    try {
+      sessionStorage.removeItem("chat_session");
+      localStorage.removeItem("chat_session");
+      localStorage.removeItem("last_coletor_user");
+    } catch (e) {}
   }
 
   function normalizar(v) {
@@ -207,6 +234,8 @@
     try {
       await carregarSDK();
       var auth = firebase.auth();
+      await aplicarPersistencia(auth);
+
       var user = normalizar(inpUser ? inpUser.value : "");
       var pass = inpPass ? inpPass.value : "";
 
@@ -423,7 +452,7 @@
 
   interceptar("#logout-btn", async function () {
     try { await carregarSDK(); await firebase.auth().signOut(); } catch (e) {}
-    try { sessionStorage.removeItem("chat_session"); localStorage.removeItem("chat_session"); } catch (e) {}
+    limparSessaoAntiga();
     location.reload();
   });
 
@@ -432,7 +461,20 @@
 
   function restaurarSessao() {
     return carregarSDK().then(function () {
-      firebase.auth().onAuthStateChanged(async function (u) {
+      var auth = firebase.auth();
+
+      /* No PC: nenhuma sessão é restaurada — recarregou, volta para o login. */
+      if (ehComputador()) {
+        limparSessaoAntiga();
+        return auth.setPersistence(firebase.auth.Auth.Persistence.NONE)
+          .then(function () {
+            persistenciaAplicada = firebase.auth.Auth.Persistence.NONE;
+            return auth.signOut().catch(function () {});
+          })
+          .catch(function () {});
+      }
+
+      return auth.onAuthStateChanged(async function (u) {
         if (!u || restaurado) return;
 
         var user = u.displayName || "";
@@ -473,6 +515,7 @@
   window.LOGDIS.senhaHash = criarHash;
   window.LOGDIS.verificarSenha = verificar;
   window.LOGDIS.restaurarSessao = restaurarSessao;
+  window.LOGDIS.exigirLoginAoRecarregar = ehComputador;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", restaurarSessao);
