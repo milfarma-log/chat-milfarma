@@ -1,7 +1,7 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v11: carrega tambem o planilhas.js (botao Planilhas restrito
-   ao setor Ressuprimento e destinatarios filtrados).
+   v12: carrega tambem o online.js (menu de online agrupado
+   por setor).
    ========================================================= */
 (function () {
   "use strict";
@@ -222,6 +222,7 @@
     carregarScript("setores-usuario.js");
     carregarScript("perfil.js");
     carregarScript("planilhas.js");
+    carregarScript("online.js");
   }
 
   function ciclo() {
