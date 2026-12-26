@@ -42,7 +42,7 @@ jobs:
               '  <script src="leve.js?v=2">' + fech,
               '  <script src="menu.js?v=1">' + fech,
               '  <script src="setores.js?v=1">' + fech,
-              '  <script src="home.js?v=5">' + fech,
+              '  <script src="home.js?v=6">' + fech,
           ]
 
           chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js", "leve.js", "menu.js", "setores.js", "home.js")
