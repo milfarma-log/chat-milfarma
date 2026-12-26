@@ -1,7 +1,7 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v15: na tela de login troca "Utilizador" por "Usuário" e
-   "Palavra-passe" por "Senha".
+   v16: carrega tambem o acesso.js (esconde Gestao e itens de
+   conta enquanto nao houver login).
    ========================================================= */
 (function () {
   "use strict";
@@ -199,7 +199,6 @@
     }
   }
 
-  /* ---------- textos do login: Usuário e Senha ---------- */
   function ehLogin(el) {
     try {
       if (el && el.closest && el.closest("#messages, .msg, #chat-screen, #chat-area, #mini-chat")) return false;
@@ -270,6 +269,7 @@
     carregarScript("planilhas.js");
     carregarScript("online.js");
     carregarScript("grupo.js");
+    carregarScript("acesso.js");
   }
 
   function ciclo() {
