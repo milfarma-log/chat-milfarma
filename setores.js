@@ -1,7 +1,6 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v8: carrega tambem o perfil.js (nome de exibicao do perfil e
-   remocao da tag de cargo nas mensagens).
+   v9: Ressuprimento em laranja e Picking em vermelho.
    ========================================================= */
 (function () {
   "use strict";
@@ -26,8 +25,8 @@
 
   var REGRAS = [
     { re: /checkout/, cor: "#a78bfa", icone: "etiqueta" },
-    { re: /picking/, cor: "#22d3ee", icone: "carrinho" },
-    { re: /ressuprimento|reposicao|abastecimento/, cor: "#2dd4a7", icone: "caixas" },
+    { re: /picking/, cor: "#ff3b3b", icone: "carrinho" },
+    { re: /ressuprimento|reposicao|abastecimento/, cor: "#ff8c1a", icone: "caixas" },
     { re: /recebimento|entrada|descarga/, cor: "#f5a524", icone: "entrada" },
     { re: /expedicao|saida|carregamento/, cor: "#38bdf8", icone: "caminhao" }
   ];
