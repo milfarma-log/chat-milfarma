@@ -1,9 +1,8 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v12: layout Discord + avatar importado do computador.
-   20 avatares por setor (10 mulheres + 10 homens) e a
-   opcao de enviar uma foto propria, redimensionada para
-   160x160 e guardada em users/<usuario>/avatarImg.
+   v13: usa o no "usuarios" (onde o app guarda os perfis).
+   Antes gravava em "users", por isso a foto importada e o
+   avatar escolhido nunca ficavam salvos no perfil.
    ========================================================= */
 (function () {
   "use strict";
@@ -76,6 +75,15 @@
     return null;
   }
 
+  /* no correto dos perfis: "usuarios" (o app usa esse nome) */
+  function refUsuarios() {
+    try { if (window.usersRef) return window.usersRef; } catch (e) {}
+    try { if (typeof usersRef !== "undefined" && usersRef) return usersRef; } catch (e) {}
+    var d = db();
+    if (!d) return null;
+    return d.ref("usuarios");
+  }
+
   function usuarioAtual() {
     try {
       if (typeof currentUser !== "undefined" && currentUser && currentUser.username) {
@@ -95,31 +103,20 @@
   }
 
   function lerLocal(u) {
-    try {
-      var v = localStorage.getItem(PREFIXO + u);
-      return v ? parseInt(v, 10) : null;
-    } catch (e) { return null; }
+    try { var v = localStorage.getItem(PREFIXO + u); return v ? parseInt(v, 10) : null; } catch (e) { return null; }
   }
-
   function gravarLocal(u, n) {
     try { localStorage.setItem(PREFIXO + u, String(n)); } catch (e) {}
   }
-
   function lerAvLocal(u) {
-    try {
-      var v = localStorage.getItem(PREFIXO_AV + u);
-      return v ? parseInt(v, 10) : null;
-    } catch (e) { return null; }
+    try { var v = localStorage.getItem(PREFIXO_AV + u); return v ? parseInt(v, 10) : null; } catch (e) { return null; }
   }
-
   function gravarAvLocal(u, n) {
     try { localStorage.setItem(PREFIXO_AV + u, String(n)); } catch (e) {}
   }
-
   function lerImgLocal(u) {
     try { return localStorage.getItem(PREFIXO_IMG + u) || null; } catch (e) { return null; }
   }
-
   function gravarImgLocal(u, v) {
     try {
       if (v) localStorage.setItem(PREFIXO_IMG + u, v);
@@ -127,10 +124,10 @@
     } catch (e) {}
   }
 
-  function avisar(msg) {
+  function avisar(msg, tipo) {
     try {
       if (window.LOGDIS && typeof window.LOGDIS.toast === "function") {
-        window.LOGDIS.toast(msg);
+        window.LOGDIS.toast(msg, tipo);
         return;
       }
     } catch (e) {}
@@ -183,11 +180,11 @@
 
   function assinarUsuarios() {
     if (inscrito) return;
-    var d = db();
-    if (!d) return;
+    var ref = refUsuarios();
+    if (!ref) return;
     inscrito = true;
     try {
-      d.ref("users").on("value", function (snap) {
+      ref.on("value", function (snap) {
         var data = snap.val() || {};
         var novo = {};
         var novosCargos = {};
@@ -302,9 +299,9 @@
       meuAvImg = lerImgLocal(u);
       assinarUsuarios();
       try {
-        var d = db();
-        if (d) {
-          d.ref("users").child(u).child("efeito").once("value", function (snap) {
+        var ref = refUsuarios();
+        if (ref) {
+          ref.child(u).child("efeito").once("value", function (snap) {
             var v = snap.val();
             if (v) {
               meu = parseInt(v, 10);
@@ -313,7 +310,7 @@
               decorar();
             }
           });
-          d.ref("users").child(u).child("avatar").once("value", function (snap) {
+          ref.child(u).child("avatar").once("value", function (snap) {
             var v = snap.val();
             if (v) {
               meuAv = parseInt(v, 10);
@@ -322,7 +319,7 @@
               decorar();
             }
           });
-          d.ref("users").child(u).child("avatarImg").once("value", function (snap) {
+          ref.child(u).child("avatarImg").once("value", function (snap) {
             var v = snap.val();
             if (v) {
               meuAvImg = String(v);
@@ -356,21 +353,27 @@
         try { data = canvas.toDataURL("image/jpeg", 0.82); } catch (e) {}
         cb(data);
       };
-      img.onerror = function () { avisar("Nao foi possivel ler a imagem"); };
+      img.onerror = function () { avisar("Nao foi possivel ler a imagem", "erro"); };
       img.src = reader.result;
     };
-    reader.onerror = function () { avisar("Nao foi possivel ler o arquivo"); };
+    reader.onerror = function () { avisar("Nao foi possivel ler o arquivo", "erro"); };
     reader.readAsDataURL(file);
   }
 
   function salvarImagem(data) {
     meuAvImg = data;
-    var d = db();
+    var ref = refUsuarios();
     if (atual) {
       gravarImgLocal(atual, data);
       mapaAvImg[atual.toLowerCase()] = data;
-      if (d) {
-        try { d.ref("users").child(atual).child("avatarImg").set(data); } catch (e) {}
+      if (ref) {
+        try {
+          ref.child(atual).child("avatarImg").set(data).then(function () {
+            avisar("Foto salva no seu perfil");
+          }).catch(function () {
+            avisar("Foto aplicada aqui, mas nao salvou no perfil", "erro");
+          });
+        } catch (e) {}
       }
     }
     document.querySelectorAll(".avatar-iniciais").forEach(function (el) {
@@ -378,17 +381,16 @@
     });
     decorar();
     marcarSelecionado();
-    avisar("Foto importada");
   }
 
   function removerImagem() {
     meuAvImg = null;
-    var d = db();
+    var ref = refUsuarios();
     if (atual) {
       gravarImgLocal(atual, null);
       delete mapaAvImg[atual.toLowerCase()];
-      if (d) {
-        try { d.ref("users").child(atual).child("avatarImg").remove(); } catch (e) {}
+      if (ref) {
+        try { ref.child(atual).child("avatarImg").remove(); } catch (e) {}
       }
     }
     document.querySelectorAll(".avatar-iniciais").forEach(function (el) {
@@ -433,9 +435,9 @@
       gravarLocal(atual, n);
       mapa[atual.toLowerCase()] = n;
     }
-    var d = db();
-    if (d && atual) {
-      try { d.ref("users").child(atual).child("efeito").set(n); } catch (e) {}
+    var ref = refUsuarios();
+    if (ref && atual) {
+      try { ref.child(atual).child("efeito").set(n); } catch (e) {}
     }
     decorar();
     marcarSelecionado();
@@ -451,9 +453,9 @@
       gravarAvLocal(atual, n);
       mapaAv[atual.toLowerCase()] = n;
     }
-    var d = db();
-    if (d && atual) {
-      try { d.ref("users").child(atual).child("avatar").set(n); } catch (e) {}
+    var ref = refUsuarios();
+    if (ref && atual) {
+      try { ref.child(atual).child("avatar").set(n); } catch (e) {}
     }
     document.querySelectorAll(".avatar-iniciais").forEach(function (el) {
       el.dataset.av = "";
@@ -566,14 +568,11 @@
     input.addEventListener("change", function () {
       var file = input.files && input.files[0];
       if (!file) return;
-      if (!/^image\//.test(file.type)) { avisar("Escolha um arquivo de imagem"); return; }
+      if (!/^image\//.test(file.type)) { avisar("Escolha um arquivo de imagem", "erro"); return; }
       redimensionar(file, salvarImagem);
     });
 
-    back.addEventListener("click", function (e) {
-      if (e.target === back) fecharPainel();
-    });
-
+    back.addEventListener("click", function (e) { if (e.target === back) fecharPainel(); });
     back.querySelector(".fx-close").addEventListener("click", fecharPainel);
 
     document.addEventListener("keydown", function (e) {
