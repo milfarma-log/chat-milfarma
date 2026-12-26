@@ -1,13 +1,7 @@
 /* =========================================================
    LOGDIS | avatar por setor
-   Troca o cadeado laranja de cada sala por um avatar
-   redondo com a cor e o icone do setor:
-   - Ressuprimento -> caixas (verde)
-   - Picking        -> carrinho (ciano)
-   - Checkout       -> etiqueta (roxo)
-   - Recebimento    -> seta de entrada (laranja)
-   - Expedicao      -> caminhao (azul)
-   Vale para a lista de salas, o topo da conversa e a home.
+   v2: os nomes deixam de ficar em CAIXA ALTA. Agora fica
+   apenas a primeira letra maiuscula e o resto minusculo.
    ========================================================= */
 (function () {
   "use strict";
@@ -49,7 +43,6 @@
     });
   }
 
-  /* tira cadeado, emoji e espacos do inicio do nome */
   function limpar(txt) {
     return String(txt || "").replace(/^[^0-9A-Za-z\u00C0-\u00FF]+/, "").replace(/\s+/g, " ").trim();
   }
@@ -66,11 +59,13 @@
     st.textContent = [
       ".setor-av{width:24px;height:24px;flex:0 0 24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--sc);background:rgba(255,255,255,.06);box-shadow:0 0 8px -2px var(--sc);vertical-align:middle;}",
       ".setor-av svg{width:13px;height:13px;fill:none;stroke:var(--sc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}",
-      ".setor-nome{font:inherit;font-weight:inherit;color:inherit;letter-spacing:inherit;text-transform:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}",
+      ".setor-nome{font:inherit;font-weight:inherit;color:inherit;letter-spacing:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-transform:lowercase !important;}",
+      ".setor-nome::first-letter{text-transform:uppercase !important;}",
       "#room-list .room-item > span.setor-linha{display:flex !important;align-items:center !important;gap:8px !important;min-width:0 !important;max-width:100% !important;overflow:hidden !important;text-overflow:clip !important;}",
       "#current-room-name.setor-linha{display:inline-flex !important;align-items:center !important;gap:8px !important;}",
       ".home-card strong.setor-linha{display:flex !important;align-items:center !important;gap:8px !important;min-width:0 !important;}",
-      ".home-card strong.setor-linha .setor-nome{font:inherit;font-weight:inherit;letter-spacing:inherit;}",
+      ".home-card strong.setor-linha .setor-nome{font:inherit;font-weight:inherit;letter-spacing:inherit;text-transform:lowercase !important;}",
+      ".home-card strong.setor-linha .setor-nome::first-letter{text-transform:uppercase !important;}",
       "@media (max-width:700px){.setor-av{width:22px;height:22px;flex:0 0 22px;}.setor-av svg{width:12px;height:12px;}}"
     ].join("");
     document.head.appendChild(st);
