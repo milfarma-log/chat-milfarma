@@ -1,7 +1,6 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v13: carrega tambem o grupo.js (membros da sala ao clicar no
-   nome da sala, com opcao de remover).
+   v14: Recebimento em marrom.
    ========================================================= */
 (function () {
   "use strict";
@@ -29,7 +28,7 @@
     { re: /checkout/, cor: "#a78bfa", icone: "etiqueta" },
     { re: /picking/, cor: "#ff3b3b", icone: "carrinho" },
     { re: /ressuprimento|reposicao|abastecimento/, cor: "#ff8c1a", icone: "caixas" },
-    { re: /recebimento|entrada|descarga/, cor: "#f5a524", icone: "entrada" },
+    { re: /recebimento|entrada|descarga/, cor: "#a0522d", icone: "entrada" },
     { re: /expedicao|saida|carregamento/, cor: "#38bdf8", icone: "caminhao" }
   ];
 
