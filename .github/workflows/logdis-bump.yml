@@ -48,7 +48,7 @@ jobs:
               '  <script src="online.js?v=1">' + fech,
               '  <script src="grupo.js?v=1">' + fech,
               '  <script src="acesso.js?v=1">' + fech,
-              '  <script src="home.js?v=9">' + fech,
+              '  <script src="home.js?v=10">' + fech,
               '  <script src="diretas.js?v=2">' + fech,
               '  <script src="seguranca.js?v=4">' + fech,
           ]
