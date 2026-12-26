@@ -1,18 +1,28 @@
 /* =========================================================
    LOGDIS | home de setores
-   v2: a home abre assim que o usuario esta logado, sem
-   depender das salas terem carregado. Ao fechar, limpa a
-   classe home-ativo do <html> E do <body> (antes ficava
-   presa no <html> e o chat continuava invisivel).
+   v3: abre sempre que a pessoa esta logada, sem depender
+   de currentUser nem de as salas ja terem carregado.
+   O overlay cobre a tela inteira, entao o chat nao precisa
+   ficar invisivel e a sala Geral nunca e selecionada.
    ========================================================= */
 (function () {
   "use strict";
 
   var CHAVE = "logdis_sala_atual";
+  var CHAVE_FB = "logdis_sala_fallback";
+  var aberto = false;
   var decidido = false;
   var salas = [];
   var mapaOnline = {};
   var assinado = false;
+
+  function usuario() {
+    try {
+      if (window.currentUser) return window.currentUser;
+      if (typeof currentUser !== "undefined" && currentUser) return currentUser;
+    } catch (e) {}
+    return null;
+  }
 
   function db() {
     try {
@@ -21,12 +31,9 @@
     return null;
   }
 
-  function usuario() {
-    try { return window.currentUser || currentUser || null; } catch (e) { return null; }
-  }
-
   function refSalas() {
-    try { if (window.roomsRef || roomsRef) return window.roomsRef || roomsRef; } catch (e) {}
+    try { if (window.roomsRef) return window.roomsRef; } catch (e) {}
+    try { if (typeof roomsRef !== "undefined" && roomsRef) return roomsRef; } catch (e) {}
     var d = db();
     return d ? d.ref("rooms") : null;
   }
@@ -42,24 +49,13 @@
     return t === "geral" || t === "chat geral" || t === "sala geral" || t.indexOf("geral") === 0;
   }
 
-  function lerSala() {
-    try { return localStorage.getItem(CHAVE) || ""; } catch (e) { return ""; }
-  }
-
-  function gravarSala(id) {
-    try {
-      if (id) localStorage.setItem(CHAVE, id);
-      else localStorage.removeItem(CHAVE);
-    } catch (e) {}
-  }
-
   /* ---------- estilos ---------- */
   function estilos() {
     if (document.getElementById("home-css")) return;
     var st = document.createElement("style");
     st.id = "home-css";
     st.textContent = [
-      "#home-logdis{position:fixed;inset:0;z-index:900;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px;background:radial-gradient(900px 500px at 20% -10%,rgba(45,212,167,.08),transparent 60%),#0a100f;overflow:auto;}",
+      "#home-logdis{position:fixed;inset:0;z-index:950;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px;background:radial-gradient(900px 500px at 20% -10%,rgba(45,212,167,.08),transparent 60%),#0a100f;overflow:auto;}",
       "#home-logdis.aberta{display:flex;}",
       "#home-logdis h2{margin:0;font-size:22px;font-weight:750;color:#eaf4f1;letter-spacing:.2px;}",
       "#home-logdis p{margin:0;font-size:13.5px;color:#86a39b;}",
@@ -70,7 +66,6 @@
       ".home-card span{font-size:11.5px;color:#86a39b;letter-spacing:.3px;}",
       ".home-card .home-on{color:#2dd4a7;font-weight:700;font-style:normal;}",
       ".home-vazio{font-size:13px;color:#86a39b;}",
-      "html.home-ativo #messages,html.home-ativo .input-bar,html.home-ativo .quick-bar,body.home-ativo #messages,body.home-ativo .input-bar,body.home-ativo .quick-bar{visibility:hidden!important;}",
       "#room-list .room-item[data-escondida='1']{display:none!important;}"
     ].join("");
     document.head.appendChild(st);
@@ -112,21 +107,22 @@
 
   function abrirHome() {
     montarHome();
-    document.documentElement.classList.add("home-ativo");
-    document.body.classList.add("home-ativo");
-    document.getElementById("home-logdis").classList.add("aberta");
+    var h = document.getElementById("home-logdis");
+    if (h) h.classList.add("aberta");
+    aberto = true;
     render();
   }
 
   function fecharHome() {
     var h = document.getElementById("home-logdis");
     if (h) h.classList.remove("aberta");
-    document.documentElement.classList.remove("home-ativo");
-    document.body.classList.remove("home-ativo");
+    aberto = false;
+    try { document.documentElement.classList.remove("home-ativo"); } catch (e) {}
+    try { document.body.classList.remove("home-ativo"); } catch (e) {}
   }
 
   function entrar(id) {
-    gravarSala(id);
+    try { localStorage.setItem(CHAVE, id); } catch (e) {}
     fecharHome();
     try {
       if (typeof window.selectRoom === "function") window.selectRoom(id);
@@ -150,6 +146,10 @@
     render();
   }
 
+  function guardarFallback(id) {
+    try { if (id) localStorage.setItem(CHAVE_FB, id); } catch (e) {}
+  }
+
   function carregar() {
     if (assinado) return;
     var ref = refSalas();
@@ -171,8 +171,8 @@
         });
       });
       salas.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      if (salas.length) guardarFallback(salas[0].id);
       render();
-      decidir();
     });
 
     var d = db();
@@ -184,41 +184,38 @@
     }
   }
 
+  /* ---------- decide ---------- */
+  function logado() {
+    if (usuario()) return true;
+    var login = document.getElementById("login-screen");
+    if (login && login.offsetParent !== null && login.getClientRects().length) return false;
+    var app = document.getElementById("messages");
+    return !!app;
+  }
+
   function decidir() {
     if (decidido) return;
-    if (!usuario()) return;
+    if (!logado()) return;
     decidido = true;
-
-    var salva = lerSala();
-    var achou = null;
-    salas.forEach(function (s) { if (s.id === salva) achou = s; });
-
-    if (achou) {
-      fecharHome();
-      try { if (typeof window.selectRoom === "function") window.selectRoom(achou.id); } catch (e) {}
-      return;
-    }
-
+    carregar();
     abrirHome();
   }
 
   function iniciar() {
     estilos();
+    try { document.documentElement.classList.remove("home-ativo"); } catch (e) {}
+    try { document.body.classList.remove("home-ativo"); } catch (e) {}
     montarHome();
     carregar();
 
-    /* espera o usuario logar; ao logar, decide uma vez */
     var relogio = setInterval(function () {
-      if (usuario()) {
-        carregar();
+      if (logado()) {
         decidir();
         if (decidido) clearInterval(relogio);
       }
-    }, 500);
+    }, 300);
 
-    setTimeout(function () {
-      if (usuario()) { carregar(); decidir(); }
-    }, 150);
+    setTimeout(decidir, 120);
   }
 
   window.LOGDIS = window.LOGDIS || {};
