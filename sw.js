@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v37
+   LOGDIS - Chat Operacional | service worker v38
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v37";
+const CACHE_NAME = "logdis-chat-v38";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=15">';
-const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=1"><\/script><script src="salas.js?v=8"><\/script><script src="leve.js?v=2"><\/script><script src="home.js?v=4"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=1"><\/script><script src="salas.js?v=8"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="home.js?v=4"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -12,7 +12,7 @@ self.addEventListener("install", (event) => {
       .then((cache) =>
         cache.addAll([
           "./", "./?mini=1", "./redesign.css", "./permissoes.js", "./visual.js",
-          "./efeitos.css", "./efeitos.js", "./gestao.js", "./salas.js", "./leve.js", "./home.js"
+          "./efeitos.css", "./efeitos.js", "./gestao.js", "./salas.js", "./leve.js", "./menu.js", "./home.js"
         ])
       )
       .catch(() => {})
@@ -64,11 +64,12 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/gestao\.js(\?v=\d+)?/g, "gestao.js?v=1");
           novo = novo.replace(/salas\.js(\?v=\d+)?/g, "salas.js?v=8");
           novo = novo.replace(/leve\.js(\?v=\d+)?/g, "leve.js?v=2");
+          novo = novo.replace(/menu\.js(\?v=\d+)?/g, "menu.js?v=1");
           novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=4");
           if (novo.indexOf("efeitos.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
-          if (novo.indexOf("home.js") === -1 && novo.indexOf("</body>") !== -1) {
+          if (novo.indexOf("menu.js") === -1 && novo.indexOf("</body>") !== -1) {
             novo = novo.replace("</body>", INJETAR_JS + "</body>");
           }
           return new Response(novo, {
