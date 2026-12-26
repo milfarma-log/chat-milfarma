@@ -1,31 +1,15 @@
 /* =========================================================
    LOGDIS | corretor de título de sala
-   v2: intercepta selectRoom(id) sem nome e corrige o título
-   v3: o esconder da lista agora só mexe no que ELE escondeu
-   (dataset.fixOculta). Antes ele desfazia o "esconder Geral"
-   do salas.js, e o item piscava aparecendo e sumindo.
+   v3: só esconde o que ele mesmo escondeu
+   v4: NÃO abre ouvinte próprio em "salas" — lê allRooms,
+   que o index já mantém.
    ========================================================= */
 (function () {
   "use strict";
 
   var mapa = {};
-  var assinado = false;
   var cicloAgendado = false;
   var selectGuardado = false;
-
-  function db() {
-    try {
-      if (typeof firebase !== "undefined" && firebase.database) return firebase.database();
-    } catch (e) {}
-    return null;
-  }
-
-  function refSalas() {
-    try { if (window.roomsRef) return window.roomsRef; } catch (e) {}
-    try { if (typeof roomsRef !== "undefined" && roomsRef) return roomsRef; } catch (e) {}
-    var d = db();
-    return d ? d.ref("salas") : null;
-  }
 
   function usuario() {
     try {
@@ -38,6 +22,12 @@
   function usuariosGlobais() {
     try { if (window.allUsers) return window.allUsers; } catch (e) {}
     try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
+    return {};
+  }
+
+  function salasGlobais() {
+    try { if (typeof allRooms !== "undefined" && allRooms) return allRooms; } catch (e) {}
+    try { if (window.allRooms) return window.allRooms; } catch (e) {}
     return {};
   }
 
@@ -59,7 +49,6 @@
     });
   }
 
-  /* nome de exibição da sala: name, ou os participantes se for DM */
   function nomeDe(id) {
     if (id === "geral") return "Geral";
     var r = mapa[id];
@@ -84,7 +73,6 @@
     return !r.dm;
   }
 
-  /* ---------- selectRoom: completa o nome quando vier vazio ---------- */
   function guardarSelect() {
     if (selectGuardado) return;
     if (typeof window.selectRoom !== "function") return;
@@ -100,7 +88,6 @@
     };
   }
 
-  /* ---------- título do chat ---------- */
   function corrigirTitulo() {
     var topo = document.getElementById("current-room-name");
     if (!topo) return;
@@ -116,7 +103,6 @@
     if (nome) topo.textContent = "\uD83D\uDCAC " + nome;
   }
 
-  /* ---------- esconder sala sem nome na lista ---------- */
   function idDoItem(item) {
     if (item.dataset.room) return item.dataset.room;
     if (item.dataset.id) return item.dataset.id;
@@ -150,7 +136,18 @@
     });
   }
 
+  function lerSalas() {
+    var dados = salasGlobais() || {};
+    var novo = {};
+    Object.keys(dados).forEach(function (k) {
+      var r = dados[k] || {};
+      novo[k] = { name: r.name || "", dm: Boolean(r.dm), members: r.members || {} };
+    });
+    mapa = novo;
+  }
+
   function ciclo() {
+    lerSalas();
     guardarSelect();
     corrigirTitulo();
     esconderSemNome();
@@ -162,28 +159,8 @@
     setTimeout(function () { cicloAgendado = false; ciclo(); }, 120);
   }
 
-  function assinar() {
-    if (assinado) return;
-    var ref = refSalas();
-    if (!ref) return;
-    assinado = true;
-
-    try {
-      ref.on("value", function (snap) {
-        var dados = snap.val() || {};
-        mapa = {};
-        Object.keys(dados).forEach(function (k) {
-          var r = dados[k] || {};
-          mapa[k] = { name: r.name || "", dm: Boolean(r.dm), members: r.members || {} };
-        });
-        agendar();
-      });
-    } catch (e) { assinado = false; }
-  }
-
   function iniciar() {
     ciclo();
-    assinar();
 
     ["room-list", "current-room-name", "messages"].forEach(function (id) {
       var el = document.getElementById(id);
