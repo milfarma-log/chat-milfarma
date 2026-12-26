@@ -1,7 +1,7 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v7: o contador (badge) fica so com contorno vermelho brilhante
-   e numero vermelho; o botao Sair recebe o mesmo estilo.
+   v8: carrega tambem o perfil.js (nome de exibicao do perfil e
+   remocao da tag de cargo nas mensagens).
    ========================================================= */
 (function () {
   "use strict";
@@ -102,11 +102,9 @@
       "#attach-btn:hover,#camera-btn:hover,#record-btn:hover{border-color:" + VERDE + " !important;}",
       "#record-btn.recording svg{stroke:#ff6b6b !important;}",
 
-      /* contador: so contorno vermelho brilhante e numero vermelho */
       ".badge-count,#sheets-badge{background:transparent !important;border:1px solid " + VERMELHO + " !important;color:" + VERMELHO + " !important;box-shadow:0 0 6px rgba(255,59,59,.45) !important;text-shadow:0 0 6px rgba(255,59,59,.6) !important;font-weight:800 !important;}",
       ".badge-count{min-width:18px !important;height:18px !important;line-height:16px !important;text-align:center !important;}",
 
-      /* botao Sair no mesmo estilo do contador */
       "header #logout-btn,header .header-actions #logout-btn{color:" + VERMELHO + " !important;background:transparent !important;border:1px solid " + VERMELHO + " !important;box-shadow:0 0 6px rgba(255,59,59,.45) !important;text-shadow:0 0 6px rgba(255,59,59,.6) !important;}",
       "header #logout-btn:hover,header .header-actions #logout-btn:hover{color:#ff6b6b !important;border-color:#ff6b6b !important;background:rgba(255,59,59,.12) !important;}",
 
@@ -200,12 +198,17 @@
     };
   }
 
-  function carregarExtra() {
-    if (document.querySelector('script[src*="setores-usuario.js"]')) return;
+  function carregarScript(arquivo) {
+    if (document.querySelector('script[src*="' + arquivo + '"]')) return;
     var s = document.createElement("script");
-    s.src = "setores-usuario.js?v=" + Date.now();
+    s.src = arquivo + "?v=" + Date.now();
     s.async = false;
     document.body.appendChild(s);
+  }
+
+  function carregarExtra() {
+    carregarScript("setores-usuario.js");
+    carregarScript("perfil.js");
   }
 
   function ciclo() {
