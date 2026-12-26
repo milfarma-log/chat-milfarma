@@ -1,7 +1,7 @@
 /* =========================================================
    LOGDIS | salas de setor + membros + online
-   v10: o administrador nao conta como membro nem aparece na
-   lista de membros (ele ja ve todas as salas).
+   v11: os nomes passam a ficar com apenas a primeira letra
+   maiuscula e o resto minusculo (antes era tudo maiusculo).
    ========================================================= */
 (function () {
   "use strict";
@@ -70,7 +70,6 @@
     return achou;
   }
 
-  /* membros de verdade: tira os administradores */
   function membrosReais(info) {
     var m = (info && info.members) || {};
     return Object.keys(m).filter(function (u) { return m[u] && !ehAdminNome(u); });
@@ -101,7 +100,6 @@
     try { localStorage.setItem(CHAVE_SEED, "1"); } catch (e) {}
   }
 
-  /* ---------- carrega as camadas que faltam no index.html ---------- */
   function carregarCamada(arquivo) {
     if (document.querySelector('script[src*="' + arquivo + '"]')) return;
     var s = document.createElement("script");
@@ -116,7 +114,6 @@
     setTimeout(function () { carregarCamada("home.js"); }, 150);
   }
 
-  /* ---------- guarda: bloqueia selectRoom("geral") ---------- */
   function guardarSelectRoom() {
     if (guardaFeita) return;
     if (typeof window.selectRoom !== "function") return;
@@ -138,7 +135,6 @@
     };
   }
 
-  /* ---------- corrige o titulo "undefined" ---------- */
   function corrigirTitulo() {
     var topo = document.getElementById("current-room-name");
     if (!topo) return;
@@ -159,7 +155,6 @@
     return Object.keys(mapaOnline).some(function (o) { return String(o).toLowerCase() === k; });
   }
 
-  /* ---------- esconde a sala Geral ---------- */
   function esconderGeral() {
     var lista = document.getElementById("room-list");
     if (!lista) return;
@@ -193,7 +188,6 @@
     setTimeout(function () { indoParaSala = false; }, 1500);
   }
 
-  /* ---------- remove a Geral e cria as salas de setor UMA VEZ ---------- */
   function garantir() {
     var d = db();
     var u = usuario();
@@ -253,7 +247,6 @@
     }).catch(function () { feito = false; });
   }
 
-  /* ---------- acompanha salas e presenca ---------- */
   function assinarSalas() {
     var ref = refSalas();
     if (ref && !ref.__logdisSalas) {
@@ -308,13 +301,15 @@
     return achou ? mapaSalas[achou].id : null;
   }
 
-  /* ---------- estilos ---------- */
   function estilos() {
     if (document.getElementById("salas-css")) return;
     var st = document.createElement("style");
     st.id = "salas-css";
     st.textContent = [
-      ".msg-meta strong,.msg .msg-meta strong,.online-user-item .name,#users-list .user-row strong,#online-modal-list .user-row strong,.history-meta strong,.sala-user span,.memb-nome,#gestao-nome{text-transform:uppercase !important;letter-spacing:.4px;}",
+      /* nomes: primeira letra maiuscula, resto minusculo */
+      ".msg-meta strong,.msg .msg-meta strong,.online-user-item .name,#users-list .user-row strong,#online-modal-list .user-row strong,.history-meta strong,.sala-user span,.memb-nome,#gestao-nome{text-transform:lowercase !important;letter-spacing:.4px;}",
+      ".msg-meta strong::first-letter,.msg .msg-meta strong::first-letter,.online-user-item .name::first-letter,#users-list .user-row strong::first-letter,#online-modal-list .user-row strong::first-letter,.history-meta strong::first-letter,.sala-user span::first-letter,.memb-nome::first-letter,#gestao-nome::first-letter{text-transform:uppercase !important;}",
+      "#users-list .user-row strong{display:inline-block !important;}",
 
       "#room-list .room-item{position:relative !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:0 !important;padding-right:78px !important;overflow:hidden !important;}",
       "#room-list .room-item > span:first-child{display:block !important;min-width:0 !important;max-width:100% !important;flex:0 1 auto !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}",
@@ -337,7 +332,8 @@
       ".sala-user input{width:16px;height:16px;accent-color:#2dd4a7;}",
       ".sala-user small{margin-left:auto;color:#86a39b;font-size:11px;}",
       ".memb-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font-size:13px;color:#eaf4f1;}",
-      ".memb-row small{margin-left:auto;font-size:10.5px;letter-spacing:.5px;font-weight:700;}",
+      ".memb-row small{margin-left:auto;font-size:10.5px;letter-spacing:.5px;font-weight:700;text-transform:lowercase;}",
+      ".memb-row small::first-letter{text-transform:uppercase;}",
       ".memb-dot{width:9px;height:9px;border-radius:50%;flex:0 0 9px;background:#3b4d49;}",
       ".memb-row.on .memb-dot{background:#2dd4a7;box-shadow:0 0 0 3px rgba(45,212,167,.18),0 0 10px rgba(45,212,167,.6);}",
       ".memb-row.on small{color:#2dd4a7;}",
@@ -351,7 +347,6 @@
     document.head.appendChild(st);
   }
 
-  /* ---------- modal: escolher participantes ---------- */
   function fechar() {
     var b = document.getElementById("sala-back");
     if (b) b.classList.remove("open");
@@ -437,7 +432,6 @@
     });
   }
 
-  /* ---------- modal: membros e quem esta online ---------- */
   function fecharMembros() {
     var b = document.getElementById("memb-back");
     if (b) b.classList.remove("open");
@@ -516,7 +510,6 @@
     document.getElementById("memb-back").classList.add("open");
   }
 
-  /* ---------- botoes nas salas ---------- */
   function decorarBotoes() {
     if (!podeGerenciar()) return;
     var lista = document.getElementById("room-list");
