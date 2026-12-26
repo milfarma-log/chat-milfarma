@@ -1,17 +1,16 @@
 /* =========================================================
    LOGDIS | nome de exibicao do perfil
-   - tira a tag de cargo (ADMIN) que aparecia na frente do nome
-     nas mensagens;
-   - mostra o nome de exibicao gravado no perfil (displayName)
-     em vez do login, nas mensagens e na lista de online;
-   - acrescenta o campo "Nome de exibicao" no formulario de
-     criar conta do Painel do Administrador.
+   v2: acrescenta o botao "Nome" em cada conta do Painel do
+   Administrador, abrindo um campo para editar o nome de
+   exibicao de contas ja existentes.
    ========================================================= */
 (function () {
   "use strict";
 
+  var VERDE = "#39ff9c";
   var mapa = {};
   var assinado = false;
+  var alvoAtual = null;
 
   function db() {
     try {
@@ -27,6 +26,37 @@
     return d ? d.ref("usuarios") : null;
   }
 
+  function usuario() {
+    try {
+      if (window.currentUser) return window.currentUser;
+      if (typeof currentUser !== "undefined" && currentUser) return currentUser;
+    } catch (e) {}
+    return null;
+  }
+
+  function podeGerenciar() {
+    var u = usuario();
+    if (!u) return false;
+    var r = String(u.role || "").toLowerCase();
+    return r === "admin" || r === "supervisor";
+  }
+
+  function usuariosGlobais() {
+    try { if (window.allUsers) return window.allUsers; } catch (e) {}
+    try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
+    return {};
+  }
+
+  function avisar(msg, tipo) {
+    try {
+      if (window.LOGDIS && typeof window.LOGDIS.toast === "function") {
+        window.LOGDIS.toast(msg, tipo);
+        return;
+      }
+    } catch (e) {}
+    console.log(msg);
+  }
+
   function estilos() {
     if (document.getElementById("perfil-css")) return;
     var st = document.createElement("style");
@@ -34,7 +64,23 @@
     st.textContent = [
       ".msg .msg-meta .role-tag{display:none !important;}",
       ".online-user-item .role-tag{display:none !important;}",
-      ".msg-meta strong{letter-spacing:.3px;}"
+      ".msg-meta strong{letter-spacing:.3px;}",
+      ".perfil-btn{font-size:11px;min-height:28px;padding:4px 9px;margin-left:6px;}",
+      ".perfil-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;color:" + VERDE + ";background:rgba(57,255,156,.10);border:1px solid rgba(57,255,156,.35);}",
+      ".perfil-back{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,7,.72);backdrop-filter:blur(4px);z-index:740;}",
+      ".perfil-back.open{display:flex;}",
+      ".perfil-modal{width:min(400px,100%);background:linear-gradient(180deg,#131f1d,#0d1615);border:1px solid rgba(255,255,255,.09);border-top:3px solid " + VERDE + ";border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.55);overflow:hidden;}",
+      ".perfil-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px;border-bottom:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.03);}",
+      ".perfil-head strong{font-size:14px;color:" + VERDE + ";}",
+      ".perfil-head span{display:block;font-size:11.5px;color:#86a39b;}",
+      ".perfil-x{width:30px;height:30px;border-radius:9px;background:transparent;border:1px solid rgba(255,255,255,.12);color:" + VERDE + ";font-size:17px;line-height:1;cursor:pointer;}",
+      ".perfil-corpo{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;}",
+      ".perfil-corpo input{height:42px;border-radius:11px;background:rgba(6,12,11,.75);border:1px solid rgba(57,255,156,.35);color:" + VERDE + ";padding:0 12px;font-size:14px;outline:none;}",
+      ".perfil-corpo input:focus{border-color:" + VERDE + ";}",
+      ".perfil-dica{font-size:11.5px;color:#86a39b;line-height:1.4;}",
+      ".perfil-acoes{display:flex;gap:8px;justify-content:flex-end;}",
+      ".perfil-salvar{height:40px;padding:0 18px;border-radius:11px;border:none;background:linear-gradient(180deg,#2dd4a7,#12a37f);color:#052a22;font-weight:800;font-size:13px;cursor:pointer;}",
+      ".perfil-cancelar{height:40px;padding:0 14px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:" + VERDE + ";font-size:13px;cursor:pointer;}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -84,11 +130,12 @@
           if (dn) mapa[String(k).toLowerCase()] = dn;
         });
         decorar();
+        decorarLinhas();
       });
     } catch (e) { assinado = false; }
   }
 
-  /* ---------- campo de nome de exibicao no Painel do Administrador ---------- */
+  /* ---------- campo de nome de exibicao ao criar conta ---------- */
   function campoExibicao() {
     if (document.getElementById("new-displayname")) return;
     var alvo = document.getElementById("new-username");
@@ -114,16 +161,131 @@
     var relogio = setInterval(function () {
       tentativas++;
       if (tentativas > 60) { clearInterval(relogio); return; }
-      var mapaG = (function () {
-        try { if (window.allUsers) return window.allUsers; } catch (e) {}
-        try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
-        return {};
-      })();
+      var mapaG = usuariosGlobais();
       if (!mapaG || !mapaG[nome]) return;
       clearInterval(relogio);
       try { ref.child(nome).update({ displayName: exib }); } catch (e) {}
       n.value = "";
     }, 400);
+  }
+
+  /* ---------- editar nome de exibicao de conta existente ---------- */
+  function montarModal() {
+    if (document.getElementById("perfil-nome-back")) return;
+    var back = document.createElement("div");
+    back.id = "perfil-nome-back";
+    back.className = "perfil-back";
+    back.innerHTML =
+      '<div class="perfil-modal" role="dialog" aria-modal="true">' +
+        '<div class="perfil-head">' +
+          '<div><strong>Nome de exibição</strong><span id="perfil-nome-user"></span></div>' +
+          '<button type="button" class="perfil-x" aria-label="Fechar">&times;</button>' +
+        '</div>' +
+        '<div class="perfil-corpo">' +
+          '<input type="text" id="perfil-nome-input" maxlength="24" placeholder="Nome que aparece no chat" autocomplete="off">' +
+          '<div class="perfil-dica">Esse nome aparece nas mensagens e na lista de online. Deixe vazio para usar o login.</div>' +
+          '<div class="perfil-acoes">' +
+            '<button type="button" class="perfil-cancelar" id="perfil-nome-cancelar">Cancelar</button>' +
+            '<button type="button" class="perfil-salvar" id="perfil-nome-salvar">Salvar</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(back);
+
+    back.addEventListener("click", function (e) { if (e.target === back) fecharModal(); });
+    back.querySelector(".perfil-x").addEventListener("click", fecharModal);
+    back.querySelector("#perfil-nome-cancelar").addEventListener("click", fecharModal);
+    back.querySelector("#perfil-nome-salvar").addEventListener("click", salvarNome);
+    back.querySelector("#perfil-nome-input").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); salvarNome(); }
+    });
+  }
+
+  function fecharModal() {
+    var b = document.getElementById("perfil-nome-back");
+    if (b) b.classList.remove("open");
+    alvoAtual = null;
+  }
+
+  function abrirModal(nome) {
+    montarModal();
+    alvoAtual = nome;
+    document.getElementById("perfil-nome-user").textContent = nome;
+    var inp = document.getElementById("perfil-nome-input");
+    inp.value = nomeDe(nome) || "";
+    document.getElementById("perfil-nome-back").classList.add("open");
+    setTimeout(function () { inp.focus(); inp.select(); }, 60);
+  }
+
+  function salvarNome() {
+    if (!alvoAtual) return;
+    var ref = refUsuarios();
+    if (!ref) { avisar("Nao foi possivel salvar", "erro"); return; }
+
+    var nome = alvoAtual;
+    var valor = String(document.getElementById("perfil-nome-input").value || "").trim();
+
+    var tarefa;
+    if (!valor) {
+      tarefa = ref.child(nome).child("displayName").remove();
+      delete mapa[String(nome).toLowerCase()];
+    } else {
+      tarefa = ref.child(nome).update({ displayName: valor });
+      mapa[String(nome).toLowerCase()] = valor;
+    }
+
+    tarefa.then(function () {
+      fecharModal();
+      avisar(valor ? "Nome de exibição salvo" : "Nome de exibição removido");
+      decorar();
+      decorarLinhas();
+    }).catch(function () {
+      avisar("Nao foi possivel salvar", "erro");
+    });
+  }
+
+  function nomeDaLinha(row) {
+    var txt = (row.textContent || "").toLowerCase();
+    var g = usuariosGlobais();
+    var achou = null;
+    Object.keys(g).forEach(function (k) {
+      var kk = String(k).toLowerCase();
+      if (txt.indexOf(kk) !== -1 && (!achou || kk.length > achou.length)) achou = String(k);
+    });
+    return achou;
+  }
+
+  function decorarLinhas() {
+    if (!podeGerenciar()) return;
+    var lista = document.getElementById("users-list");
+    if (!lista) return;
+
+    Array.prototype.slice.call(lista.querySelectorAll(".user-row")).forEach(function (row) {
+      if (row.dataset.perfilOk === "1") return;
+      var nome = nomeDaLinha(row);
+      if (!nome) return;
+      row.dataset.perfilOk = "1";
+
+      var exib = nomeDe(nome);
+      if (exib) {
+        var tag = document.createElement("span");
+        tag.className = "perfil-tag";
+        tag.textContent = exib;
+        row.appendChild(tag);
+      }
+
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn-icon perfil-btn";
+      b.textContent = "Nome";
+      b.title = "Editar nome de exibição";
+      b.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        abrirModal(nome);
+      });
+      row.appendChild(b);
+    });
   }
 
   document.addEventListener("click", function (e) {
@@ -135,13 +297,14 @@
     estilos();
     campoExibicao();
     decorar();
+    decorarLinhas();
   }
 
   function iniciar() {
     ciclo();
     assinar();
 
-    var alvos = ["messages", "online-sidebar-list", "online-modal-list", "tab-users"];
+    var alvos = ["messages", "online-sidebar-list", "online-modal-list", "tab-users", "users-list"];
     alvos.forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
