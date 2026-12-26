@@ -1,10 +1,8 @@
 /* =========================================================
    LOGDIS | Online agora agrupado por setor
-   - tira a lista "Online agora" da barra lateral e a troca
-     por um botao compacto;
-   - o botao da lateral e o botao Online do cabecalho abrem um
-     painel com as pessoas online agrupadas por setor, com
-     busca e grupos recolhiveis.
+   v2: NÃO cria mais ouvintes próprios em "online" e "usuarios".
+   Lê onlineData / allUsers, que o index já mantém com um único
+   ouvinte por nó (antes eram três).
    ========================================================= */
 (function () {
   "use strict";
@@ -41,18 +39,20 @@
     coletor: "#39ff9c"
   };
 
-  var online = {};
-  var users = {};
-  var indice = {};
   var recolhidos = {};
   var filtro = "";
-  var assinado = false;
+  var indice = {};
 
-  function db() {
-    try {
-      if (typeof firebase !== "undefined" && firebase.database) return firebase.database();
-    } catch (e) {}
-    return null;
+  /* ---------- dados vindos do index (sem ouvinte próprio) ---------- */
+  function dadosOnline() {
+    try { if (typeof onlineData !== "undefined" && onlineData) return onlineData; } catch (e) {}
+    return {};
+  }
+
+  function dadosUsuarios() {
+    try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
+    try { if (window.allUsers) return window.allUsers; } catch (e) {}
+    return {};
   }
 
   function norm(s) {
@@ -60,7 +60,7 @@
   }
 
   function escapar(s) {
-    return String(s).replace(/[&<>"]/g, function (c) {
+    return String(s).replace(/[&<>\"]/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
     });
   }
@@ -85,12 +85,14 @@
 
   function montarIndice() {
     indice = {};
+    var users = dadosUsuarios();
     Object.keys(users || {}).forEach(function (k) {
       indice[String(k).toLowerCase()] = users[k] || {};
     });
   }
 
   function montarLista() {
+    var online = dadosOnline();
     var lista = [];
     Object.keys(online || {}).forEach(function (k) {
       var o = online[k] || {};
@@ -130,6 +132,7 @@
   }
 
   function render() {
+    var online = dadosOnline();
     var total = Object.keys(online || {}).length;
     var c1 = document.getElementById("online-setor-total");
     if (c1) c1.textContent = total;
@@ -258,6 +261,7 @@
     var back = document.getElementById("online-setor-back");
     if (!back) return;
     back.classList.add("open");
+    montarIndice();
     render();
     setTimeout(function () {
       var b = document.getElementById("online-setor-busca");
@@ -297,24 +301,6 @@
     });
   }
 
-  function assinar() {
-    if (assinado) return;
-    var d = db();
-    if (!d) return;
-    assinado = true;
-    try {
-      d.ref("online").on("value", function (snap) {
-        online = snap.val() || {};
-        render();
-      });
-      d.ref("usuarios").on("value", function (snap) {
-        users = snap.val() || {};
-        montarIndice();
-        render();
-      });
-    } catch (e) { assinado = false; }
-  }
-
   function ciclo() {
     estilos();
     botaoLateral();
@@ -325,12 +311,8 @@
 
   function iniciar() {
     ciclo();
-    assinar();
     setInterval(ciclo, 1200);
   }
-
-  window.LOGDIS = window.LOGDIS || {};
-  window.LOGDIS.abrirOnlinePorSetor = abrir;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
