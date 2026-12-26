@@ -41,14 +41,15 @@ jobs:
               '  <script src="salas.js?v=11">' + fech,
               '  <script src="leve.js?v=2">' + fech,
               '  <script src="menu.js?v=1">' + fech,
-              '  <script src="setores.js?v=9">' + fech,
+              '  <script src="setores.js?v=11">' + fech,
               '  <script src="setores-usuario.js?v=1">' + fech,
-              '  <script src="perfil.js?v=2">' + fech,
+              '  <script src="perfil.js?v=3">' + fech,
+              '  <script src="planilhas.js?v=1">' + fech,
               '  <script src="home.js?v=7">' + fech,
               '  <script src="diretas.js?v=2">' + fech,
           ]
 
-          chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js", "leve.js", "menu.js", "setores.js", "setores-usuario.js", "perfil.js", "home.js", "diretas.js")
+          chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js", "leve.js", "menu.js", "setores.js", "setores-usuario.js", "perfil.js", "planilhas.js", "home.js", "diretas.js")
 
           linhas = [l for l in html.splitlines() if not any(k in l for k in chaves)]
 
