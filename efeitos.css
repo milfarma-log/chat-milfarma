@@ -1,6 +1,7 @@
 /* =========================================================
    LOGDIS | efeitos de anel + avatar por setor
-   v14: anel mais fino (3px na conversa, 4px no painel).
+   v15: sem grade de avatares; bloco de foto importada e
+   aviso de que a foto e opcional.
    ========================================================= */
 
 .avatar-iniciais {
@@ -257,7 +258,7 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
 }
 
 /* =========================================================
-   Painel: avatar + efeito
+   Painel: foto + efeito
    ========================================================= */
 
 .avatar-iniciais.fx-av {
@@ -346,6 +347,12 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
 }
 
 .fx-file { display: none; }
+
+.fx-dica {
+  padding: 2px 18px 4px;
+  font-size: 12px;
+  color: #6f8a83;
+}
 
 .fx-btn-imp,
 .fx-btn-rem {
@@ -473,6 +480,7 @@ body.efeitos-off .avatar-iniciais::after { animation: none !important; }
   .fx-grid { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; padding: 12px; }
   .fx-av-wrap { padding: 0 12px 6px; }
   .fx-import { padding: 10px 12px 4px; gap: 8px; }
+  .fx-dica { padding: 2px 12px 4px; }
   .fx-btn-imp, .fx-btn-rem { height: 38px; padding: 0 14px; font-size: 12.5px; }
   .fx-av-grid { gap: 6px; }
   .fx-avopt { padding: 4px; border-radius: 12px; }
