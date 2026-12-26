@@ -1,11 +1,11 @@
 /* =========================================================
    LOGDIS | corretor de sala
-   v6: contador on/membros
-     - identifica a sala pelo NOME quando o item não tem
-       data-room (o salas.js não coloca atributo);
-     - conta membros + quem está online no setor da sala;
-     - usa dataset.fixTxt e reescreve dataset.txt do salas.js
-       para ele não sobrescrever o número a cada ciclo.
+   v6: identifica a sala pelo nome e vence o dataset.txt do salas.js
+   v7: contador com fallback -
+         1) membros + online do setor da sala
+         2) se zero: online SEM setor definido
+         3) se ainda zero: todos os online (nao-admin)
+       e diagContadores() devolve TEXTO pronto.
    ========================================================= */
 (function () {
   "use strict";
@@ -191,34 +191,58 @@
       lista.push(n);
     }
 
-    membros.forEach(add);
+    function dadosDe(nome) {
+      var low = String(nome || "").toLowerCase();
+      var u = users[nome] || users[low] || {};
+      return { setor: setorNorm(u.setor || ""), turma: norm(u.turno || "") };
+    }
 
+    var onlineNomes = [];
     Object.keys(on).forEach(function (k) {
       var nome = String((on[k] || {}).username || k);
-      var low = nome.toLowerCase();
-      if (vistos[low] || ehAdmin(nome)) return;
+      if (!ehAdmin(nome)) onlineNomes.push(nome);
+    });
 
-      var u = users[nome] || users[low] || {};
-      var setorU = setorNorm(u.setor || "");
-      var turmaU = norm(u.turno || "");
+    membros.forEach(add);
 
+    /* 1) online do setor da sala */
+    onlineNomes.forEach(function (nome) {
+      if (vistos[String(nome).toLowerCase()]) return;
+      var d = dadosDe(nome);
       if (setorSala) {
-        if (setorU !== setorSala) return;
-        if (turmaSala && turmaU && turmaSala !== turmaU) return;
+        if (d.setor !== setorSala) return;
+        if (turmaSala && d.turma && turmaSala !== d.turma) return;
       } else {
-        if (setorU && setorU !== "geral") return;
+        if (d.setor && d.setor !== "geral") return;
       }
-
       add(nome);
     });
 
-    var onCount = lista.filter(function (u) { return online[u.toLowerCase()]; }).length;
+    function contarOn() {
+      return lista.filter(function (u) { return online[u.toLowerCase()]; }).length;
+    }
+
+    /* 2) ninguem casou o setor: entra quem esta online SEM setor */
+    if (contarOn() === 0) {
+      onlineNomes.forEach(function (nome) {
+        if (vistos[String(nome).toLowerCase()]) return;
+        var d = dadosDe(nome);
+        if (!d.setor || d.setor === "geral") add(nome);
+      });
+    }
+
+    /* 3) ultimo fallback: todos os online (nao-admin) */
+    if (contarOn() === 0) {
+      onlineNomes.forEach(add);
+    }
+
+    var onCount = contarOn();
     var onMembros = membros.filter(function (u) { return online[u.toLowerCase()]; }).length;
 
     return {
       on: onCount,
       total: lista.length,
-      /* valor que o salas.js calcula sozinho (só membros) */
+      /* valor que o salas.js calcula sozinho (so membros) */
       txtSala: onMembros + "/" + membros.length
     };
   }
@@ -241,7 +265,6 @@
         btn.dataset.fixTxt = txt;
         btn.innerHTML = "<b>" + c.on + "</b>/" + c.total;
       }
-      /* deixa o dataset do salas.js igual ao que ele espera, para ele não reescrever */
       btn.dataset.txt = c.txtSala;
     });
   }
@@ -314,18 +337,33 @@
 
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.nomeDaSala = nomeDe;
+
+  /* diagnostico em TEXTO (o console mostra direto, sem objeto recolhido) */
   window.LOGDIS.diagContadores = function () {
-    var out = { __online: Object.keys(onlineGlobais() || {}) };
-    Object.keys(mapa).forEach(function (k) {
-      out[k] = {
-        nome: mapa[k].name,
-        setor: mapa[k].setor,
-        turno: mapa[k].turno,
-        membros: Object.keys(mapa[k].members || {}).length,
-        contagem: contagemSala(k)
-      };
+    var out = [];
+    var on = onlineGlobais() || {};
+    var users = usuariosGlobais() || {};
+    var chaves = Object.keys(on);
+
+    out.push("ONLINE (" + chaves.length + "):");
+    chaves.forEach(function (k) {
+      var nome = String((on[k] || {}).username || k);
+      var low = nome.toLowerCase();
+      var u = users[nome] || users[low] || {};
+      out.push("  " + nome + " | setor=" + (u.setor || "(vazio)") + " | turno=" + (u.turno || "(vazio)") + " | role=" + (u.role || "(vazio)"));
     });
-    return out;
+
+    out.push("SALAS:");
+    Object.keys(mapa).forEach(function (k) {
+      var c = contagemSala(k);
+      out.push("  " + (mapa[k].name || "(sem nome)") +
+        " | setor=" + (mapa[k].setor || "(vazio)") +
+        " | turno=" + (mapa[k].turno || "(vazio)") +
+        " | membros=" + Object.keys(mapa[k].members || {}).length +
+        " | contagem=" + (c ? c.on + "/" + c.total : "null"));
+    });
+
+    return out.join("\n");
   };
 
   if (document.readyState === "loading") {
