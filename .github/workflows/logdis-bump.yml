@@ -36,13 +36,14 @@ jobs:
               '  <script src="visual.js?v=4">' + fech,
               '  <script src="efeitos.js?v=14">' + fech,
               '  <script src="gestao.js?v=1">' + fech,
-              '  <script src="salas.js?v=8">' + fech,
+              '  <script src="salas.js?v=9">' + fech,
               '  <script src="leve.js?v=2">' + fech,
               '  <script src="menu.js?v=1">' + fech,
+              '  <script src="setores.js?v=1">' + fech,
               '  <script src="home.js?v=4">' + fech,
           ]
 
-          chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js", "leve.js", "menu.js", "home.js")
+          chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js", "leve.js", "menu.js", "setores.js", "home.js")
 
           linhas = [l for l in html.splitlines() if not any(k in l for k in chaves)]
 
@@ -74,6 +75,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): incluir menu.js (menu de tres pontos)"
+            git commit -m "chore(index): setores.js + salas.js v=9"
             git push
           fi
