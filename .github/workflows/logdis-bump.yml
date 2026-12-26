@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Regravar tags das camadas
         run: |
@@ -74,7 +76,16 @@ jobs:
           git add index.html
           if git diff --cached --quiet; then
             echo "Nada a commitar."
-          else
-            git commit -m "chore(index): salas.js v=10 e home.js v=5 (admin fora da contagem)"
-            git push
+            exit 0
           fi
+          git commit -m "chore(index): tags das camadas atualizadas"
+
+          for tentativa in 1 2 3; do
+            git pull --rebase --autostash origin main && git push && exit 0
+            echo "Push rejeitado, tentativa $tentativa de 3. Reaplicando..."
+            git rebase --abort 2>/dev/null || true
+            sleep 5
+          done
+
+          echo "Nao foi possivel enviar o commit."
+          exit 1
