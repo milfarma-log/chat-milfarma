@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v67
+   LOGDIS - Chat Operacional | service worker v68
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v67";
+const CACHE_NAME = "logdis-chat-v68";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=15">';
-const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=19"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=4"><\/script><script src="planilhas.js?v=2"><\/script><script src="online.js?v=1"><\/script><script src="grupo.js?v=1"><\/script><script src="acesso.js?v=1"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=2"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=19"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=4"><\/script><script src="planilhas.js?v=2"><\/script><script src="online.js?v=1"><\/script><script src="grupo.js?v=1"><\/script><script src="acesso.js?v=1"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=2"><\/script><script src="seguranca.js?v=1"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -14,7 +14,7 @@ self.addEventListener("install", (event) => {
           "./", "./?mini=1", "./redesign.css", "./permissoes.js", "./visual.js",
           "./efeitos.css", "./efeitos.js", "./gestao.js", "./salas.js", "./leve.js",
           "./menu.js", "./home.js", "./setores.js", "./setores-usuario.js", "./perfil.js",
-          "./planilhas.js", "./online.js", "./grupo.js", "./acesso.js", "./diretas.js"
+          "./planilhas.js", "./online.js", "./grupo.js", "./acesso.js", "./seguranca.js", "./diretas.js"
         ])
       )
       .catch(() => {})
@@ -75,11 +75,12 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/online\.js(\?v=\d+)?/g, "online.js?v=1");
           novo = novo.replace(/grupo\.js(\?v=\d+)?/g, "grupo.js?v=1");
           novo = novo.replace(/acesso\.js(\?v=\d+)?/g, "acesso.js?v=1");
+          novo = novo.replace(/seguranca\.js(\?v=\d+)?/g, "seguranca.js?v=1");
           novo = novo.replace(/diretas\.js(\?v=\d+)?/g, "diretas.js?v=2");
           if (novo.indexOf("efeitos.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
-          if (novo.indexOf("acesso.js") === -1 && novo.indexOf("</body>") !== -1) {
+          if (novo.indexOf("seguranca.js") === -1 && novo.indexOf("</body>") !== -1) {
             novo = novo.replace("</body>", INJETAR_JS + "</body>");
           }
           return new Response(novo, {
