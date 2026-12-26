@@ -1,15 +1,15 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v5: o cadeado nao volta mais ao trocar de sala. O selectRoom
-   do index.html escreve "\uD83D\uDD12 nome" toda vez; aqui a
-   funcao e interceptada e o avatar e redesenhado na hora, e o
-   titulo fica observado por MutationObserver.
+   v6: completa o verde (botoes do cabecalho e respostas rapidas)
+   e troca os emojis de clipe, camera e gravacao por icones
+   de CONTORNO verde.
    ========================================================= */
 (function () {
   "use strict";
 
   var VERDE = "#39ff9c";
   var selectRoomPreso = false;
+  var iconesOk = false;
 
   var ICONES = {
     caixas: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v9"/>',
@@ -17,7 +17,11 @@
     entrada: '<path d="M12 3v11"/><path d="M8 10.5l4 4 4-4"/><path d="M4 17v3h16v-3"/>',
     caminhao: '<path d="M2 6h11v10H2z"/><path d="M13 9h4l3 3v4h-7z"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',
     etiqueta: '<path d="M4 6h16v12H4z"/><path d="M7 9v6M10 9v6M13 9v6M17 9v6"/>',
-    chat: '<path d="M4 5h16v11H8l-4 3z"/>'
+    chat: '<path d="M4 5h16v11H8l-4 3z"/>',
+    clipe: '<path d="M20.5 11.5l-8.4 8.4a5 5 0 01-7.1-7.1l8.6-8.6a3.4 3.4 0 014.8 4.8l-8.5 8.5a1.7 1.7 0 01-2.4-2.4l7.7-7.7"/>',
+    camera: '<path d="M3 8.5h3.2L7.8 6h8.4l1.6 2.5H21v10.5H3z"/><circle cx="12" cy="13.8" r="3.4"/>',
+    microfone: '<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.6 11.2a6.4 6.4 0 0012.8 0"/><path d="M12 17.6V21"/><path d="M8.6 21h6.8"/>',
+    parar: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>'
   };
 
   var REGRAS = [
@@ -57,6 +61,10 @@
       '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONES[cfg.icone] + '</svg></span>';
   }
 
+  function svgIcone(nome) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONES[nome] + '</svg>';
+  }
+
   function estilos() {
     if (document.getElementById("setores-css")) return;
     var st = document.createElement("style");
@@ -80,6 +88,21 @@
       ".sala-head strong,#sala-nome,#memb-nome,#gestao-nome,.sala-user span,.memb-nome{color:" + VERDE + " !important;}",
       "#mini-chat-messages .msg{color:" + VERDE + " !important;}",
       "#mini-chat-title{color:" + VERDE + " !important;}",
+
+      /* cabecalho, respostas rapidas e titulos dos modais em verde */
+      "header .header-actions .btn-icon,header #planilhas-btn,header a.btn-icon{color:" + VERDE + " !important;border-color:rgba(57,255,156,.38) !important;}",
+      ".quick-btn{color:" + VERDE + " !important;border-color:rgba(57,255,156,.32) !important;}",
+      ".quick-btn:hover{color:" + VERDE + " !important;border-color:rgba(57,255,156,.7) !important;}",
+      ".modal-header strong,.modal-tab,.sidebar-header,.online-user-item .role-tag{color:" + VERDE + " !important;}",
+      "#msg-input{color:" + VERDE + " !important;}",
+      "#msg-input::placeholder{color:rgba(57,255,156,.55) !important;}",
+      ".check-row,.checkbox-row{color:" + VERDE + " !important;}",
+
+      /* icones de clipe, camera e gravacao em contorno verde */
+      "#attach-btn,#camera-btn,#record-btn{color:" + VERDE + " !important;background:transparent !important;border:1px solid rgba(57,255,156,.4) !important;}",
+      "#attach-btn svg,#camera-btn svg,#record-btn svg{width:21px;height:21px;fill:none;stroke:" + VERDE + " !important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;}",
+      "#attach-btn:hover,#camera-btn:hover,#record-btn:hover{border-color:" + VERDE + " !important;}",
+      "#record-btn.recording svg{stroke:#ff6b6b !important;}",
 
       "#room-list .room-item > span.setor-linha{display:flex !important;align-items:center !important;gap:8px !important;min-width:0 !important;max-width:100% !important;overflow:hidden !important;text-overflow:clip !important;}",
       "#current-room-name.setor-linha{display:inline-flex !important;align-items:center !important;gap:8px !important;}",
@@ -137,6 +160,23 @@
     });
   }
 
+  /* ---------- icones de contorno verde ---------- */
+  function trocarIcone(id, nome, alternativo) {
+    var b = document.getElementById(id);
+    if (!b) return;
+    var gravando = b.classList.contains("recording");
+    var alvo = gravando && alternativo ? alternativo : nome;
+    if (b.dataset.icone === alvo) return;
+    b.dataset.icone = alvo;
+    b.innerHTML = svgIcone(alvo);
+  }
+
+  function trocarIcones() {
+    trocarIcone("attach-btn", "clipe");
+    trocarIcone("camera-btn", "camera");
+    trocarIcone("record-btn", "microfone", "parar");
+  }
+
   /* ---------- impede o cadeado de voltar ao trocar de sala ---------- */
   function guardarSelectRoom() {
     if (selectRoomPreso) return;
@@ -170,6 +210,7 @@
     decorarLista();
     decorarTopo();
     decorarHome();
+    trocarIcones();
   }
 
   function observarTopo() {
@@ -183,10 +224,21 @@
     } catch (e) {}
   }
 
+  function observarIcones() {
+    if (iconesOk) return;
+    var b = document.getElementById("record-btn");
+    if (!b) return;
+    iconesOk = true;
+    try {
+      new MutationObserver(function () { trocarIcones(); }).observe(b, { childList: true, characterData: true, subtree: true });
+    } catch (e) {}
+  }
+
   function iniciar() {
     ciclo();
     carregarExtra();
     observarTopo();
+    observarIcones();
 
     var alvos = ["room-list", "home-grid"];
     alvos.forEach(function (id) {
@@ -210,6 +262,7 @@
         try { new MutationObserver(ciclo).observe(hg, { childList: true, subtree: true }); } catch (e) {}
       }
       if (topo) observarTopo();
+      observarIcones();
     });
     try { obsGeral.observe(document.body, { childList: true, subtree: false }); } catch (e) {}
 
