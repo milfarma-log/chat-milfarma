@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v66
+   LOGDIS - Chat Operacional | service worker v67
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v66";
+const CACHE_NAME = "logdis-chat-v67";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=15">';
-const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=18"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=4"><\/script><script src="planilhas.js?v=2"><\/script><script src="online.js?v=1"><\/script><script src="grupo.js?v=1"><\/script><script src="acesso.js?v=1"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=2"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=19"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=4"><\/script><script src="planilhas.js?v=2"><\/script><script src="online.js?v=1"><\/script><script src="grupo.js?v=1"><\/script><script src="acesso.js?v=1"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=2"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -68,7 +68,7 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/leve\.js(\?v=\d+)?/g, "leve.js?v=2");
           novo = novo.replace(/menu\.js(\?v=\d+)?/g, "menu.js?v=1");
           novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=7");
-          novo = novo.replace(/setores\.js(\?v=\d+)?/g, "setores.js?v=18");
+          novo = novo.replace(/setores\.js(\?v=\d+)?/g, "setores.js?v=19");
           novo = novo.replace(/setores-usuario\.js(\?v=\d+)?/g, "setores-usuario.js?v=1");
           novo = novo.replace(/perfil\.js(\?v=\d+)?/g, "perfil.js?v=4");
           novo = novo.replace(/planilhas\.js(\?v=\d+)?/g, "planilhas.js?v=2");
