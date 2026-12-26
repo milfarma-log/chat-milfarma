@@ -3,8 +3,9 @@
    v8: só assina as salas depois que o Firebase Auth confirma a
    sessão.
    v9: botão "Sair" na tela quando a conta não tem sala.
-   v10: o botão "Sair" fica sempre visível na tela inicial,
-   no canto superior direito, com ou sem salas disponíveis.
+   v10: o botão "Sair" fica sempre visível na tela inicial.
+   v11: ao entrar na sala passa o NOME junto do id — antes o
+   selectRoom(id) recebia só o id e o título saía "undefined".
    ========================================================= */
 (function () {
   "use strict";
@@ -14,6 +15,7 @@
   var aberto = false;
   var decidido = false;
   var salas = [];
+  var nomes = {};
   var mapaOnline = {};
   var mapaUsuarios = {};
   var ultimoSnapshot = null;
@@ -269,10 +271,14 @@
   }
 
   function entrar(id) {
+    var nome = nomes[id] || "";
     try { localStorage.setItem(CHAVE, id); } catch (e) {}
     fecharHome();
     try {
-      if (typeof window.selectRoom === "function") window.selectRoom(id);
+      if (typeof window.selectRoom === "function") {
+        if (nome) window.selectRoom(id, nome);
+        else window.selectRoom(id);
+      }
     } catch (e) {}
   }
 
@@ -298,6 +304,7 @@
       if (!r.name || ehGeral(r.name) || k === "geral") return;
       if (!podeVer(r)) return;
       var m = membrosReais(r);
+      nomes[k] = r.name;
       lista.push({
         id: k,
         name: r.name,
