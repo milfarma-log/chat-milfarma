@@ -1,9 +1,9 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v18: corrige o ajustarLogin. A v17 subia de pai em pai e
-   escondia o cartao inteiro do login (tela preta). Agora so
-   esconde o proprio elemento de texto e nunca um bloco que
-   contenha campos, selects ou botoes.
+   v19: na tela de login mantem o LOGO (imagem com a escrita) e
+   esconde apenas a escrita extra "LOGDIS" de baixo dele.
+   A v18 escondia o bloco inteiro porque o wrapper do logo tem
+   exactamente o mesmo textContent (o alt da imagem nao conta).
    ========================================================= */
 (function () {
   "use strict";
@@ -216,9 +216,12 @@
     return true;
   }
 
-  function temCampos(el) {
+  /* nao esconder nada que contenha campos, botoes ou midia
+     (o logo e uma <img> dentro do mesmo bloco da escrita) */
+  function temConteudo(el) {
     try {
-      return Boolean(el && el.querySelector && el.querySelector("input, textarea, select, button"));
+      return Boolean(el && el.querySelector &&
+        el.querySelector("input, textarea, select, button, img, svg, picture, canvas, video, iframe"));
     } catch (e) { return true; }
   }
 
@@ -245,10 +248,10 @@
                  alvo.parentNode !== document.body &&
                  alvo.parentNode.nodeType === 1 &&
                  norm(alvo.parentNode.textContent) === chave &&
-                 !temCampos(alvo.parentNode)) {
+                 !temConteudo(alvo.parentNode)) {
             alvo = alvo.parentNode;
           }
-          if (alvo !== document.body && alvo.style && !temCampos(alvo)) {
+          if (alvo !== document.body && alvo.style && !temConteudo(alvo)) {
             alvo.style.setProperty("display", "none", "important");
           }
           continue;
