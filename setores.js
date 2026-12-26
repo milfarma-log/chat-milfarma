@@ -1,7 +1,8 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v16: carrega tambem o acesso.js (esconde Gestao e itens de
-   conta enquanto nao houver login).
+   v17: na tela de login esconde "LOGDIS", "Use a conta criada
+   pelo administrador." e "Pressione Enter para entrar", e deixa
+   o titulo "Entrar no Chat" em verde brilhante.
    ========================================================= */
 (function () {
   "use strict";
@@ -16,6 +17,12 @@
     "palavra chave": "Senha",
     "palavra-chave": "Senha"
   };
+  var LOGIN_ESCONDER = [
+    "logdis",
+    "use a conta criada pelo administrador.",
+    "use a conta criada pelo administrador",
+    "pressione enter para entrar"
+  ];
   var selectRoomPreso = false;
   var iconesOk = false;
 
@@ -199,9 +206,11 @@
     }
   }
 
-  function ehLogin(el) {
+  /* ---------- textos do login ---------- */
+  function foraDoChat(el) {
     try {
-      if (el && el.closest && el.closest("#messages, .msg, #chat-screen, #chat-area, #mini-chat")) return false;
+      if (!el) return true;
+      if (el.closest && el.closest("#messages, .msg, #chat-screen, #chat-area, #mini-chat, header, #header, .topbar, #room-list")) return false;
     } catch (e) {}
     return true;
   }
@@ -216,8 +225,30 @@
         var limpo = t.trim();
         if (!limpo) continue;
         var chave = norm(limpo);
-        if (TROCAS[chave] && ehLogin(n.parentNode)) {
+
+        if (TROCAS[chave] && foraDoChat(n.parentNode)) {
           n.nodeValue = t.replace(limpo, TROCAS[chave]);
+          continue;
+        }
+
+        if (LOGIN_ESCONDER.indexOf(chave) !== -1 && foraDoChat(n.parentNode)) {
+          var alvo = n.parentNode;
+          while (alvo && alvo.parentNode && alvo !== document.body && norm(alvo.textContent) === chave) {
+            if (alvo.parentNode === document.body) break;
+            alvo = alvo.parentNode;
+          }
+          if (alvo && alvo.style && alvo !== document.body) {
+            alvo.style.setProperty("display", "none", "important");
+          }
+          continue;
+        }
+
+        if (chave === "entrar no chat" && foraDoChat(n.parentNode)) {
+          var tit = n.parentNode;
+          if (tit && tit.nodeType === 1) {
+            tit.style.setProperty("color", VERDE, "important");
+            tit.style.setProperty("text-shadow", "0 0 10px rgba(57,255,156,.9), 0 0 26px rgba(57,255,156,.5)", "important");
+          }
         }
       }
     } catch (e) {}
