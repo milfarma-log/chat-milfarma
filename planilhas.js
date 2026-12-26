@@ -1,9 +1,9 @@
 /* =========================================================
    LOGDIS | Planilhas restrito ao setor Ressuprimento
-   - o botao "Planilhas" so aparece para quem tem setor
-     Ressuprimento (manha ou tarde);
-   - na lista "Enviar para qual utilizador" e no filtro de
-     destinatarios aparecem apenas usuarios do Ressuprimento.
+   v2: o botao "Planilhas" aparece para quem e do setor
+   Ressuprimento E TAMBEM para admin e supervisor. A lista de
+   destinatarios continua mostrando apenas usuarios do
+   Ressuprimento.
    ========================================================= */
 (function () {
   "use strict";
@@ -66,9 +66,21 @@
     return null;
   }
 
+  function cargoDe(nome) {
+    var k = idx[String(nome || "").toLowerCase()];
+    if (k) return mapa[k].role;
+    try {
+      var m = window.allUsers || (typeof allUsers !== "undefined" ? allUsers : null);
+      if (m && m[nome]) return String(m[nome].role || "");
+    } catch (e) {}
+    return "";
+  }
+
   function podeUsar() {
     var u = usuario();
     if (!u) return false;
+    var cargo = String(u.role || cargoDe(u.username) || "").toLowerCase();
+    if (cargo === "admin" || cargo === "supervisor") return true;
     var s = setorDe(u.username);
     if (s === null) return false;
     return ehRessuprimento(s);
