@@ -1,12 +1,14 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v9: Ressuprimento em laranja e Picking em vermelho.
+   v10: esconde a barra de sugestoes (.quick-bar) acima do
+   campo de mensagem e troca o placeholder do campo.
    ========================================================= */
 (function () {
   "use strict";
 
   var VERDE = "#39ff9c";
   var VERMELHO = "#ff3b3b";
+  var PLACEHOLDER = "Digite algo ou bipe um código...";
   var selectRoomPreso = false;
   var iconesOk = false;
 
@@ -96,6 +98,9 @@
       "#msg-input::placeholder{color:rgba(57,255,156,.55) !important;}",
       ".check-row,.checkbox-row{color:" + VERDE + " !important;}",
 
+      /* barra de sugestoes escondida */
+      ".quick-bar{display:none !important;}",
+
       "#attach-btn,#camera-btn,#record-btn{color:" + VERDE + " !important;background:transparent !important;border:1px solid rgba(57,255,156,.4) !important;}",
       "#attach-btn svg,#camera-btn svg,#record-btn svg{width:21px;height:21px;fill:none;stroke:" + VERDE + " !important;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block;}",
       "#attach-btn:hover,#camera-btn:hover,#record-btn:hover{border-color:" + VERDE + " !important;}",
@@ -179,6 +184,17 @@
     trocarIcone("record-btn", "microfone", "parar");
   }
 
+  /* ---------- placeholder do campo de mensagem ---------- */
+  function ajustarPlaceholder() {
+    var inp = document.getElementById("msg-input");
+    if (!inp) return;
+    var atual = inp.getAttribute("placeholder") || "";
+    /* durante a gravacao o app escreve outro texto; nao mexer */
+    if (atual.indexOf("Digite, bipe") === 0 || atual === "") {
+      inp.setAttribute("placeholder", PLACEHOLDER);
+    }
+  }
+
   function guardarSelectRoom() {
     if (selectRoomPreso) return;
     if (typeof window.selectRoom !== "function") return;
@@ -217,6 +233,7 @@
     decorarTopo();
     decorarHome();
     trocarIcones();
+    ajustarPlaceholder();
   }
 
   function observarTopo() {
