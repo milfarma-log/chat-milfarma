@@ -1,8 +1,10 @@
 /* =========================================================
    LOGDIS | corretor de título de sala
-   - Quando a sala não tem o campo `name`, o título do chat fica
-     "undefined". Aqui o nome é derivado dos participantes (DM)
-     ou vira "Sala", e a sala sem nome some da lista lateral.
+   v2:
+   - intercepta selectRoom(id) sem nome: completa com o nome
+     real da sala (era o que gerava "🔒 undefined" no topo);
+   - corrige título que já esteja com "undefined";
+   - esconde da lista lateral sala sem nome que não é DM.
    ========================================================= */
 (function () {
   "use strict";
@@ -10,6 +12,7 @@
   var mapa = {};
   var assinado = false;
   var cicloAgendado = false;
+  var selectGuardado = false;
 
   function db() {
     try {
@@ -59,6 +62,7 @@
 
   /* nome de exibição da sala: name, ou os participantes se for DM */
   function nomeDe(id) {
+    if (id === "geral") return "Geral";
     var r = mapa[id];
     if (!r) return "";
     var n = String(r.name || "").trim();
@@ -79,6 +83,22 @@
     if (!r) return false;
     if (String(r.name || "").trim()) return false;
     return !r.dm;
+  }
+
+  /* ---------- selectRoom: completa o nome quando vier vazio ---------- */
+  function guardarSelect() {
+    if (selectGuardado) return;
+    if (typeof window.selectRoom !== "function") return;
+    selectGuardado = true;
+
+    var orig = window.selectRoom;
+    window.selectRoom = function (id, nome) {
+      var n = String(nome || "").trim();
+      if (!n || n.toLowerCase() === "undefined") {
+        n = nomeDe(String(id || ""));
+      }
+      return orig.call(this, id, n || "Sala");
+    };
   }
 
   /* ---------- título do chat ---------- */
@@ -129,6 +149,7 @@
   }
 
   function ciclo() {
+    guardarSelect();
     corrigirTitulo();
     esconderSemNome();
   }
