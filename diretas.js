@@ -1,15 +1,14 @@
 /* =========================================================
    LOGDIS | conversa direta entre pessoas
-   Clicar em alguem da lista "Online agora" abre uma conversa
-   privada entre os dois. Somente admin, supervisor e lider
-   podem iniciar. A sala criada tem dm:true e fica visivel
-   apenas para os dois participantes.
+   v2: botao X na conversa direta para encerrar ela quando
+   quiser (apaga a sala, as mensagens e o historico).
    ========================================================= */
 (function () {
   "use strict";
 
   var dmIndex = {};
   var nomesDm = {};
+  var idPorNomeDm = {};
   var inscrito = false;
   var cicloAgendado = false;
 
@@ -73,8 +72,10 @@
       ".dm-btn{width:26px;height:26px;flex:0 0 26px;border-radius:8px;border:1px solid rgba(45,212,167,.4);background:rgba(45,212,167,.14);color:#b9f7e6;display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;margin-left:6px;}",
       ".dm-btn:hover{background:rgba(45,212,167,.3);border-color:#2dd4a7;}",
       ".dm-btn svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}",
-      "#room-list .room-item[data-dm='1']{padding-right:14px !important;}",
-      "#room-list .room-item[data-dm='1'] .sala-add-btn,#room-list .room-item[data-dm='1'] .sala-mem-btn{display:none !important;}"
+      "#room-list .room-item[data-dm='1']{padding-right:40px !important;}",
+      "#room-list .room-item[data-dm='1'] .sala-add-btn,#room-list .room-item[data-dm='1'] .sala-mem-btn{display:none !important;}",
+      ".dm-fechar{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:8px;border:1px solid rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fca5a5;font-size:15px;line-height:1;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;z-index:3;}",
+      ".dm-fechar:hover{background:rgba(239,68,68,.28);border-color:#ef4444;color:#fff;}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -112,6 +113,7 @@
         var data = snap.val() || {};
         dmIndex = {};
         nomesDm = {};
+        idPorNomeDm = {};
         Object.keys(data).forEach(function (k) {
           var r = data[k] || {};
           if (!r.dm) return;
@@ -122,23 +124,87 @@
           }
           if (!ch) return;
           dmIndex[ch] = { id: k, name: r.name || "Conversa" };
-          if (r.name) nomesDm[String(r.name).toLowerCase()] = true;
+          if (r.name) {
+            var n = String(r.name).toLowerCase();
+            nomesDm[n] = true;
+            idPorNomeDm[n] = k;
+          }
         });
         marcarItens();
       });
     } catch (e) { inscrito = false; }
   }
 
+  function achaDm(texto) {
+    var t = String(texto || "").toLowerCase();
+    var achou = null;
+    Object.keys(idPorNomeDm).forEach(function (n) {
+      if (n && t.indexOf(n) !== -1 && (!achou || n.length > achou.nome.length)) {
+        achou = { nome: n, id: idPorNomeDm[n] };
+      }
+    });
+    return achou;
+  }
+
   function marcarItens() {
     var lista = document.getElementById("room-list");
     if (!lista) return;
     Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
-      var txt = String(item.textContent || "").toLowerCase();
-      var ehDm = false;
-      Object.keys(nomesDm).forEach(function (n) { if (n && txt.indexOf(n) !== -1) ehDm = true; });
-      if (ehDm) item.dataset.dm = "1";
-      else if (item.dataset.dm === "1") delete item.dataset.dm;
+      var achado = achaDm(item.textContent);
+
+      if (!achado) {
+        if (item.dataset.dm === "1") delete item.dataset.dm;
+        var velho = item.querySelector(".dm-fechar");
+        if (velho) velho.remove();
+        return;
+      }
+
+      item.dataset.dm = "1";
+      if (item.dataset.dmId !== achado.id) item.dataset.dmId = achado.id;
+
+      if (!item.querySelector(".dm-fechar")) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "dm-fechar";
+        b.title = "Encerrar conversa";
+        b.setAttribute("aria-label", "Encerrar conversa");
+        b.innerHTML = "&times;";
+        b.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          encerrar(achado.id, achado.nome);
+        });
+        item.appendChild(b);
+      }
     });
+  }
+
+  /* ---------- encerrar a conversa ---------- */
+  function encerrar(id, nome) {
+    if (!id) return;
+    if (!confirm('Encerrar a conversa "' + nome + '"? As mensagens serao apagadas.')) return;
+
+    var ref = refSalas();
+    var d = db();
+    if (!ref) {
+      avisar("Nao foi possivel encerrar a conversa.", "erro");
+      return;
+    }
+
+    var topo = document.getElementById("current-room-name");
+    var estavaAberta = topo && String(topo.textContent || "").toLowerCase().indexOf(nome) !== -1;
+
+    try { ref.child(id).remove(); } catch (e) {}
+    if (d) {
+      try { d.ref("mensagens_salas").child(id).remove(); } catch (e) {}
+      try { d.ref("historico_mensagens").child(id).remove(); } catch (e) {}
+    }
+
+    avisar("Conversa encerrada");
+
+    if (estavaAberta && window.LOGDIS && typeof window.LOGDIS.abrirHome === "function") {
+      try { window.LOGDIS.abrirHome(); } catch (e) {}
+    }
   }
 
   /* ---------- abrir / criar a conversa ---------- */
@@ -200,6 +266,7 @@
     }).then(function () {
       dmIndex[ch] = { id: nova.key, name: nomeSala };
       nomesDm[String(nomeSala).toLowerCase()] = true;
+      idPorNomeDm[String(nomeSala).toLowerCase()] = nova.key;
       avisar("Conversa com " + outro + " aberta");
       setTimeout(function () { entrar(nova.key, nomeSala); }, 250);
     }).catch(function () {
@@ -287,6 +354,7 @@
 
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.abrirConversaDireta = abrirConversa;
+  window.LOGDIS.encerrarConversaDireta = encerrar;
   window.LOGDIS.podeIniciarConversa = podeIniciar;
 
   if (document.readyState === "loading") {
