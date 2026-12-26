@@ -1,6 +1,7 @@
 /* =========================================================
    LOGDIS | nome de exibicao do perfil
-   v4: cada palavra do nome comeca com maiuscula (Italo Henrique).
+   v5: cada linha da lista de utilizadores ganha data-perfil-user,
+   para as Cloud Functions saberem qual conta redefinir/excluir.
    ========================================================= */
 (function () {
   "use strict";
@@ -159,7 +160,6 @@
       aplicarCor(s, s.dataset.nomeOriginal);
     }
 
-    /* nomes no painel de online por setor e nos membros da sala */
     var outros = document.querySelectorAll(".online-pessoa strong, .grupo-quem strong");
     for (var n = 0; n < outros.length; n++) {
       var o = outros[n];
@@ -322,6 +322,7 @@
       var nome = nomeDaLinha(row);
       if (!nome) return;
       row.dataset.perfilOk = "1";
+      row.dataset.perfilUser = nome;
 
       var exib = nomeDe(nome);
       if (exib) {
