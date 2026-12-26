@@ -1,0 +1,70 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "usuarios": {
+      ".read": true,
+      ".write": true,
+      "$user": {
+        ".validate": "!newData.exists() || (newData.hasChildren(['username','passHash','role']) && $user.length <= 40 && newData.child('username').isString() && newData.child('username').val().length <= 40 && newData.child('passHash').isString() && newData.child('passHash').val().length <= 200 && newData.child('role').isString() && newData.child('role').val().length <= 20)"
+      }
+    },
+
+    "salas": {
+      ".read": true,
+      ".write": true,
+      "$room": {
+        ".validate": "!newData.exists() || (newData.hasChildren(['name','members']) && newData.child('name').isString() && newData.child('name').val().length <= 80)"
+      }
+    },
+
+    "mensagens_salas": {
+      ".read": true,
+      ".write": true,
+      "$room": {
+        "$msg": {
+          ".validate": "!newData.exists() || (newData.hasChildren(['sender']) && newData.child('sender').isString() && newData.child('sender').val().length <= 40 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 5000)) && (!newData.child('fileData').exists() || (newData.child('fileData').isString() && newData.child('fileData').val().length <= 2500000)))"
+        }
+      }
+    },
+
+    "historico_mensagens": {
+      ".read": true,
+      ".write": true,
+      "$room": {
+        "$msg": {
+          ".validate": "!newData.exists() || (newData.hasChildren(['sender']) && newData.child('sender').isString() && newData.child('sender').val().length <= 40 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 5000)) && (!newData.child('fileData').exists() || (newData.child('fileData').isString() && newData.child('fileData').val().length <= 2500000)))"
+        }
+      }
+    },
+
+    "online": {
+      ".read": true,
+      ".write": true,
+      "$user": {
+        ".validate": "!newData.exists() || (newData.hasChildren(['username','role']) && $user.length <= 40)"
+      }
+    },
+
+    "sessoes_derrubadas": {
+      ".read": true,
+      ".write": true
+    },
+
+    "tarefas_planilhas": {
+      ".read": true,
+      ".write": true
+    },
+
+    "ordens_encerradas": {
+      ".read": true,
+      ".write": true
+    },
+
+    ".info": {
+      ".read": true,
+      ".write": false
+    }
+  }
+}
