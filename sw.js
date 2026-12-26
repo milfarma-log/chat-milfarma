@@ -1,12 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v30
-   Injeta CSS critico no <head>: a area de mensagens nasce
-   invisivel (classe home-ativo no <html>) para a sala Geral
-   nunca aparecer antes da home de setores decidir.
+   LOGDIS - Chat Operacional | service worker v31
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v30";
+const CACHE_NAME = "logdis-chat-v31";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=14">';
-const INJETAR_JS = '<script src="efeitos.js?v=12"><\/script><script src="gestao.js?v=1"><\/script><script src="salas.js?v=5"><\/script><script src="leve.js?v=1"><\/script><script src="home.js?v=1"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=12"><\/script><script src="gestao.js?v=1"><\/script><script src="salas.js?v=5"><\/script><script src="leve.js?v=1"><\/script><script src="home.js?v=2"><\/script>';
 const CRITICO = '<style id="critico-home">html.home-ativo #messages,html.home-ativo .input-bar,html.home-ativo .quick-bar,body.home-ativo #messages,body.home-ativo .input-bar,body.home-ativo .quick-bar{visibility:hidden !important;}#room-list .room-item[data-escondida="1"]{display:none !important;}</style>';
 const CLASSE = '<script>document.documentElement.classList.add("home-ativo");<\/script>';
 
@@ -69,7 +66,7 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/gestao\.js(\?v=\d+)?/g, "gestao.js?v=1");
           novo = novo.replace(/salas\.js(\?v=\d+)?/g, "salas.js?v=5");
           novo = novo.replace(/leve\.js(\?v=\d+)?/g, "leve.js?v=1");
-          novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=1");
+          novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=2");
 
           if (novo.indexOf("critico-home") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", CLASSE + CRITICO + "</head>");
