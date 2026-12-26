@@ -1,8 +1,7 @@
 /* =========================================================
    LOGDIS | salas de setor + membros + online
-   v9: carrega tambem o setores.js (avatar por setor), entao
-   os cadeados viram icones de setor mesmo sem service worker
-   e sem a tag no index.html.
+   v10: o administrador nao conta como membro nem aparece na
+   lista de membros (ele ja ve todas as salas).
    ========================================================= */
 (function () {
   "use strict";
@@ -57,6 +56,24 @@
     var t = soLetras(txt);
     if (!t) return false;
     return t === "geral" || t === "chat geral" || t === "sala geral" || t.indexOf("geral") === 0;
+  }
+
+  function ehAdminNome(nome) {
+    var mapa = usuarios();
+    var alvo = String(nome || "").toLowerCase();
+    var achou = false;
+    Object.keys(mapa).forEach(function (k) {
+      if (String(k).toLowerCase() === alvo) {
+        if (String((mapa[k] || {}).role || "").toLowerCase() === "admin") achou = true;
+      }
+    });
+    return achou;
+  }
+
+  /* membros de verdade: tira os administradores */
+  function membrosReais(info) {
+    var m = (info && info.members) || {};
+    return Object.keys(m).filter(function (u) { return m[u] && !ehAdminNome(u); });
   }
 
   function podeGerenciar() {
@@ -207,13 +224,11 @@
         ALVOS.forEach(function (a) {
           if (porNome[soLetras(a.nome)]) return;
           var novo = ref.push();
-          var membros = {};
-          membros[u.username] = true;
           novo.set({
             name: a.nome,
             setor: a.setor,
             turno: a.turno,
-            members: membros,
+            members: {},
             createdBy: u.username,
             createdByRole: u.role,
             createdAt: firebase.database.ServerValue.TIMESTAMP
@@ -382,7 +397,8 @@
     lista.innerHTML = "";
 
     var mapa = usuarios();
-    var nomes = Object.keys(mapa).sort(function (a, b) { return a.localeCompare(b); });
+    var nomes = Object.keys(mapa).sort(function (a, b) { return a.localeCompare(b); })
+      .filter(function (u) { return !ehAdminNome(u); });
 
     if (!nomes.length) {
       lista.innerHTML = '<span style="font-size:12.5px;color:#86a39b;">Nenhum usuario carregado.</span>';
@@ -452,11 +468,10 @@
 
     var info = infoDaSala(alvoMembros);
     var nomeSala = info ? info.name : "Sala";
-    var membros = info ? info.members : {};
 
     document.getElementById("memb-nome").textContent = nomeSala;
 
-    var chaves = Object.keys(membros || {});
+    var chaves = membrosReais(info);
     var lista = document.getElementById("memb-lista");
     lista.innerHTML = "";
 
@@ -512,7 +527,7 @@
 
       var chave = chaveDaSala(item);
       var info = chave ? infoDaSala(chave) : null;
-      var membros = info ? Object.keys(info.members || {}) : [];
+      var membros = membrosReais(info);
       var on = membros.filter(estaOnline).length;
 
       var memBtn = item.querySelector(".sala-mem-btn");
