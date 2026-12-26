@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v55
+   LOGDIS - Chat Operacional | service worker v56
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v55";
+const CACHE_NAME = "logdis-chat-v56";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=15">';
-const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=9"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=3"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=2"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=10"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=3"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=2"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -67,7 +67,7 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/leve\.js(\?v=\d+)?/g, "leve.js?v=2");
           novo = novo.replace(/menu\.js(\?v=\d+)?/g, "menu.js?v=1");
           novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=7");
-          novo = novo.replace(/setores\.js(\?v=\d+)?/g, "setores.js?v=9");
+          novo = novo.replace(/setores\.js(\?v=\d+)?/g, "setores.js?v=10");
           novo = novo.replace(/setores-usuario\.js(\?v=\d+)?/g, "setores-usuario.js?v=1");
           novo = novo.replace(/perfil\.js(\?v=\d+)?/g, "perfil.js?v=3");
           novo = novo.replace(/diretas\.js(\?v=\d+)?/g, "diretas.js?v=2");
