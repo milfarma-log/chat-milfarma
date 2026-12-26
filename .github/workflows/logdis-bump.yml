@@ -39,7 +39,7 @@ jobs:
               '  <script src="efeitos.js?v=14">' + fech,
               '  <script src="gestao.js?v=2">' + fech,
               '  <script src="salas.js?v=11">' + fech,
-              '  <script src="salas-fix.js?v=1">' + fech,
+              '  <script src="salas-fix.js?v=2">' + fech,
               '  <script src="leve.js?v=2">' + fech,
               '  <script src="menu.js?v=1">' + fech,
               '  <script src="setores.js?v=19">' + fech,
@@ -49,7 +49,7 @@ jobs:
               '  <script src="online.js?v=1">' + fech,
               '  <script src="grupo.js?v=1">' + fech,
               '  <script src="acesso.js?v=1">' + fech,
-              '  <script src="home.js?v=10">' + fech,
+              '  <script src="home.js?v=11">' + fech,
               '  <script src="diretas.js?v=2">' + fech,
               '  <script src="seguranca.js?v=5">' + fech,
           ]
