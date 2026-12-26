@@ -1,11 +1,9 @@
 /* =========================================================
    LOGDIS | corretor de sala
-   v8: VOLTA AO BASICO.
-     - mantem: titulo quando vem "undefined", selectRoom sem nome,
-       esconder sala sem nome na lista;
-     - NAO mexe mais no contador on/membros (o v7 causava 1/1 em
-       salas vazias e atrapalhava a edicao de membros, porque
-       reescrevia o HTML/dataset do botao que o salas.js usa).
+   v9: grava data-room em cada item da lista. O salas.js identifica
+   a sala pelo data-room; sem ele o clique no + respondia
+   "Nao foi possivel identificar a sala" e o modal de membros
+   nao abria. Mantem titulo, selectRoom e esconder sala sem nome.
    ========================================================= */
 (function () {
   "use strict";
@@ -143,7 +141,18 @@
     return idPorNome(item.textContent || "");
   }
 
-  /* esconde apenas sala SEM NOME (nunca mexe no "Geral" nem no contador) */
+  /* ---------- marca o item com o id da sala (o salas.js usa data-room) ---------- */
+  function marcarItens() {
+    var lista = document.getElementById("room-list");
+    if (!lista) return;
+
+    Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
+      if (item.dataset.room) return;
+      var id = resolverId(item);
+      if (id) item.dataset.room = id;
+    });
+  }
+
   function esconderSemNome() {
     var lista = document.getElementById("room-list");
     if (!lista) return;
@@ -185,6 +194,7 @@
     lerSalas();
     guardarSelect();
     corrigirTitulo();
+    marcarItens();
     esconderSemNome();
   }
 
