@@ -41,7 +41,7 @@ jobs:
               '  <script src="salas.js?v=11">' + fech,
               '  <script src="leve.js?v=2">' + fech,
               '  <script src="menu.js?v=1">' + fech,
-              '  <script src="setores.js?v=8">' + fech,
+              '  <script src="setores.js?v=9">' + fech,
               '  <script src="setores-usuario.js?v=1">' + fech,
               '  <script src="perfil.js?v=2">' + fech,
               '  <script src="home.js?v=7">' + fech,
