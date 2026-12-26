@@ -1,11 +1,9 @@
 /* =========================================================
    LOGDIS | modo leve
-   Alivia o custo de renderizacao:
-   - content-visibility:auto nas mensagens (fora da tela o
-     navegador nao pinta nem anima)
-   - pausa as animacoes do anel quando a aba esta oculta ou
-     quando ha muita mensagem na tela
-   - impede que a busca da lista volte a mostrar a sala Geral
+   v2: tira o content-visibility das mensagens. Ele aplica
+   contain:paint e recortava o avatar, que fica posicionado
+   fora da bolha (left:-54px). Sem ele o avatar volta a
+   aparecer. O modo leve segue pausando as animacoes.
    ========================================================= */
 (function () {
   "use strict";
@@ -18,7 +16,7 @@
     var st = document.createElement("style");
     st.id = "leve-css";
     st.textContent = [
-      ".msg{content-visibility:auto;contain-intrinsic-size:auto 90px;}",
+      ".msg{overflow:visible !important;}",
       "body.modo-leve .avatar-iniciais,",
       "body.modo-leve .avatar-iniciais::before,",
       "body.modo-leve .avatar-iniciais::after{animation:none !important;}",
