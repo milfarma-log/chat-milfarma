@@ -1,9 +1,7 @@
 /* =========================================================
    LOGDIS | home de setores
-   v6: escuta o no "usuarios" e recalcula a lista quando a
-   lista de usuarios chega. Antes o calculo acontecia antes
-   dos cargos chegarem, entao o administrador entrava na
-   contagem de membros.
+   v7: carrega o diretas.js e restringe as salas de conversa
+   direta (dm) aos dois participantes.
    ========================================================= */
 (function () {
   "use strict";
@@ -109,6 +107,16 @@
     return achou;
   }
 
+  function ehMembro(sala, nome) {
+    var m = (sala && sala.members) || {};
+    var alvo = String(nome || "").toLowerCase();
+    var achou = false;
+    Object.keys(m).forEach(function (k) {
+      if (String(k).toLowerCase() === alvo && m[k]) achou = true;
+    });
+    return achou;
+  }
+
   function podeVer(sala) {
     var u = usuario();
     if (!u || !sala) return false;
@@ -116,16 +124,13 @@
     var cargo = String(u.role || "").toLowerCase();
     var nome = String(u.username || "").toLowerCase();
 
+    /* conversa direta: so quem participa enxerga */
+    if (sala.dm) return ehMembro(sala, nome);
+
     if (cargo === "admin") return true;
 
-    var membros = sala.members || {};
-    var ehMembro = false;
-    Object.keys(membros).forEach(function (k) {
-      if (String(k).toLowerCase() === nome && membros[k]) ehMembro = true;
-    });
     var ehCriador = String(sala.createdBy || "").toLowerCase() === nome;
-
-    if (ehMembro || ehCriador) return true;
+    if (ehMembro(sala, nome) || ehCriador) return true;
 
     if (cargo === "supervisor") {
       return String(sala.createdByRole || "").toLowerCase() !== "admin";
@@ -282,8 +287,6 @@
       });
     }
 
-    /* quando os cargos chegam, refaz a lista: e isso que tira
-       o administrador da contagem de membros */
     var ru = refUsuarios();
     if (ru) {
       ru.on("value", function (snap) {
@@ -309,12 +312,21 @@
     abrirHome();
   }
 
+  function carregarCamada(arquivo) {
+    if (document.querySelector('script[src*="' + arquivo + '"]')) return;
+    var s = document.createElement("script");
+    s.src = arquivo + "?v=" + Date.now();
+    s.async = false;
+    document.body.appendChild(s);
+  }
+
   function iniciar() {
     estilos();
     try { document.documentElement.classList.remove("home-ativo"); } catch (e) {}
     try { document.body.classList.remove("home-ativo"); } catch (e) {}
     montarHome();
     carregar();
+    carregarCamada("diretas.js");
 
     var relogio = setInterval(function () {
       if (logado()) {
