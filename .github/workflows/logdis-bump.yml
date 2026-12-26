@@ -36,7 +36,7 @@ jobs:
               '  <script src="visual.js?v=4">' + fech,
               '  <script src="efeitos.js?v=12">' + fech,
               '  <script src="gestao.js?v=1">' + fech,
-              '  <script src="salas.js?v=1">' + fech,
+              '  <script src="salas.js?v=2">' + fech,
           ]
 
           chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js")
@@ -71,6 +71,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): incluir salas.js (salas de setor)"
+            git commit -m "chore(index): salas.js v=2 (botao de adicionar pessoas)"
             git push
           fi
