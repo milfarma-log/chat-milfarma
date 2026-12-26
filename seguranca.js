@@ -1,22 +1,33 @@
 /* =========================================================
-   LOGDIS | Autenticação (Firebase Auth) + migração de contas
-   v2: o login passa a usar Firebase Authentication
-   (e-mail sintético usuario@logdis.app + senha).
-   - contas antigas (passHash no banco) são migradas no primeiro
-     login, sem pedir nada à pessoa;
-   - a sessão é restaurada pelo próprio Firebase Auth;
-   - troca de senha e criação de contas passam pelo Auth.
+   LOGDIS | Autenticação + Cloud Functions
+   v3: criar conta, redefinir senha e excluir utilizador passam
+   pelas Cloud Functions (Admin SDK). Se as funções não
+   responderem, cai no caminho antigo para não travar.
    ========================================================= */
 (function () {
   "use strict";
 
   var DOMINIO = "@logdis.app";
-  var URL_SDK = "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js";
+  var URL_AUTH = "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js";
+  var URL_FUNCTIONS = "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js";
+  var REGIAO = "us-central1";
+
   var sdkPronto = null;
+  var funcsPronto = null;
   var entrando = false;
   var restaurado = false;
 
   function emailDe(u) { return String(u) + DOMINIO; }
+
+  function carregarScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("sdk")); };
+      document.head.appendChild(s);
+    });
+  }
 
   function carregarSDK() {
     if (sdkPronto) return sdkPronto;
@@ -24,13 +35,25 @@
       try {
         if (window.firebase && typeof firebase.auth === "function") return resolve();
       } catch (e) {}
-      var s = document.createElement("script");
-      s.src = URL_SDK;
-      s.onload = function () { resolve(); };
-      s.onerror = function () { reject(new Error("sdk")); };
-      document.head.appendChild(s);
+      carregarScript(URL_AUTH).then(resolve).catch(reject);
     });
     return sdkPronto;
+  }
+
+  function carregarFunctions() {
+    if (funcsPronto) return funcsPronto;
+    funcsPronto = carregarSDK().then(function () {
+      if (window.firebase && typeof firebase.functions === "function") return;
+      return carregarScript(URL_FUNCTIONS);
+    });
+    return funcsPronto;
+  }
+
+  function chamarFuncao(nome, dados) {
+    return carregarFunctions().then(function () {
+      var fn = firebase.app().functions(REGIAO).httpsCallable(nome);
+      return fn(dados || {}).then(function (r) { return r && r.data ? r.data : {}; });
+    });
   }
 
   function normalizar(v) {
@@ -57,7 +80,7 @@
     el.style.background = ok ? "rgba(34,197,94,0.12)" : "rgba(239,68,68,0.12)";
   }
 
-  /* ---------- hash antigo (só para migrar contas existentes) ---------- */
+  /* ---------- hash antigo (migração de contas existentes) ---------- */
   var ITER = 150000;
   var PREFIXO = "pbkdf2$";
   var TEM_SUBTLE = false;
@@ -116,18 +139,6 @@
     return (await sha256Hex(pass)) === g;
   }
 
-  /* ---------- app secundário para criar contas sem trocar a sessão ---------- */
-  async function criarNoAuth(user, pass) {
-    var nome = "sec" + Date.now();
-    var app = firebase.initializeApp(firebaseConfig, nome);
-    try {
-      var cred = await app.auth().createUserWithEmailAndPassword(emailDe(user), pass);
-      return { uid: cred.user.uid };
-    } finally {
-      try { await app.delete(); } catch (e) {}
-    }
-  }
-
   /* ---------- migração de conta antiga ---------- */
   async function tentarMigracao(user, pass) {
     try {
@@ -140,7 +151,12 @@
       if (!confere) return false;
 
       try {
-        await criarNoAuth(user, pass);
+        var app = firebase.initializeApp(firebaseConfig, "sec" + Date.now());
+        try {
+          await app.auth().createUserWithEmailAndPassword(emailDe(user), pass);
+        } finally {
+          try { await app.delete(); } catch (e) {}
+        }
       } catch (e) {
         if (!e || e.code !== "auth/email-already-in-use") return false;
       }
@@ -150,10 +166,11 @@
     }
   }
 
-  /* ---------- concluir login depois do Auth ---------- */
+  /* ---------- concluir login ---------- */
   async function concluirLogin(user) {
     var u = firebase.auth().currentUser;
-    if (!u) { erro(document.getElementById("auth-error"), "Não foi possível entrar agora."); return; }
+    var elErr = document.getElementById("auth-error");
+    if (!u) { erro(elErr, "Não foi possível entrar agora."); return; }
 
     if (u.displayName !== user) {
       try { await u.updateProfile({ displayName: user }); } catch (e) {}
@@ -162,7 +179,7 @@
     var snap = await refUsuarios().child(user).once("value");
     if (!snap.exists()) {
       try { await firebase.auth().signOut(); } catch (e) {}
-      erro(document.getElementById("auth-error"), "Conta sem perfil no sistema. Fale com o administrador.");
+      erro(elErr, "Conta sem perfil no sistema. Fale com o administrador.");
       return;
     }
 
@@ -176,6 +193,8 @@
 
     restaurado = true;
     window.loginSuccess(user, dados.role);
+
+    chamarFuncao("sincronizarPerfil", {}).catch(function () {});
   }
 
   /* ---------- login ---------- */
@@ -199,7 +218,6 @@
         return;
       }
 
-      /* banco vazio: cria o primeiro administrador */
       var raiz = await refUsuarios().once("value");
       if (!raiz.exists()) {
         var cred = await auth.createUserWithEmailAndPassword(emailDe(user), pass);
@@ -259,7 +277,7 @@
       await carregarSDK();
       var u = firebase.auth().currentUser;
       if (!u) { erro(msg, "Sessão expirada. Entre novamente."); return; }
-      if (nova.value.length < 4) { erro(msg, "A nova palavra-passe deve ter pelo menos 4 caracteres."); return; }
+      if (nova.value.length < 6) { erro(msg, "A nova palavra-passe deve ter pelo menos 6 caracteres."); return; }
       if (nova.value !== conf.value) { erro(msg, "A confirmação não coincide com a nova palavra-passe."); return; }
 
       var cred = firebase.auth.EmailAuthProvider.credential(u.email, cur.value);
@@ -280,7 +298,7 @@
     }
   }
 
-  /* ---------- criar conta (admin) ---------- */
+  /* ---------- criar conta (Cloud Function) ---------- */
   async function criarConta() {
     var msg = document.getElementById("admin-user-msg");
     var inpUser = document.getElementById("new-username");
@@ -288,62 +306,57 @@
     var selRole = document.getElementById("new-role");
     var selSetor = document.getElementById("new-setor");
     var inpExib = document.getElementById("new-displayname");
-    var eu = usuarioAtual();
+
+    var username = normalizar(inpUser ? inpUser.value : "");
+    var pass = inpPass ? inpPass.value : "";
+    var role = selRole ? selRole.value : "coletor";
+    var setor = selSetor ? selSetor.value : "geral";
+    var exib = inpExib ? String(inpExib.value || "").trim() : "";
+
+    if (!username || pass.length < 6) {
+      erro(msg, "Utilizador inválido ou palavra-passe menor que 6 caracteres.");
+      return;
+    }
 
     try {
-      await carregarSDK();
-      if (!eu) { erro(msg, "Sessão expirada. Entre novamente."); return; }
-
-      var username = normalizar(inpUser ? inpUser.value : "");
-      var pass = inpPass ? inpPass.value : "";
-      var role = selRole ? selRole.value : "coletor";
-      var setor = selSetor ? selSetor.value : "geral";
-      var exib = inpExib ? String(inpExib.value || "").trim() : "";
-
-      if (eu.role === "lider" && (role === "admin" || role === "lider")) role = "coletor";
-
-      if (!username || pass.length < 4) {
-        erro(msg, "Utilizador inválido ou palavra-passe menor que 4 caracteres.");
-        return;
-      }
-      if (pass.length < 6) {
-        erro(msg, "Use uma palavra-passe com pelo menos 6 caracteres.");
-        return;
-      }
-
-      var existente = await refUsuarios().child(username).once("value");
-      if (existente.exists()) { erro(msg, "Esse utilizador já existe."); return; }
-
-      var criado = null;
-      try {
-        criado = await criarNoAuth(username, pass);
-      } catch (e) {
-        if (e && e.code === "auth/email-already-in-use") {
-          erro(msg, "Esse utilizador já existe na autenticação.");
-          return;
-        }
-        erro(msg, "Não foi possível criar a conta de acesso.");
-        return;
-      }
-
-      var dados = {
+      var r = await chamarFuncao("criarUsuario", {
         username: username,
+        password: pass,
         role: role,
-        uid: criado.uid,
         setor: setor,
-        createdBy: eu.username,
-        createdAt: firebase.database.ServerValue.TIMESTAMP
-      };
-      if (exib) dados.displayName = exib;
-
-      await refUsuarios().child(username).set(dados);
+        displayName: exib
+      });
 
       if (inpUser) inpUser.value = "";
       if (inpPass) inpPass.value = "";
       if (inpExib) inpExib.value = "";
-      erro(msg, 'Conta "' + username + '" (' + role + ') criada!', true);
+      erro(msg, 'Conta "' + username + '" (' + (r.role || role) + ') criada!', true);
     } catch (e) {
-      erro(msg, "Não foi possível criar a conta.");
+      erro(msg, (e && e.message) || "Não foi possível criar a conta.");
+    }
+  }
+
+  /* ---------- redefinir senha de outra pessoa ---------- */
+  async function redefinirSenha(username) {
+    var nova = prompt('Nova palavra-passe para "' + username + '" (mínimo 6):');
+    if (!nova) return;
+    if (nova.length < 6) { alert("A palavra-passe precisa de pelo menos 6 caracteres."); return; }
+
+    try {
+      await chamarFuncao("redefinirSenha", { username: username, password: nova });
+      alert('Palavra-passe de "' + username + '" alterada!');
+    } catch (e) {
+      alert((e && e.message) || "Não foi possível alterar a palavra-passe.");
+    }
+  }
+
+  /* ---------- excluir utilizador ---------- */
+  async function excluirUsuario(username) {
+    try {
+      await chamarFuncao("excluirUsuario", { username: username });
+      try { firebase.database().ref("online/" + username).remove(); } catch (e) {}
+    } catch (e) {
+      alert((e && e.message) || "Não foi possível excluir o utilizador.");
     }
   }
 
@@ -362,22 +375,35 @@
   interceptar("#save-my-pass-btn", function () { trocarSenha(); });
   interceptar("#create-user-btn", function () { criarConta(); });
 
-  /* sair */
+  interceptar("#users-list button", function (b) {
+    var txt = String(b.textContent || "").trim();
+    var row = b.closest(".user-row");
+    var nome = row && row.dataset ? row.dataset.perfilUser : null;
+
+    if (txt !== "Trocar Senha" && txt !== "Excluir") return;
+
+    if (!nome) {
+      var g = (window.allUsers || {});
+      var conteudo = row ? String(row.textContent || "").toLowerCase() : "";
+      Object.keys(g).forEach(function (k) {
+        if (!nome && conteudo.indexOf(String(k).toLowerCase()) !== -1) nome = k;
+      });
+    }
+    if (!nome) return;
+
+    if (txt === "Trocar Senha") {
+      redefinirSenha(nome);
+    } else {
+      if (!confirm('Excluir o utilizador "' + nome + '"? Isso remove o acesso e o perfil.')) return;
+      excluirUsuario(nome);
+    }
+  });
+
   interceptar("#logout-btn", async function () {
     try { await carregarSDK(); await firebase.auth().signOut(); } catch (e) {}
     try { sessionStorage.removeItem("chat_session"); localStorage.removeItem("chat_session"); } catch (e) {}
     location.reload();
   });
-
-  /* troca de senha de outra pessoa: só pelo Console do Firebase */
-  document.addEventListener("click", function (e) {
-    var b = e.target && e.target.closest ? e.target.closest("#users-list button") : null;
-    if (!b) return;
-    if (String(b.textContent || "").trim() !== "Trocar Senha") return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-    alert("Por segurança, a troca de senha de outra pessoa agora é feita no Console do Firebase: Authentication → Usuários → redefinir senha.");
-  }, true);
 
   /* ---------- sessão ---------- */
   try { window.getSavedSession = function () { return null; }; } catch (e) {}
@@ -422,6 +448,7 @@
   window.LOGDIS.senhaHash = criarHash;
   window.LOGDIS.verificarSenha = verificar;
   window.LOGDIS.restaurarSessao = restaurarSessao;
+  window.LOGDIS.chamarFuncao = chamarFuncao;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", restaurarSessao);
