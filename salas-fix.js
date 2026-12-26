@@ -1,8 +1,10 @@
 /* =========================================================
-   LOGDIS | corretor de título de sala
+   LOGDIS | corretor de sala
    v3: só esconde o que ele mesmo escondeu
-   v4: NÃO abre ouvinte próprio em "salas" — lê allRooms,
-   que o index já mantém.
+   v4: lê allRooms sem ouvinte próprio
+   v5: o contador on/membros passa a considerar TAMBÉM quem
+   está online no setor da sala (antes só contava membros
+   explícitos em members, e a conta teste aparecia 0/0).
    ========================================================= */
 (function () {
   "use strict";
@@ -25,10 +27,26 @@
     return {};
   }
 
+  function onlineGlobais() {
+    try { if (window.onlineData) return window.onlineData; } catch (e) {}
+    try { if (typeof onlineData !== "undefined" && onlineData) return onlineData; } catch (e) {}
+    return {};
+  }
+
   function salasGlobais() {
     try { if (typeof allRooms !== "undefined" && allRooms) return allRooms; } catch (e) {}
     try { if (window.allRooms) return window.allRooms; } catch (e) {}
     return {};
+  }
+
+  function norm(s) {
+    return String(s || "").trim().toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ");
+  }
+
+  function setorNorm(v) {
+    return norm(v).replace(/\s+/g, "_");
   }
 
   function ehAdmin(nome) {
@@ -103,6 +121,7 @@
     if (nome) topo.textContent = "\uD83D\uDCAC " + nome;
   }
 
+  /* ---------- contador on/membros ---------- */
   function idDoItem(item) {
     if (item.dataset.room) return item.dataset.room;
     if (item.dataset.id) return item.dataset.id;
@@ -112,12 +131,71 @@
     return "";
   }
 
+  function contagemSala(id, item) {
+    var r = mapa[id];
+    if (!r) return null;
+
+    var membros = Object.keys(r.members || {}).filter(function (u) {
+      return (r.members || {})[u] && !ehAdmin(u);
+    });
+
+    var on = onlineGlobais() || {};
+    var users = usuariosGlobais() || {};
+    var setorSala = setorNorm(r.setor || "");
+    var turmaSala = norm(r.turno || "");
+
+    var lista = membros.slice();
+    Object.keys(on).forEach(function (k) {
+      var nome = String((on[k] || {}).username || k);
+      if (ehAdmin(nome)) return;
+      if (lista.some(function (u) { return u.toLowerCase() === nome.toLowerCase(); })) return;
+
+      if (!setorSala) return;
+      var u = users[nome] || users[nome.toLowerCase()] || {};
+      var setorU = setorNorm(u.setor || "");
+      if (!setorU || setorU !== setorSala) return;
+
+      var turmaU = norm(u.turno || "");
+      if (turmaSala && turmaU && turmaSala !== turmaU) return;
+
+      lista.push(nome);
+    });
+
+    var onlineCount = lista.filter(function (u) {
+      return Object.keys(on).some(function (k) {
+        var nome = String((on[k] || {}).username || k);
+        return nome.toLowerCase() === u.toLowerCase();
+      });
+    }).length;
+
+    return { on: onlineCount, total: lista.length };
+  }
+
+  function atualizarContadores() {
+    var lista = document.getElementById("room-list");
+    if (!lista) return;
+
+    Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
+      var id = idDoItem(item);
+      if (!id) return;
+      var c = contagemSala(id, item);
+      if (!c) return;
+
+      var btn = item.querySelector(".sala-mem-btn");
+      if (!btn) return;
+      var txt = c.on + "/" + c.total;
+      if (btn.dataset.txt === txt) return;
+      btn.dataset.txt = txt;
+      btn.innerHTML = '<b>' + c.on + '</b>/' + c.total;
+    });
+  }
+
+  /* ---------- esconder sala sem nome na lista ---------- */
   function esconderSemNome() {
     var lista = document.getElementById("room-list");
     if (!lista) return;
 
     Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
-      /* quem já foi escondido por outro script (ex.: "Geral" pelo salas.js) fica como está */
       if (item.dataset.escondida === "1" && item.dataset.fixOculta !== "1") return;
 
       var id = idDoItem(item);
@@ -141,7 +219,13 @@
     var novo = {};
     Object.keys(dados).forEach(function (k) {
       var r = dados[k] || {};
-      novo[k] = { name: r.name || "", dm: Boolean(r.dm), members: r.members || {} };
+      novo[k] = {
+        name: r.name || "",
+        dm: Boolean(r.dm),
+        members: r.members || {},
+        setor: r.setor || "",
+        turno: r.turno || ""
+      };
     });
     mapa = novo;
   }
@@ -151,6 +235,7 @@
     guardarSelect();
     corrigirTitulo();
     esconderSemNome();
+    atualizarContadores();
   }
 
   function agendar() {
