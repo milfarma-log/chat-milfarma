@@ -1,8 +1,6 @@
 /* =========================================================
    LOGDIS | nome de exibicao do perfil
-   v3: o nome de cada pessoa passa a usar a COR DO SEU CARGO
-   (admin dourado, supervisor violeta, lider azul, pc ciano,
-   coletor verde) em vez de ficar sempre verde.
+   v4: cada palavra do nome comeca com maiuscula (Italo Henrique).
    ========================================================= */
 (function () {
   "use strict";
@@ -67,6 +65,12 @@
     console.log(msg);
   }
 
+  function capitalizar(s) {
+    return String(s || "").replace(/(^|[\s\-'.])([a-z\u00e0-\u00ff])/g, function (m, p, c) {
+      return p + c.toUpperCase();
+    });
+  }
+
   function estilos() {
     if (document.getElementById("perfil-css")) return;
     var st = document.createElement("style");
@@ -76,6 +80,7 @@
       ".msg .msg-meta .role-tag{display:none !important;}",
       ".online-user-item .role-tag{display:none !important;}",
       ".msg-meta strong{letter-spacing:.3px;}",
+      ".msg .msg-meta strong,#users-list .user-row strong,.memb-nome,.sala-user span{text-transform:capitalize !important;}",
       ".perfil-btn{font-size:11px;min-height:28px;padding:4px 9px;margin-left:6px;}",
       ".perfil-tag{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;color:" + VERDE + ";background:rgba(57,255,156,.10);border:1px solid rgba(57,255,156,.35);}",
       ".perfil-back{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,7,.72);backdrop-filter:blur(4px);z-index:740;}",
@@ -121,7 +126,7 @@
       var el = els[i];
       if (!el.dataset.nomeOriginal) el.dataset.nomeOriginal = el.textContent.trim();
       var original = el.dataset.nomeOriginal;
-      var novo = nomeDe(original) || original;
+      var novo = capitalizar(nomeDe(original) || original);
       if (el.textContent !== novo) el.textContent = novo;
       aplicarCor(el, original);
     }
@@ -133,12 +138,10 @@
         e2.dataset.nomeOriginal = e2.textContent.replace(/\s*\(voc[eê]\)\s*/i, "").trim();
       }
       var o2 = e2.dataset.nomeOriginal;
-      var n2 = nomeDe(o2);
-      if (n2) {
-        var temVoce = /\(voc[eê]\)/i.test(e2.textContent);
-        var txt = temVoce ? n2 + " (voc\u00EA)" : n2;
-        if (e2.textContent !== txt) e2.textContent = txt;
-      }
+      var base = capitalizar(nomeDe(o2) || o2);
+      var temVoce = /\(voc[eê]\)/i.test(e2.textContent);
+      var txt = temVoce ? base + " (voc\u00EA)" : base;
+      if (e2.textContent !== txt) e2.textContent = txt;
       aplicarCor(e2, o2);
     }
 
@@ -154,6 +157,18 @@
       var s = linhas[l];
       if (!s.dataset.nomeOriginal) s.dataset.nomeOriginal = s.textContent.trim();
       aplicarCor(s, s.dataset.nomeOriginal);
+    }
+
+    /* nomes no painel de online por setor e nos membros da sala */
+    var outros = document.querySelectorAll(".online-pessoa strong, .grupo-quem strong");
+    for (var n = 0; n < outros.length; n++) {
+      var o = outros[n];
+      if (!o.dataset.nomeBase) {
+        o.dataset.nomeBase = o.textContent.replace(/\s*\(voc[eê]\)\s*/i, "").trim();
+      }
+      var temV = /\(voc[eê]\)/i.test(o.textContent);
+      var cap = capitalizar(o.dataset.nomeBase) + (temV ? " (voc\u00EA)" : "");
+      if (o.textContent !== cap) o.textContent = cap;
     }
   }
 
@@ -179,7 +194,6 @@
     } catch (e) { assinado = false; }
   }
 
-  /* ---------- campo de nome de exibicao ao criar conta ---------- */
   function campoExibicao() {
     if (document.getElementById("new-displayname")) return;
     var alvo = document.getElementById("new-username");
@@ -213,7 +227,6 @@
     }, 400);
   }
 
-  /* ---------- editar nome de exibicao de conta existente ---------- */
   function montarModal() {
     if (document.getElementById("perfil-nome-back")) return;
     var back = document.createElement("div");
@@ -314,7 +327,7 @@
       if (exib) {
         var tag = document.createElement("span");
         tag.className = "perfil-tag";
-        tag.textContent = exib;
+        tag.textContent = capitalizar(exib);
         row.appendChild(tag);
       }
 
@@ -348,12 +361,23 @@
     ciclo();
     assinar();
 
-    var alvos = ["messages", "online-sidebar-list", "online-modal-list", "tab-users", "users-list"];
+    var alvos = ["messages", "online-sidebar-list", "online-modal-list", "tab-users", "users-list", "online-setor-lista", "grupo-lista"];
     alvos.forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       try { new MutationObserver(ciclo).observe(el, { childList: true, subtree: true }); } catch (e) {}
     });
+
+    var obsGeral = new MutationObserver(function () {
+      ["online-setor-lista", "grupo-lista"].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && !el.__perfilObs) {
+          el.__perfilObs = true;
+          try { new MutationObserver(ciclo).observe(el, { childList: true, subtree: true }); } catch (e) {}
+        }
+      });
+    });
+    try { obsGeral.observe(document.body, { childList: true, subtree: false }); } catch (e) {}
 
     setInterval(ciclo, 1200);
   }
@@ -361,6 +385,7 @@
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.nomeDeExibicao = nomeDe;
   window.LOGDIS.corDoCargo = function (c) { return CORES[String(c || "").toLowerCase()] || VERDE; };
+  window.LOGDIS.capitalizarNome = capitalizar;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
