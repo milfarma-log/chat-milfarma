@@ -1,0 +1,45 @@
+name: LOGDIS trocar senha de usuario
+
+on:
+  workflow_dispatch:
+    inputs:
+      usuario:
+        description: "Usuario, e-mail ou uid da conta"
+        required: true
+        type: string
+      senha:
+        description: "Nova senha (minimo 6 caracteres)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  trocar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar firebase-admin
+        run: pip install --quiet firebase-admin
+
+      - name: Definir nova senha
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ALVO: ${{ inputs.usuario }}
+          NOVA_SENHA: ${{ inputs.senha }}
+        run: |
+          echo "::add-mask::$NOVA_SENHA"
+          if [ -z "$FIREBASE_SERVICE_ACCOUNT" ]; then
+            echo "Secret FIREBASE_SERVICE_ACCOUNT nao configurado."
+            echo "Settings > Secrets and variables > Actions > New repository secret"
+            exit 1
+          fi
+          python tools/trocar-senha.py
