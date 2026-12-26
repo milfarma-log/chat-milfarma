@@ -1,14 +1,24 @@
 /* =========================================================
    LOGDIS | nome de exibicao do perfil
-   v2: acrescenta o botao "Nome" em cada conta do Painel do
-   Administrador, abrindo um campo para editar o nome de
-   exibicao de contas ja existentes.
+   v3: o nome de cada pessoa passa a usar a COR DO SEU CARGO
+   (admin dourado, supervisor violeta, lider azul, pc ciano,
+   coletor verde) em vez de ficar sempre verde.
    ========================================================= */
 (function () {
   "use strict";
 
   var VERDE = "#39ff9c";
+  var CORES = {
+    admin: "#f5c542",
+    supervisor: "#a78bfa",
+    lider: "#38bdf8",
+    pc: "#22d3ee",
+    coletor: "#39ff9c"
+  };
+  var SELETORES = ".msg .msg-meta strong,.online-user-item .name,#online-modal-list .user-row strong,.memb-nome,.sala-user span,#users-list .user-row strong";
+
   var mapa = {};
+  var cargos = {};
   var assinado = false;
   var alvoAtual = null;
 
@@ -61,7 +71,8 @@
     if (document.getElementById("perfil-css")) return;
     var st = document.createElement("style");
     st.id = "perfil-css";
-    st.textContent = [
+
+    var partes = [
       ".msg .msg-meta .role-tag{display:none !important;}",
       ".online-user-item .role-tag{display:none !important;}",
       ".msg-meta strong{letter-spacing:.3px;}",
@@ -81,13 +92,27 @@
       ".perfil-acoes{display:flex;gap:8px;justify-content:flex-end;}",
       ".perfil-salvar{height:40px;padding:0 18px;border-radius:11px;border:none;background:linear-gradient(180deg,#2dd4a7,#12a37f);color:#052a22;font-weight:800;font-size:13px;cursor:pointer;}",
       ".perfil-cancelar{height:40px;padding:0 14px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:" + VERDE + ";font-size:13px;cursor:pointer;}"
-    ].join("");
+    ];
+
+    var bases = SELETORES.split(",").map(function (s) { return s.trim(); });
+    Object.keys(CORES).forEach(function (cargo) {
+      var sel = bases.map(function (b) { return b + '[data-role-cor="' + cargo + '"]'; }).join(",");
+      partes.push(sel + "{color:" + CORES[cargo] + " !important;}");
+    });
+
+    st.textContent = partes.join("");
     document.head.appendChild(st);
   }
 
   function nomeDe(u) {
     if (!u) return "";
     return mapa[String(u).toLowerCase()] || "";
+  }
+
+  function aplicarCor(el, nome) {
+    var cargo = String(cargos[String(nome || "").toLowerCase()] || "").toLowerCase();
+    if (cargo && CORES[cargo]) el.setAttribute("data-role-cor", cargo);
+    else el.removeAttribute("data-role-cor");
   }
 
   function decorar() {
@@ -98,6 +123,7 @@
       var original = el.dataset.nomeOriginal;
       var novo = nomeDe(original) || original;
       if (el.textContent !== novo) el.textContent = novo;
+      aplicarCor(el, original);
     }
 
     var on = document.querySelectorAll("#online-sidebar-list .online-user-item .name, #online-modal-list .user-row strong");
@@ -108,10 +134,26 @@
       }
       var o2 = e2.dataset.nomeOriginal;
       var n2 = nomeDe(o2);
-      if (!n2) continue;
-      var temVoce = /\(voc[eê]\)/i.test(e2.textContent);
-      var txt = temVoce ? n2 + " (voc\u00EA)" : n2;
-      if (e2.textContent !== txt) e2.textContent = txt;
+      if (n2) {
+        var temVoce = /\(voc[eê]\)/i.test(e2.textContent);
+        var txt = temVoce ? n2 + " (voc\u00EA)" : n2;
+        if (e2.textContent !== txt) e2.textContent = txt;
+      }
+      aplicarCor(e2, o2);
+    }
+
+    var membros = document.querySelectorAll(".memb-nome, .sala-user span");
+    for (var k = 0; k < membros.length; k++) {
+      var m = membros[k];
+      if (!m.dataset.nomeOriginal) m.dataset.nomeOriginal = m.textContent.trim();
+      aplicarCor(m, m.dataset.nomeOriginal);
+    }
+
+    var linhas = document.querySelectorAll("#users-list .user-row strong");
+    for (var l = 0; l < linhas.length; l++) {
+      var s = linhas[l];
+      if (!s.dataset.nomeOriginal) s.dataset.nomeOriginal = s.textContent.trim();
+      aplicarCor(s, s.dataset.nomeOriginal);
     }
   }
 
@@ -124,10 +166,12 @@
       ref.on("value", function (snap) {
         var d = snap.val() || {};
         mapa = {};
+        cargos = {};
         Object.keys(d).forEach(function (k) {
           var v = d[k] || {};
           var dn = String(v.displayName || v.nomeExibicao || "").trim();
           if (dn) mapa[String(k).toLowerCase()] = dn;
+          cargos[String(k).toLowerCase()] = String(v.role || "").toLowerCase();
         });
         decorar();
         decorarLinhas();
@@ -316,6 +360,7 @@
 
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.nomeDeExibicao = nomeDe;
+  window.LOGDIS.corDoCargo = function (c) { return CORES[String(c || "").toLowerCase()] || VERDE; };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
