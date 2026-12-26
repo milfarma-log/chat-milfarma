@@ -1,10 +1,19 @@
 name: LOGDIS bump visual v4
 
 on:
+  push:
+    paths:
+      - "*.js"
+      - "*.css"
+      - ".github/workflows/logdis-bump.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: logdis-bump
+  cancel-in-progress: false
 
 jobs:
   fix:
@@ -93,7 +102,7 @@ jobs:
             echo "Nada a commitar."
             exit 0
           fi
-          git commit -m "chore(index): tags das camadas atualizadas"
+          git commit -m "chore(index): tags das camadas atualizadas [skip ci]"
 
           for tentativa in 1 2 3; do
             git pull --rebase --autostash origin main && git push && exit 0
