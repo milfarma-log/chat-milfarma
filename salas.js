@@ -1,10 +1,8 @@
 /* =========================================================
    LOGDIS | salas de setor + membros + online
-   v5: corrige o laco infinito. O ciclo reescrevia o innerHTML
-   do botao de membros a cada execucao, o que disparava o
-   MutationObserver de novo sem parar e travava o navegador.
-   Agora o texto so e reescrito quando muda e o ciclo passa
-   por um intervalo curto de protecao.
+   v6: carrega home.js e leve.js por conta propria (nao
+   depende mais do index.html ter as tags), corrige o titulo
+   "undefined" da sala e bloqueia a selecao da sala Geral.
    ========================================================= */
 (function () {
   "use strict";
@@ -24,6 +22,7 @@
   var alvoMembros = null;
   var mapaOnline = {};
   var cicloAgendado = false;
+  var guardaFeita = false;
 
   function db() {
     try {
@@ -77,16 +76,61 @@
     console.log(msg);
   }
 
+  /* ---------- carrega as camadas que faltam no index.html ---------- */
+  function carregarCamada(arquivo) {
+    if (document.querySelector('script[src*="' + arquivo + '"]')) return;
+    var s = document.createElement("script");
+    s.src = arquivo + "?v=" + Date.now();
+    s.async = false;
+    document.body.appendChild(s);
+  }
+
+  function carregarCamadas() {
+    carregarCamada("leve.js");
+    setTimeout(function () { carregarCamada("home.js"); }, 150);
+  }
+
+  /* ---------- guarda: bloqueia selectRoom("geral") ---------- */
+  function guardarSelectRoom() {
+    if (guardaFeita) return;
+    if (typeof window.selectRoom !== "function") return;
+    guardaFeita = true;
+    var orig = window.selectRoom;
+    window.selectRoom = function (id, nome) {
+      var n = soLetras(nome || id || "");
+      if (String(id).toLowerCase() === "geral" || ehGeral(n)) {
+        var fb = null;
+        try { fb = localStorage.getItem("logdis_sala_fallback"); } catch (e) {}
+        if (!fb) {
+          var ks = Object.keys(mapaSalas);
+          if (ks.length) fb = mapaSalas[ks[0]].id;
+        }
+        if (fb) return orig.call(this, fb, (infoDaSala(fb) || {}).name || "Sala");
+        return;
+      }
+      return orig.apply(this, arguments);
+    };
+  }
+
+  /* ---------- corrige o titulo "undefined" ---------- */
+  function corrigirTitulo() {
+    var topo = document.getElementById("current-room-name");
+    if (!topo) return;
+    var t = (topo.textContent || "").trim().toLowerCase();
+    if (t !== "undefined" && t !== "" && t.indexOf("undefined") === -1) return;
+
+    var atual = "";
+    try { atual = String(window.currentRoomId || currentRoomId || ""); } catch (e) {}
+    if (!atual) return;
+
+    var info = infoDaSala(atual);
+    if (info) topo.textContent = "\uD83D\uDD12 " + info.name;
+  }
+
   function estaOnline(nome) {
     if (!nome) return false;
-    var k = String(nome);
-    if (mapaOnline[k]) return true;
-    var baixo = k.toLowerCase();
-    var achou = false;
-    Object.keys(mapaOnline).forEach(function (o) {
-      if (String(o).toLowerCase() === baixo) achou = true;
-    });
-    return achou;
+    var k = String(nome).toLowerCase();
+    return Object.keys(mapaOnline).some(function (o) { return String(o).toLowerCase() === k; });
   }
 
   /* ---------- esconde a sala Geral ---------- */
@@ -470,7 +514,6 @@
         item.appendChild(memBtn);
       }
 
-      /* so reescreve quando o texto muda de verdade */
       var txt = on + "/" + membros.length;
       if (memBtn.dataset.txt !== txt) {
         memBtn.dataset.txt = txt;
@@ -496,11 +539,12 @@
   }
 
   function ciclo() {
+    guardarSelectRoom();
     esconderGeral();
     decorarBotoes();
+    corrigirTitulo();
   }
 
-  /* protecao contra repeticao: um ciclo por vez, no maximo a cada 120ms */
   function agendarCiclo() {
     if (cicloAgendado) return;
     cicloAgendado = true;
@@ -512,10 +556,13 @@
 
   function iniciar() {
     estilos();
+    carregarCamadas();
+    guardarSelectRoom();
     esconderGeral();
     assinarSalas();
     garantir();
     decorarBotoes();
+    corrigirTitulo();
 
     var lista = document.getElementById("room-list");
     if (lista) {
