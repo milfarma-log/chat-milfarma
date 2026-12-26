@@ -1,8 +1,8 @@
 /* =========================================================
    LOGDIS | gestao de contas
-   Adiciona um botao "Cargo/Setor" em cada usuario da lista
-   do painel de gestao. Permite trocar o perfil (cargo) e o
-   setor de contas ja criadas e das que forem criadas.
+   v2: inclui Checkout e separa Ressuprimento em Manha e
+   Tarde. Ao salvar, a pessoa entra automaticamente na sala
+   do setor escolhido e sai das salas dos outros setores.
    ========================================================= */
 (function () {
   "use strict";
@@ -17,11 +17,15 @@
 
   var SETORES = [
     ["geral", "Geral"],
-    ["ressuprimento", "Ressuprimento"],
+    ["ressuprimento_manha", "Ressuprimento (Manhã)"],
+    ["ressuprimento_tarde", "Ressuprimento (Tarde)"],
+    ["checkout", "Checkout"],
     ["picking", "Picking"],
     ["recebimento", "Recebimento"],
     ["expedicao", "Expedicao"]
   ];
+
+  var TURNOS = ["manha", "tarde", "noite"];
 
   function usuario() {
     try { return window.currentUser || currentUser || null; } catch (e) { return null; }
@@ -55,6 +59,17 @@
     return null;
   }
 
+  function refSalas() {
+    try { if (window.roomsRef) return window.roomsRef; } catch (e) {}
+    try { if (typeof roomsRef !== "undefined" && roomsRef) return roomsRef; } catch (e) {}
+    var d = db();
+    return d ? d.ref("salas") : null;
+  }
+
+  function norm(s) {
+    return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
   function nomeDaLinha(row) {
     var txt = (row.textContent || "").toLowerCase();
     var mapa = usuarios();
@@ -74,6 +89,64 @@
   function rotuloSetor(s) {
     for (var i = 0; i < SETORES.length; i++) if (SETORES[i][0] === s) return SETORES[i][1];
     return s || "Geral";
+  }
+
+  /* ---------- setor + turno ---------- */
+  function partesDoSetor(valor) {
+    var v = norm(valor).replace(/\s+/g, "_");
+    for (var i = 0; i < TURNOS.length; i++) {
+      var t = TURNOS[i];
+      if (v.length > t.length + 1 && v.slice(-t.length) === t && v.charAt(v.length - t.length - 1) === "_") {
+        return { base: v.slice(0, v.length - t.length - 1), turno: t };
+      }
+    }
+    return { base: v, turno: "" };
+  }
+
+  function setorConhecido(base) {
+    for (var i = 0; i < SETORES.length; i++) {
+      if (partesDoSetor(SETORES[i][0]).base === base) return true;
+    }
+    return false;
+  }
+
+  /* ---------- entra na sala do setor, sai das outras ---------- */
+  function vincularSalaDoSetor(nome, setor) {
+    var ref = refSalas();
+    if (!ref) return;
+
+    var alvo = partesDoSetor(setor);
+    if (!alvo.base || alvo.base === "geral") return;
+    if (!setorConhecido(alvo.base)) return;
+
+    var alvoNome = String(nome || "").toLowerCase();
+
+    ref.once("value").then(function (snap) {
+      var data = snap.val() || {};
+
+      Object.keys(data).forEach(function (k) {
+        var r = data[k] || {};
+        if (!r.name || r.dm) return;
+
+        var setorSala = norm(r.setor || "");
+        if (!setorSala) return;
+
+        var turnoSala = norm(r.turno || "");
+        var casa = (setorSala === alvo.base) && (!alvo.turno || turnoSala === alvo.turno);
+
+        var membros = r.members || {};
+        var ehMembro = false;
+        Object.keys(membros).forEach(function (m) {
+          if (String(m).toLowerCase() === alvoNome && membros[m]) ehMembro = true;
+        });
+
+        if (casa) {
+          if (!ehMembro) ref.child(k).child("members").child(nome).set(true);
+        } else if (setorSala === alvo.base && ehMembro) {
+          ref.child(k).child("members").child(nome).remove();
+        }
+      });
+    }).catch(function () {});
   }
 
   /* ---------- estilo ---------- */
@@ -149,8 +222,14 @@
     document.getElementById("gestao-nome").textContent = username;
     var selC = document.getElementById("gestao-cargo");
     var selS = document.getElementById("gestao-setor");
-    selC.value = String(u.role || "coletor").toLowerCase();
-    selS.value = String(u.setor || "geral").toLowerCase();
+    var cargo = String(u.role || "coletor").toLowerCase();
+    var setor = norm(u.setor || "geral");
+
+    if (!selC.querySelector('option[value="' + cargo + '"]')) cargo = "coletor";
+    if (!selS.querySelector('option[value="' + setor + '"]')) setor = "geral";
+
+    selC.value = cargo;
+    selS.value = setor;
     document.getElementById("gestao-back").classList.add("open");
   }
 
@@ -162,7 +241,7 @@
     var d = db();
     var ref = null;
     try { ref = (window.usersRef || usersRef).child(alvoAtual); } catch (e) {}
-    if (!ref && d) ref = d.ref("users").child(alvoAtual);
+    if (!ref && d) ref = d.ref("usuarios").child(alvoAtual);
     if (!ref) { avisar("Nao foi possivel salvar", "erro"); return; }
 
     ref.update({ role: cargo, setor: setor }).then(function () {
@@ -173,6 +252,7 @@
       }
       fechar();
       avisar(alvoAtual + " agora e " + rotuloCargo(cargo) + " - " + rotuloSetor(setor));
+      vincularSalaDoSetor(alvoAtual, setor);
       setTimeout(decorar, 120);
       try { if (typeof window.renderAdminUsers === "function") window.renderAdminUsers(); } catch (e) {}
     }).catch(function () {
@@ -195,7 +275,7 @@
       var u = usuarios()[nome] || {};
       var tag = document.createElement("span");
       tag.className = "gestao-tag";
-      tag.textContent = rotuloCargo(String(u.role || "").toLowerCase()) + " - " + rotuloSetor(String(u.setor || "geral").toLowerCase());
+      tag.textContent = rotuloCargo(String(u.role || "").toLowerCase()) + " - " + rotuloSetor(norm(u.setor || "geral"));
       row.appendChild(tag);
 
       var b = document.createElement("button");
