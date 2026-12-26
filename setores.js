@@ -1,6 +1,7 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v14: Recebimento em marrom.
+   v15: na tela de login troca "Utilizador" por "Usuário" e
+   "Palavra-passe" por "Senha".
    ========================================================= */
 (function () {
   "use strict";
@@ -8,6 +9,13 @@
   var VERDE = "#39ff9c";
   var VERMELHO = "#ff3b3b";
   var PLACEHOLDER = "Digite algo ou bipe um código...";
+  var TROCAS = {
+    "utilizador": "Usuário",
+    "utilizadores": "Usuários",
+    "palavra-passe": "Senha",
+    "palavra chave": "Senha",
+    "palavra-chave": "Senha"
+  };
   var selectRoomPreso = false;
   var iconesOk = false;
 
@@ -191,6 +199,45 @@
     }
   }
 
+  /* ---------- textos do login: Usuário e Senha ---------- */
+  function ehLogin(el) {
+    try {
+      if (el && el.closest && el.closest("#messages, .msg, #chat-screen, #chat-area, #mini-chat")) return false;
+    } catch (e) {}
+    return true;
+  }
+
+  function ajustarLogin() {
+    if (!document.body) return;
+    try {
+      var walker = document.createTreeWalker(document.body, 4, null, false);
+      var n;
+      while ((n = walker.nextNode())) {
+        var t = String(n.nodeValue || "");
+        var limpo = t.trim();
+        if (!limpo) continue;
+        var chave = norm(limpo);
+        if (TROCAS[chave] && ehLogin(n.parentNode)) {
+          n.nodeValue = t.replace(limpo, TROCAS[chave]);
+        }
+      }
+    } catch (e) {}
+
+    var campos = document.querySelectorAll("input, textarea");
+    for (var i = 0; i < campos.length; i++) {
+      var ph = campos[i].getAttribute("placeholder");
+      if (ph) {
+        var k = norm(ph);
+        if (TROCAS[k]) campos[i].setAttribute("placeholder", TROCAS[k]);
+      }
+      var al = campos[i].getAttribute("aria-label");
+      if (al) {
+        var ka = norm(al);
+        if (TROCAS[ka]) campos[i].setAttribute("aria-label", TROCAS[ka]);
+      }
+    }
+  }
+
   function guardarSelectRoom() {
     if (selectRoomPreso) return;
     if (typeof window.selectRoom !== "function") return;
@@ -233,6 +280,7 @@
     decorarHome();
     trocarIcones();
     ajustarPlaceholder();
+    ajustarLogin();
   }
 
   function observarTopo() {
