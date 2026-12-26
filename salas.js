@@ -1,8 +1,10 @@
 /* =========================================================
    LOGDIS | salas de setor + membros + online
-   v4: nomes em MAIUSCULO, botao "+" para escolher quem
-   participa da sala e botao de membros que mostra quem
-   esta na sala e quem esta online agora.
+   v5: corrige o laco infinito. O ciclo reescrevia o innerHTML
+   do botao de membros a cada execucao, o que disparava o
+   MutationObserver de novo sem parar e travava o navegador.
+   Agora o texto so e reescrito quando muda e o ciclo passa
+   por um intervalo curto de protecao.
    ========================================================= */
 (function () {
   "use strict";
@@ -21,6 +23,7 @@
   var alvoSala = null;
   var alvoMembros = null;
   var mapaOnline = {};
+  var cicloAgendado = false;
 
   function db() {
     try {
@@ -91,6 +94,7 @@
     var lista = document.getElementById("room-list");
     if (!lista) return;
     Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
+      if (item.dataset.escondida === "1") return;
       var id = item.dataset.room || item.dataset.id || "";
       var txt = item.textContent || "";
       if (String(id).toLowerCase() === "geral" || ehGeral(txt)) {
@@ -193,8 +197,7 @@
             if (!r.name) return;
             mapaSalas[soLetras(r.name)] = { id: k, name: r.name, members: r.members || {} };
           });
-          esconderGeral();
-          decorarBotoes();
+          agendarCiclo();
           if (alvoMembros) renderMembros();
         });
       } catch (e) {}
@@ -206,7 +209,7 @@
         d.__logdisOnline = true;
         d.ref("online").on("value", function (snap) {
           mapaOnline = snap.val() || {};
-          decorarBotoes();
+          agendarCiclo();
           if (alvoMembros) renderMembros();
         });
       } catch (e) {}
@@ -466,7 +469,13 @@
         });
         item.appendChild(memBtn);
       }
-      memBtn.innerHTML = '<b>' + on + '</b>/' + membros.length;
+
+      /* so reescreve quando o texto muda de verdade */
+      var txt = on + "/" + membros.length;
+      if (memBtn.dataset.txt !== txt) {
+        memBtn.dataset.txt = txt;
+        memBtn.innerHTML = '<b>' + on + '</b>/' + membros.length;
+      }
 
       if (item.dataset.salaBtn === "1") return;
       item.dataset.salaBtn = "1";
@@ -491,6 +500,16 @@
     decorarBotoes();
   }
 
+  /* protecao contra repeticao: um ciclo por vez, no maximo a cada 120ms */
+  function agendarCiclo() {
+    if (cicloAgendado) return;
+    cicloAgendado = true;
+    setTimeout(function () {
+      cicloAgendado = false;
+      ciclo();
+    }, 120);
+  }
+
   function iniciar() {
     estilos();
     esconderGeral();
@@ -500,13 +519,13 @@
 
     var lista = document.getElementById("room-list");
     if (lista) {
-      new MutationObserver(ciclo).observe(lista, { childList: true, subtree: true, characterData: true });
+      new MutationObserver(agendarCiclo).observe(lista, { childList: true, subtree: true });
     }
 
     setInterval(function () {
       ciclo();
       if (!feito) garantir();
-    }, 1500);
+    }, 2000);
   }
 
   window.LOGDIS = window.LOGDIS || {};
