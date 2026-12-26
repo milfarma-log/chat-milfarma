@@ -3,6 +3,8 @@
    v8: só assina as salas depois que o Firebase Auth confirma a
    sessão. Antes a escuta era registrada no carregamento (sem
    auth), morria com permission denied e a lista ficava vazia.
+   v9: botão "Sair" na própria tela quando a conta não tem
+   nenhuma sala liberada (o botão do cabeçalho fica atrás dela).
    ========================================================= */
 (function () {
   "use strict";
@@ -157,12 +159,15 @@
       "#home-logdis h2{margin:0;font-size:22px;font-weight:750;color:#eaf4f1;letter-spacing:.2px;text-align:center;}",
       "#home-logdis p{margin:0;font-size:13.5px;color:#86a39b;text-align:center;}",
       "#home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;width:min(900px,100%);}",
+      ".home-caixa{grid-column:1 / -1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;}",
       ".home-card{display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:16px;background:linear-gradient(180deg,#14211f,#0f1a18);border:1px solid rgba(255,255,255,.07);border-left:4px solid #2dd4a7;color:#eaf4f1;cursor:pointer;text-align:left;transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease;}",
       ".home-card:hover{transform:translateY(-2px);border-color:rgba(45,212,167,.5);box-shadow:0 14px 30px rgba(0,0,0,.45);}",
       ".home-card strong{font-size:15.5px;font-weight:750;text-transform:uppercase;letter-spacing:.5px;}",
       ".home-card span{font-size:11.5px;color:#86a39b;letter-spacing:.3px;}",
       ".home-card .home-on{color:#2dd4a7;font-weight:700;font-style:normal;}",
       ".home-vazio{font-size:13px;color:#86a39b;text-align:center;line-height:1.5;}",
+      ".home-sair{padding:10px 24px;border-radius:11px;background:transparent;border:1px solid rgba(255,59,59,.65);color:#ff6b6b;font-weight:700;font-size:13px;letter-spacing:.3px;cursor:pointer;}",
+      ".home-sair:hover{background:rgba(255,59,59,.12);border-color:#ff6b6b;color:#ff8a8a;}",
       "#room-list .room-item[data-escondida='1']{display:none!important;}"
     ].join("");
     document.head.appendChild(st);
@@ -179,6 +184,33 @@
     document.body.appendChild(h);
   }
 
+  /* ---------- sair da conta ---------- */
+  function sair() {
+    try {
+      if (window.LOGDIS && typeof window.LOGDIS.sair === "function") {
+        window.LOGDIS.sair();
+        return;
+      }
+    } catch (e) {}
+
+    try {
+      if (typeof firebase !== "undefined" && typeof firebase.auth === "function") {
+        var auth = firebase.auth();
+        if (auth.currentUser) auth.signOut().catch(function () {});
+      }
+    } catch (e) {}
+
+    try {
+      sessionStorage.removeItem("chat_session");
+      localStorage.removeItem("chat_session");
+      localStorage.removeItem("last_coletor_user");
+      localStorage.removeItem(CHAVE);
+      localStorage.removeItem(CHAVE_FB);
+    } catch (e) {}
+
+    setTimeout(function () { location.reload(); }, 200);
+  }
+
   function render() {
     var grid = document.getElementById("home-grid");
     if (!grid) return;
@@ -190,7 +222,24 @@
       var msg = (cargo === "admin")
         ? "Nenhuma sala encontrada. Crie uma sala no painel de gestão."
         : "Nenhuma sala liberada para a sua conta.<br>Fale com o administrador para ser adicionado a uma sala.";
-      grid.innerHTML = '<span class="home-vazio">' + msg + '</span>';
+
+      var caixa = document.createElement("div");
+      caixa.className = "home-caixa";
+
+      var aviso = document.createElement("span");
+      aviso.className = "home-vazio";
+      aviso.innerHTML = msg;
+      caixa.appendChild(aviso);
+
+      var botao = document.createElement("button");
+      botao.type = "button";
+      botao.id = "home-sair-btn";
+      botao.className = "home-sair";
+      botao.textContent = "Sair";
+      botao.addEventListener("click", sair);
+      caixa.appendChild(botao);
+
+      grid.appendChild(caixa);
       return;
     }
 
@@ -377,6 +426,7 @@
   window.LOGDIS.fecharHome = fecharHome;
   window.LOGDIS.irParaSala = entrar;
   window.LOGDIS.podeVerSala = podeVer;
+  window.LOGDIS.sair = sair;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
