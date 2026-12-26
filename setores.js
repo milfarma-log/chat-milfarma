@@ -1,8 +1,9 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v17: na tela de login esconde "LOGDIS", "Use a conta criada
-   pelo administrador." e "Pressione Enter para entrar", e deixa
-   o titulo "Entrar no Chat" em verde brilhante.
+   v18: corrige o ajustarLogin. A v17 subia de pai em pai e
+   escondia o cartao inteiro do login (tela preta). Agora so
+   esconde o proprio elemento de texto e nunca um bloco que
+   contenha campos, selects ou botoes.
    ========================================================= */
 (function () {
   "use strict";
@@ -215,6 +216,12 @@
     return true;
   }
 
+  function temCampos(el) {
+    try {
+      return Boolean(el && el.querySelector && el.querySelector("input, textarea, select, button"));
+    } catch (e) { return true; }
+  }
+
   function ajustarLogin() {
     if (!document.body) return;
     try {
@@ -225,30 +232,31 @@
         var limpo = t.trim();
         if (!limpo) continue;
         var chave = norm(limpo);
+        var pai = n.parentNode;
 
-        if (TROCAS[chave] && foraDoChat(n.parentNode)) {
+        if (TROCAS[chave] && foraDoChat(pai)) {
           n.nodeValue = t.replace(limpo, TROCAS[chave]);
           continue;
         }
 
-        if (LOGIN_ESCONDER.indexOf(chave) !== -1 && foraDoChat(n.parentNode)) {
-          var alvo = n.parentNode;
-          while (alvo && alvo.parentNode && alvo !== document.body && norm(alvo.textContent) === chave) {
-            if (alvo.parentNode === document.body) break;
+        if (LOGIN_ESCONDER.indexOf(chave) !== -1 && foraDoChat(pai) && pai && pai.nodeType === 1) {
+          var alvo = pai;
+          while (alvo.parentNode &&
+                 alvo.parentNode !== document.body &&
+                 alvo.parentNode.nodeType === 1 &&
+                 norm(alvo.parentNode.textContent) === chave &&
+                 !temCampos(alvo.parentNode)) {
             alvo = alvo.parentNode;
           }
-          if (alvo && alvo.style && alvo !== document.body) {
+          if (alvo !== document.body && alvo.style && !temCampos(alvo)) {
             alvo.style.setProperty("display", "none", "important");
           }
           continue;
         }
 
-        if (chave === "entrar no chat" && foraDoChat(n.parentNode)) {
-          var tit = n.parentNode;
-          if (tit && tit.nodeType === 1) {
-            tit.style.setProperty("color", VERDE, "important");
-            tit.style.setProperty("text-shadow", "0 0 10px rgba(57,255,156,.9), 0 0 26px rgba(57,255,156,.5)", "important");
-          }
+        if (chave === "entrar no chat" && foraDoChat(pai) && pai && pai.nodeType === 1) {
+          pai.style.setProperty("color", VERDE, "important");
+          pai.style.setProperty("text-shadow", "0 0 10px rgba(57,255,156,.9), 0 0 26px rgba(57,255,156,.5)", "important");
         }
       }
     } catch (e) {}
