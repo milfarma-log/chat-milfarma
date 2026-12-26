@@ -1,10 +1,9 @@
 /* =========================================================
    LOGDIS | corretor de título de sala
-   v2:
-   - intercepta selectRoom(id) sem nome: completa com o nome
-     real da sala (era o que gerava "🔒 undefined" no topo);
-   - corrige título que já esteja com "undefined";
-   - esconde da lista lateral sala sem nome que não é DM.
+   v2: intercepta selectRoom(id) sem nome e corrige o título
+   v3: o esconder da lista agora só mexe no que ELE escondeu
+   (dataset.fixOculta). Antes ele desfazia o "esconder Geral"
+   do salas.js, e o item piscava aparecendo e sumindo.
    ========================================================= */
 (function () {
   "use strict";
@@ -132,17 +131,20 @@
     if (!lista) return;
 
     Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
+      /* quem já foi escondido por outro script (ex.: "Geral" pelo salas.js) fica como está */
+      if (item.dataset.escondida === "1" && item.dataset.fixOculta !== "1") return;
+
       var id = idDoItem(item);
       var txt = String(item.textContent || "").toLowerCase();
       var invalido = (id && salaSemNome(id)) || txt.indexOf("undefined") !== -1;
 
       if (invalido) {
         item.style.display = "none";
-        item.dataset.escondida = "1";
+        item.dataset.fixOculta = "1";
         item.setAttribute("aria-hidden", "true");
-      } else if (item.dataset.escondida === "1") {
+      } else if (item.dataset.fixOculta === "1") {
         item.style.display = "";
-        delete item.dataset.escondida;
+        delete item.dataset.fixOculta;
         item.removeAttribute("aria-hidden");
       }
     });
