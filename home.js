@@ -1,10 +1,10 @@
 /* =========================================================
    LOGDIS | home de setores
    v8: só assina as salas depois que o Firebase Auth confirma a
-   sessão. Antes a escuta era registrada no carregamento (sem
-   auth), morria com permission denied e a lista ficava vazia.
-   v9: botão "Sair" na própria tela quando a conta não tem
-   nenhuma sala liberada (o botão do cabeçalho fica atrás dela).
+   sessão.
+   v9: botão "Sair" na tela quando a conta não tem sala.
+   v10: o botão "Sair" fica sempre visível na tela inicial,
+   no canto superior direito, com ou sem salas disponíveis.
    ========================================================= */
 (function () {
   "use strict";
@@ -168,6 +168,7 @@
       ".home-vazio{font-size:13px;color:#86a39b;text-align:center;line-height:1.5;}",
       ".home-sair{padding:10px 24px;border-radius:11px;background:transparent;border:1px solid rgba(255,59,59,.65);color:#ff6b6b;font-weight:700;font-size:13px;letter-spacing:.3px;cursor:pointer;}",
       ".home-sair:hover{background:rgba(255,59,59,.12);border-color:#ff6b6b;color:#ff8a8a;}",
+      ".home-sair-top{position:fixed;top:16px;right:16px;z-index:2;padding:9px 20px;backdrop-filter:blur(4px);}",
       "#room-list .room-item[data-escondida='1']{display:none!important;}"
     ].join("");
     document.head.appendChild(st);
@@ -178,10 +179,14 @@
     var h = document.createElement("div");
     h.id = "home-logdis";
     h.innerHTML =
+      '<button type="button" id="home-sair-btn" class="home-sair home-sair-top">Sair</button>' +
       '<h2>Chat Operacional</h2>' +
       '<p>Escolha o setor para entrar</p>' +
       '<div id="home-grid"></div>';
     document.body.appendChild(h);
+
+    var b = document.getElementById("home-sair-btn");
+    if (b) b.addEventListener("click", sair);
   }
 
   /* ---------- sair da conta ---------- */
@@ -230,14 +235,6 @@
       aviso.className = "home-vazio";
       aviso.innerHTML = msg;
       caixa.appendChild(aviso);
-
-      var botao = document.createElement("button");
-      botao.type = "button";
-      botao.id = "home-sair-btn";
-      botao.className = "home-sair";
-      botao.textContent = "Sair";
-      botao.addEventListener("click", sair);
-      caixa.appendChild(botao);
 
       grid.appendChild(caixa);
       return;
