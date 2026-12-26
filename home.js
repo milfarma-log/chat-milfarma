@@ -1,9 +1,11 @@
 /* =========================================================
    LOGDIS | home de setores
-   v3: abre sempre que a pessoa esta logada, sem depender
-   de currentUser nem de as salas ja terem carregado.
-   O overlay cobre a tela inteira, entao o chat nao precisa
-   ficar invisivel e a sala Geral nunca e selecionada.
+   v4: filtra as salas pela MESMA regra de permissao do app.
+   - admin: ve todas
+   - supervisor: ve todas, menos as criadas por admin
+   - lider: ve as do seu setor + as que participa
+   - pc / coletor: ve apenas as salas em que e membro
+   Antes mostrava todas as salas para qualquer conta.
    ========================================================= */
 (function () {
   "use strict";
@@ -24,6 +26,12 @@
     return null;
   }
 
+  function usuarios() {
+    try { if (window.allUsers) return window.allUsers; } catch (e) {}
+    try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
+    return {};
+  }
+
   function db() {
     try {
       if (typeof firebase !== "undefined" && firebase.database) return firebase.database();
@@ -35,7 +43,7 @@
     try { if (window.roomsRef) return window.roomsRef; } catch (e) {}
     try { if (typeof roomsRef !== "undefined" && roomsRef) return roomsRef; } catch (e) {}
     var d = db();
-    return d ? d.ref("rooms") : null;
+    return d ? d.ref("salas") : null;
   }
 
   function norm(s) {
@@ -49,6 +57,49 @@
     return t === "geral" || t === "chat geral" || t === "sala geral" || t.indexOf("geral") === 0;
   }
 
+  function setorDoUsuario(nome) {
+    var mapa = usuarios();
+    var achou = "";
+    Object.keys(mapa).forEach(function (k) {
+      if (String(k).toLowerCase() === String(nome).toLowerCase()) {
+        achou = norm((mapa[k] || {}).setor || "");
+      }
+    });
+    return achou;
+  }
+
+  /* ---------- mesma regra do app ---------- */
+  function podeVer(sala) {
+    var u = usuario();
+    if (!u || !sala) return false;
+
+    var cargo = String(u.role || "").toLowerCase();
+    var nome = String(u.username || "").toLowerCase();
+
+    if (cargo === "admin") return true;
+
+    var membros = sala.members || {};
+    var ehMembro = false;
+    Object.keys(membros).forEach(function (k) {
+      if (String(k).toLowerCase() === nome && membros[k]) ehMembro = true;
+    });
+    var ehCriador = String(sala.createdBy || "").toLowerCase() === nome;
+
+    if (ehMembro || ehCriador) return true;
+
+    if (cargo === "supervisor") {
+      return String(sala.createdByRole || "").toLowerCase() !== "admin";
+    }
+
+    if (cargo === "lider") {
+      var setorSala = norm(sala.setor || "");
+      var setorEu = setorDoUsuario(u.username);
+      return Boolean(setorSala) && Boolean(setorEu) && setorSala === setorEu;
+    }
+
+    return false;
+  }
+
   /* ---------- estilos ---------- */
   function estilos() {
     if (document.getElementById("home-css")) return;
@@ -57,15 +108,15 @@
     st.textContent = [
       "#home-logdis{position:fixed;inset:0;z-index:950;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px;background:radial-gradient(900px 500px at 20% -10%,rgba(45,212,167,.08),transparent 60%),#0a100f;overflow:auto;}",
       "#home-logdis.aberta{display:flex;}",
-      "#home-logdis h2{margin:0;font-size:22px;font-weight:750;color:#eaf4f1;letter-spacing:.2px;}",
-      "#home-logdis p{margin:0;font-size:13.5px;color:#86a39b;}",
+      "#home-logdis h2{margin:0;font-size:22px;font-weight:750;color:#eaf4f1;letter-spacing:.2px;text-align:center;}",
+      "#home-logdis p{margin:0;font-size:13.5px;color:#86a39b;text-align:center;}",
       "#home-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;width:min(900px,100%);}",
       ".home-card{display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:16px;background:linear-gradient(180deg,#14211f,#0f1a18);border:1px solid rgba(255,255,255,.07);border-left:4px solid #2dd4a7;color:#eaf4f1;cursor:pointer;text-align:left;transition:transform .12s ease,border-color .15s ease,box-shadow .15s ease;}",
       ".home-card:hover{transform:translateY(-2px);border-color:rgba(45,212,167,.5);box-shadow:0 14px 30px rgba(0,0,0,.45);}",
       ".home-card strong{font-size:15.5px;font-weight:750;text-transform:uppercase;letter-spacing:.5px;}",
       ".home-card span{font-size:11.5px;color:#86a39b;letter-spacing:.3px;}",
       ".home-card .home-on{color:#2dd4a7;font-weight:700;font-style:normal;}",
-      ".home-vazio{font-size:13px;color:#86a39b;}",
+      ".home-vazio{font-size:13px;color:#86a39b;text-align:center;line-height:1.5;}",
       "#room-list .room-item[data-escondida='1']{display:none!important;}"
     ].join("");
     document.head.appendChild(st);
@@ -89,7 +140,12 @@
     grid.innerHTML = "";
 
     if (!salas.length) {
-      grid.innerHTML = '<span class="home-vazio">Carregando salas...</span>';
+      var u = usuario();
+      var cargo = u ? String(u.role || "").toLowerCase() : "";
+      var msg = (cargo === "admin")
+        ? "Nenhuma sala encontrada. Crie uma sala no painel de gestão."
+        : "Nenhuma sala liberada para a sua conta.<br>Fale com o administrador para ser adicionado a uma sala.";
+      grid.innerHTML = '<span class="home-vazio">' + msg + '</span>';
       return;
     }
 
@@ -135,19 +191,27 @@
     return Object.keys(mapaOnline).some(function (o) { return String(o).toLowerCase() === k; });
   }
 
-  function aplicarOnline(data) {
-    var base = data || {};
-    salas.forEach(function (s) {
-      var r = base[s.id] || {};
-      var m = Object.keys(r.members || {});
-      s.membros = m.length;
-      s.online = m.filter(estaOnline).length;
-    });
-    render();
-  }
-
   function guardarFallback(id) {
     try { if (id) localStorage.setItem(CHAVE_FB, id); } catch (e) {}
+  }
+
+  function montarLista(data) {
+    var base = data || {};
+    var lista = [];
+    Object.keys(base).forEach(function (k) {
+      var r = base[k] || {};
+      if (!r.name || ehGeral(r.name) || k === "geral") return;
+      if (!podeVer(r)) return;
+      var m = Object.keys(r.members || {});
+      lista.push({
+        id: k,
+        name: r.name,
+        membros: m.length,
+        online: m.filter(estaOnline).length
+      });
+    });
+    lista.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    return lista;
   }
 
   function carregar() {
@@ -157,20 +221,7 @@
     assinado = true;
 
     ref.on("value", function (snap) {
-      var data = snap.val() || {};
-      salas = [];
-      Object.keys(data).forEach(function (k) {
-        var r = data[k] || {};
-        if (!r.name || ehGeral(r.name) || k === "geral") return;
-        var m = Object.keys(r.members || {});
-        salas.push({
-          id: k,
-          name: r.name,
-          membros: m.length,
-          online: m.filter(estaOnline).length
-        });
-      });
-      salas.sort(function (a, b) { return a.name.localeCompare(b.name); });
+      salas = montarLista(snap.val() || {});
       if (salas.length) guardarFallback(salas[0].id);
       render();
     });
@@ -179,9 +230,27 @@
     if (d) {
       d.ref("online").on("value", function (snap) {
         mapaOnline = snap.val() || {};
-        aplicarOnline();
+        salas.forEach(function (s) {
+          var ref2 = refSalas();
+        });
+        render();
       });
     }
+
+    /* quando os usuarios chegam, refaz a lista (o filtro de lider depende do setor) */
+    var tentativas = 0;
+    var relogioUsuarios = setInterval(function () {
+      tentativas++;
+      if (tentativas > 40) { clearInterval(relogioUsuarios); return; }
+      if (!usuario()) return;
+      var r2 = refSalas();
+      if (!r2) return;
+      clearInterval(relogioUsuarios);
+      r2.once("value").then(function (snap) {
+        salas = montarLista(snap.val() || {});
+        render();
+      }).catch(function () {});
+    }, 500);
   }
 
   /* ---------- decide ---------- */
@@ -222,6 +291,7 @@
   window.LOGDIS.abrirHome = abrirHome;
   window.LOGDIS.fecharHome = fecharHome;
   window.LOGDIS.irParaSala = entrar;
+  window.LOGDIS.podeVerSala = podeVer;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
