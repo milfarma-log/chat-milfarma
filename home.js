@@ -1,11 +1,6 @@
 /* =========================================================
    LOGDIS | home de setores
-   v4: filtra as salas pela MESMA regra de permissao do app.
-   - admin: ve todas
-   - supervisor: ve todas, menos as criadas por admin
-   - lider: ve as do seu setor + as que participa
-   - pc / coletor: ve apenas as salas em que e membro
-   Antes mostrava todas as salas para qualquer conta.
+   v5: o administrador nao entra na contagem de membros.
    ========================================================= */
 (function () {
   "use strict";
@@ -30,6 +25,18 @@
     try { if (window.allUsers) return window.allUsers; } catch (e) {}
     try { if (typeof allUsers !== "undefined" && allUsers) return allUsers; } catch (e) {}
     return {};
+  }
+
+  function ehAdminNome(nome) {
+    var mapa = usuarios();
+    var alvo = String(nome || "").toLowerCase();
+    var achou = false;
+    Object.keys(mapa).forEach(function (k) {
+      if (String(k).toLowerCase() === alvo) {
+        if (String((mapa[k] || {}).role || "").toLowerCase() === "admin") achou = true;
+      }
+    });
+    return achou;
   }
 
   function db() {
@@ -68,7 +75,6 @@
     return achou;
   }
 
-  /* ---------- mesma regra do app ---------- */
   function podeVer(sala) {
     var u = usuario();
     if (!u || !sala) return false;
@@ -100,7 +106,6 @@
     return false;
   }
 
-  /* ---------- estilos ---------- */
   function estilos() {
     if (document.getElementById("home-css")) return;
     var st = document.createElement("style");
@@ -122,7 +127,6 @@
     document.head.appendChild(st);
   }
 
-  /* ---------- tela ---------- */
   function montarHome() {
     if (document.getElementById("home-logdis")) return;
     var h = document.createElement("div");
@@ -185,7 +189,6 @@
     } catch (e) {}
   }
 
-  /* ---------- dados ---------- */
   function estaOnline(nome) {
     var k = String(nome || "").toLowerCase();
     return Object.keys(mapaOnline).some(function (o) { return String(o).toLowerCase() === k; });
@@ -195,6 +198,11 @@
     try { if (id) localStorage.setItem(CHAVE_FB, id); } catch (e) {}
   }
 
+  function membrosReais(sala) {
+    var m = (sala && sala.members) || {};
+    return Object.keys(m).filter(function (u) { return m[u] && !ehAdminNome(u); });
+  }
+
   function montarLista(data) {
     var base = data || {};
     var lista = [];
@@ -202,7 +210,7 @@
       var r = base[k] || {};
       if (!r.name || ehGeral(r.name) || k === "geral") return;
       if (!podeVer(r)) return;
-      var m = Object.keys(r.members || {});
+      var m = membrosReais(r);
       lista.push({
         id: k,
         name: r.name,
@@ -230,14 +238,10 @@
     if (d) {
       d.ref("online").on("value", function (snap) {
         mapaOnline = snap.val() || {};
-        salas.forEach(function (s) {
-          var ref2 = refSalas();
-        });
         render();
       });
     }
 
-    /* quando os usuarios chegam, refaz a lista (o filtro de lider depende do setor) */
     var tentativas = 0;
     var relogioUsuarios = setInterval(function () {
       tentativas++;
@@ -253,7 +257,6 @@
     }, 500);
   }
 
-  /* ---------- decide ---------- */
   function logado() {
     if (usuario()) return true;
     var login = document.getElementById("login-screen");
