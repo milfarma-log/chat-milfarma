@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v71
+   LOGDIS - Chat Operacional | service worker v72
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v71";
+const CACHE_NAME = "logdis-chat-v72";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=15">';
-const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=19"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=5"><\/script><script src="planilhas.js?v=2"><\/script><script src="online.js?v=1"><\/script><script src="grupo.js?v=1"><\/script><script src="acesso.js?v=1"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=2"><\/script><script src="seguranca.js?v=3"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=19"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=5"><\/script><script src="planilhas.js?v=2"><\/script><script src="online.js?v=1"><\/script><script src="grupo.js?v=1"><\/script><script src="acesso.js?v=1"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=2"><\/script><script src="seguranca.js?v=4"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -75,7 +75,7 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/online\.js(\?v=\d+)?/g, "online.js?v=1");
           novo = novo.replace(/grupo\.js(\?v=\d+)?/g, "grupo.js?v=1");
           novo = novo.replace(/acesso\.js(\?v=\d+)?/g, "acesso.js?v=1");
-          novo = novo.replace(/seguranca\.js(\?v=\d+)?/g, "seguranca.js?v=3");
+          novo = novo.replace(/seguranca\.js(\?v=\d+)?/g, "seguranca.js?v=4");
           novo = novo.replace(/diretas\.js(\?v=\d+)?/g, "diretas.js?v=2");
           if (novo.indexOf("efeitos.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
