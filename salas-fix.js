@@ -1,10 +1,11 @@
 /* =========================================================
    LOGDIS | corretor de sala
-   v3: só esconde o que ele mesmo escondeu
-   v4: lê allRooms sem ouvinte próprio
-   v5: o contador on/membros passa a considerar TAMBÉM quem
-   está online no setor da sala (antes só contava membros
-   explícitos em members, e a conta teste aparecia 0/0).
+   v6: contador on/membros
+     - identifica a sala pelo NOME quando o item não tem
+       data-room (o salas.js não coloca atributo);
+     - conta membros + quem está online no setor da sala;
+     - usa dataset.fixTxt e reescreve dataset.txt do salas.js
+       para ele não sobrescrever o número a cada ciclo.
    ========================================================= */
 (function () {
   "use strict";
@@ -121,7 +122,7 @@
     if (nome) topo.textContent = "\uD83D\uDCAC " + nome;
   }
 
-  /* ---------- contador on/membros ---------- */
+  /* ---------- identificar a sala de um item da lista ---------- */
   function idDoItem(item) {
     if (item.dataset.room) return item.dataset.room;
     if (item.dataset.id) return item.dataset.id;
@@ -131,44 +132,95 @@
     return "";
   }
 
-  function contagemSala(id, item) {
+  function idPorNome(texto) {
+    var t = norm(texto);
+    if (!t) return "";
+    var achou = "";
+    var melhor = 0;
+    Object.keys(mapa).forEach(function (k) {
+      var n = norm(mapa[k].name);
+      if (!n) return;
+      if (t.indexOf(n) !== -1 && n.length > melhor) {
+        melhor = n.length;
+        achou = k;
+      }
+    });
+    return achou;
+  }
+
+  function resolverId(item) {
+    var id = idDoItem(item);
+    if (id) return id;
+    return idPorNome(item.textContent || "");
+  }
+
+  /* ---------- contagem on/membros ---------- */
+  function nomesOnline() {
+    var on = onlineGlobais() || {};
+    var out = {};
+    Object.keys(on).forEach(function (k) {
+      var n = String((on[k] || {}).username || k).toLowerCase();
+      out[n] = true;
+    });
+    return out;
+  }
+
+  function contagemSala(id) {
     var r = mapa[id];
     if (!r) return null;
-
-    var membros = Object.keys(r.members || {}).filter(function (u) {
-      return (r.members || {})[u] && !ehAdmin(u);
-    });
 
     var on = onlineGlobais() || {};
     var users = usuariosGlobais() || {};
     var setorSala = setorNorm(r.setor || "");
     var turmaSala = norm(r.turno || "");
+    var online = nomesOnline();
 
-    var lista = membros.slice();
-    Object.keys(on).forEach(function (k) {
-      var nome = String((on[k] || {}).username || k);
-      if (ehAdmin(nome)) return;
-      if (lista.some(function (u) { return u.toLowerCase() === nome.toLowerCase(); })) return;
-
-      if (!setorSala) return;
-      var u = users[nome] || users[nome.toLowerCase()] || {};
-      var setorU = setorNorm(u.setor || "");
-      if (!setorU || setorU !== setorSala) return;
-
-      var turmaU = norm(u.turno || "");
-      if (turmaSala && turmaU && turmaSala !== turmaU) return;
-
-      lista.push(nome);
+    var membros = Object.keys(r.members || {}).filter(function (u) {
+      return (r.members || {})[u] && !ehAdmin(u);
     });
 
-    var onlineCount = lista.filter(function (u) {
-      return Object.keys(on).some(function (k) {
-        var nome = String((on[k] || {}).username || k);
-        return nome.toLowerCase() === u.toLowerCase();
-      });
-    }).length;
+    var lista = [];
+    var vistos = {};
 
-    return { on: onlineCount, total: lista.length };
+    function add(nome) {
+      var n = String(nome || "").trim();
+      if (!n) return;
+      var low = n.toLowerCase();
+      if (vistos[low] || ehAdmin(n)) return;
+      vistos[low] = true;
+      lista.push(n);
+    }
+
+    membros.forEach(add);
+
+    Object.keys(on).forEach(function (k) {
+      var nome = String((on[k] || {}).username || k);
+      var low = nome.toLowerCase();
+      if (vistos[low] || ehAdmin(nome)) return;
+
+      var u = users[nome] || users[low] || {};
+      var setorU = setorNorm(u.setor || "");
+      var turmaU = norm(u.turno || "");
+
+      if (setorSala) {
+        if (setorU !== setorSala) return;
+        if (turmaSala && turmaU && turmaSala !== turmaU) return;
+      } else {
+        if (setorU && setorU !== "geral") return;
+      }
+
+      add(nome);
+    });
+
+    var onCount = lista.filter(function (u) { return online[u.toLowerCase()]; }).length;
+    var onMembros = membros.filter(function (u) { return online[u.toLowerCase()]; }).length;
+
+    return {
+      on: onCount,
+      total: lista.length,
+      /* valor que o salas.js calcula sozinho (só membros) */
+      txtSala: onMembros + "/" + membros.length
+    };
   }
 
   function atualizarContadores() {
@@ -176,17 +228,21 @@
     if (!lista) return;
 
     Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
-      var id = idDoItem(item);
+      var id = resolverId(item);
       if (!id) return;
-      var c = contagemSala(id, item);
+      var c = contagemSala(id);
       if (!c) return;
 
       var btn = item.querySelector(".sala-mem-btn");
       if (!btn) return;
+
       var txt = c.on + "/" + c.total;
-      if (btn.dataset.txt === txt) return;
-      btn.dataset.txt = txt;
-      btn.innerHTML = '<b>' + c.on + '</b>/' + c.total;
+      if (btn.dataset.fixTxt !== txt) {
+        btn.dataset.fixTxt = txt;
+        btn.innerHTML = "<b>" + c.on + "</b>/" + c.total;
+      }
+      /* deixa o dataset do salas.js igual ao que ele espera, para ele não reescrever */
+      btn.dataset.txt = c.txtSala;
     });
   }
 
@@ -198,7 +254,7 @@
     Array.prototype.slice.call(lista.querySelectorAll(".room-item")).forEach(function (item) {
       if (item.dataset.escondida === "1" && item.dataset.fixOculta !== "1") return;
 
-      var id = idDoItem(item);
+      var id = resolverId(item);
       var txt = String(item.textContent || "").toLowerCase();
       var invalido = (id && salaSemNome(id)) || txt.indexOf("undefined") !== -1;
 
@@ -258,6 +314,19 @@
 
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.nomeDaSala = nomeDe;
+  window.LOGDIS.diagContadores = function () {
+    var out = { __online: Object.keys(onlineGlobais() || {}) };
+    Object.keys(mapa).forEach(function (k) {
+      out[k] = {
+        nome: mapa[k].name,
+        setor: mapa[k].setor,
+        turno: mapa[k].turno,
+        membros: Object.keys(mapa[k].members || {}).length,
+        contagem: contagemSala(k)
+      };
+    });
+    return out;
+  };
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
