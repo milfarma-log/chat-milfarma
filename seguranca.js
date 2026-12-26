@@ -1,33 +1,22 @@
 /* =========================================================
-   LOGDIS | Autenticação + Cloud Functions
-   v3: criar conta, redefinir senha e excluir utilizador passam
-   pelas Cloud Functions (Admin SDK). Se as funções não
-   responderem, cai no caminho antigo para não travar.
+   LOGDIS | Autenticação (Firebase Auth) — sem Cloud Functions
+   v4: tudo roda no cliente (plano Spark, sem Blaze).
+   - login por usuário + senha, migração automática das contas
+     antigas e sessão restaurada pelo Firebase Auth;
+   - criar conta: app secundário do Auth (não derruba a sessão);
+   - excluir: remove o perfil (o login passa a ser bloqueado);
+   - redefinir senha de outra pessoa: indisponível sem Blaze.
    ========================================================= */
 (function () {
   "use strict";
 
   var DOMINIO = "@logdis.app";
   var URL_AUTH = "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js";
-  var URL_FUNCTIONS = "https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js";
-  var REGIAO = "us-central1";
-
   var sdkPronto = null;
-  var funcsPronto = null;
   var entrando = false;
   var restaurado = false;
 
   function emailDe(u) { return String(u) + DOMINIO; }
-
-  function carregarScript(src) {
-    return new Promise(function (resolve, reject) {
-      var s = document.createElement("script");
-      s.src = src;
-      s.onload = function () { resolve(); };
-      s.onerror = function () { reject(new Error("sdk")); };
-      document.head.appendChild(s);
-    });
-  }
 
   function carregarSDK() {
     if (sdkPronto) return sdkPronto;
@@ -35,25 +24,13 @@
       try {
         if (window.firebase && typeof firebase.auth === "function") return resolve();
       } catch (e) {}
-      carregarScript(URL_AUTH).then(resolve).catch(reject);
+      var s = document.createElement("script");
+      s.src = URL_AUTH;
+      s.onload = function () { resolve(); };
+      s.onerror = function () { reject(new Error("sdk")); };
+      document.head.appendChild(s);
     });
     return sdkPronto;
-  }
-
-  function carregarFunctions() {
-    if (funcsPronto) return funcsPronto;
-    funcsPronto = carregarSDK().then(function () {
-      if (window.firebase && typeof firebase.functions === "function") return;
-      return carregarScript(URL_FUNCTIONS);
-    });
-    return funcsPronto;
-  }
-
-  function chamarFuncao(nome, dados) {
-    return carregarFunctions().then(function () {
-      var fn = firebase.app().functions(REGIAO).httpsCallable(nome);
-      return fn(dados || {}).then(function (r) { return r && r.data ? r.data : {}; });
-    });
   }
 
   function normalizar(v) {
@@ -80,7 +57,7 @@
     el.style.background = ok ? "rgba(34,197,94,0.12)" : "rgba(239,68,68,0.12)";
   }
 
-  /* ---------- hash antigo (migração de contas existentes) ---------- */
+  /* ---------- hash antigo (só para migrar contas existentes) ---------- */
   var ITER = 150000;
   var PREFIXO = "pbkdf2$";
   var TEM_SUBTLE = false;
@@ -139,6 +116,34 @@
     return (await sha256Hex(pass)) === g;
   }
 
+  /* ---------- app secundário (cria conta sem derrubar a sessão) ---------- */
+  async function appSecundario() {
+    var nome = "sec" + Date.now() + Math.floor(Math.random() * 1000);
+    var app = firebase.initializeApp(firebaseConfig, nome);
+    try { await app.auth().setPersistence(firebase.auth.Auth.Persistence.NONE); } catch (e) {}
+    return app;
+  }
+
+  async function criarNoAuth(user, pass) {
+    var app = await appSecundario();
+    try {
+      var cred = await app.auth().createUserWithEmailAndPassword(emailDe(user), pass);
+      return { uid: cred.user.uid };
+    } finally {
+      try { await app.delete(); } catch (e) {}
+    }
+  }
+
+  async function entrarNoAuth(user, pass) {
+    var app = await appSecundario();
+    try {
+      var cred = await app.auth().signInWithEmailAndPassword(emailDe(user), pass);
+      return { uid: cred.user.uid };
+    } finally {
+      try { await app.delete(); } catch (e) {}
+    }
+  }
+
   /* ---------- migração de conta antiga ---------- */
   async function tentarMigracao(user, pass) {
     try {
@@ -151,12 +156,7 @@
       if (!confere) return false;
 
       try {
-        var app = firebase.initializeApp(firebaseConfig, "sec" + Date.now());
-        try {
-          await app.auth().createUserWithEmailAndPassword(emailDe(user), pass);
-        } finally {
-          try { await app.delete(); } catch (e) {}
-        }
+        await criarNoAuth(user, pass);
       } catch (e) {
         if (!e || e.code !== "auth/email-already-in-use") return false;
       }
@@ -193,8 +193,6 @@
 
     restaurado = true;
     window.loginSuccess(user, dados.role);
-
-    chamarFuncao("sincronizarPerfil", {}).catch(function () {});
   }
 
   /* ---------- login ---------- */
@@ -298,7 +296,7 @@
     }
   }
 
-  /* ---------- criar conta (Cloud Function) ---------- */
+  /* ---------- criar conta ---------- */
   async function criarConta() {
     var msg = document.getElementById("admin-user-msg");
     var inpUser = document.getElementById("new-username");
@@ -306,57 +304,81 @@
     var selRole = document.getElementById("new-role");
     var selSetor = document.getElementById("new-setor");
     var inpExib = document.getElementById("new-displayname");
-
-    var username = normalizar(inpUser ? inpUser.value : "");
-    var pass = inpPass ? inpPass.value : "";
-    var role = selRole ? selRole.value : "coletor";
-    var setor = selSetor ? selSetor.value : "geral";
-    var exib = inpExib ? String(inpExib.value || "").trim() : "";
-
-    if (!username || pass.length < 6) {
-      erro(msg, "Utilizador inválido ou palavra-passe menor que 6 caracteres.");
-      return;
-    }
+    var eu = usuarioAtual();
 
     try {
-      var r = await chamarFuncao("criarUsuario", {
+      await carregarSDK();
+      if (!eu) { erro(msg, "Sessão expirada. Entre novamente."); return; }
+
+      var username = normalizar(inpUser ? inpUser.value : "");
+      var pass = inpPass ? inpPass.value : "";
+      var role = selRole ? selRole.value : "coletor";
+      var setor = selSetor ? selSetor.value : "geral";
+      var exib = inpExib ? String(inpExib.value || "").trim() : "";
+
+      if (eu.role === "lider" && (role === "admin" || role === "supervisor" || role === "lider")) {
+        role = "coletor";
+      }
+
+      if (!username || pass.length < 4) {
+        erro(msg, "Utilizador inválido ou palavra-passe menor que 4 caracteres.");
+        return;
+      }
+      if (pass.length < 6) {
+        erro(msg, "Use uma palavra-passe com pelo menos 6 caracteres.");
+        return;
+      }
+
+      var existente = await refUsuarios().child(username).once("value");
+      if (existente.exists()) { erro(msg, "Esse utilizador já existe."); return; }
+
+      var uid = null;
+      try {
+        var criado = await criarNoAuth(username, pass);
+        uid = criado.uid;
+      } catch (e) {
+        if (!e || e.code !== "auth/email-already-in-use") {
+          erro(msg, "Não foi possível criar a conta de acesso.");
+          return;
+        }
+        try {
+          var antigo = await entrarNoAuth(username, pass);
+          uid = antigo.uid;
+        } catch (e2) {
+          erro(msg, "Esse utilizador já existe na autenticação com outra senha.");
+          return;
+        }
+      }
+
+      var dados = {
         username: username,
-        password: pass,
         role: role,
+        uid: uid,
         setor: setor,
-        displayName: exib
-      });
+        createdBy: eu.username,
+        createdAt: firebase.database.ServerValue.TIMESTAMP
+      };
+      if (exib) dados.displayName = exib;
+
+      await refUsuarios().child(username).set(dados);
 
       if (inpUser) inpUser.value = "";
       if (inpPass) inpPass.value = "";
       if (inpExib) inpExib.value = "";
-      erro(msg, 'Conta "' + username + '" (' + (r.role || role) + ') criada!', true);
+      erro(msg, 'Conta "' + username + '" (' + role + ') criada!', true);
     } catch (e) {
-      erro(msg, (e && e.message) || "Não foi possível criar a conta.");
-    }
-  }
-
-  /* ---------- redefinir senha de outra pessoa ---------- */
-  async function redefinirSenha(username) {
-    var nova = prompt('Nova palavra-passe para "' + username + '" (mínimo 6):');
-    if (!nova) return;
-    if (nova.length < 6) { alert("A palavra-passe precisa de pelo menos 6 caracteres."); return; }
-
-    try {
-      await chamarFuncao("redefinirSenha", { username: username, password: nova });
-      alert('Palavra-passe de "' + username + '" alterada!');
-    } catch (e) {
-      alert((e && e.message) || "Não foi possível alterar a palavra-passe.");
+      erro(msg, "Não foi possível criar a conta.");
     }
   }
 
   /* ---------- excluir utilizador ---------- */
   async function excluirUsuario(username) {
     try {
-      await chamarFuncao("excluirUsuario", { username: username });
-      try { firebase.database().ref("online/" + username).remove(); } catch (e) {}
+      await refUsuarios().child(username).remove();
+      try { await firebase.database().ref("online/" + username).remove(); } catch (e) {}
+      alert('Acesso de "' + username + '" bloqueado e perfil removido.');
     } catch (e) {
-      alert((e && e.message) || "Não foi possível excluir o utilizador.");
+      alert("Não foi possível excluir o utilizador.");
     }
   }
 
@@ -377,11 +399,10 @@
 
   interceptar("#users-list button", function (b) {
     var txt = String(b.textContent || "").trim();
-    var row = b.closest(".user-row");
-    var nome = row && row.dataset ? row.dataset.perfilUser : null;
-
     if (txt !== "Trocar Senha" && txt !== "Excluir") return;
 
+    var row = b.closest(".user-row");
+    var nome = row && row.dataset ? row.dataset.perfilUser : null;
     if (!nome) {
       var g = (window.allUsers || {});
       var conteudo = row ? String(row.textContent || "").toLowerCase() : "";
@@ -392,11 +413,12 @@
     if (!nome) return;
 
     if (txt === "Trocar Senha") {
-      redefinirSenha(nome);
-    } else {
-      if (!confirm('Excluir o utilizador "' + nome + '"? Isso remove o acesso e o perfil.')) return;
-      excluirUsuario(nome);
+      alert('A troca de senha de outra pessoa precisa do plano Blaze do Firebase. Peça a "' + nome + '" para entrar e usar o menu Senha, ou redefina no Console: Authentication → Usuários.');
+      return;
     }
+
+    if (!confirm('Excluir o utilizador "' + nome + '"? O acesso dele será bloqueado.')) return;
+    excluirUsuario(nome);
   });
 
   interceptar("#logout-btn", async function () {
@@ -427,7 +449,10 @@
 
         try {
           var snap = await refUsuarios().child(user).once("value");
-          if (!snap.exists()) return;
+          if (!snap.exists()) {
+            try { await firebase.auth().signOut(); } catch (e) {}
+            return;
+          }
           var dados = snap.val() || {};
           var patch = {};
           if (dados.uid !== u.uid) patch.uid = u.uid;
@@ -448,7 +473,6 @@
   window.LOGDIS.senhaHash = criarHash;
   window.LOGDIS.verificarSenha = verificar;
   window.LOGDIS.restaurarSessao = restaurarSessao;
-  window.LOGDIS.chamarFuncao = chamarFuncao;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", restaurarSessao);
