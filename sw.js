@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v77
+   LOGDIS - Chat Operacional | service worker v78
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v77";
+const CACHE_NAME = "logdis-chat-v78";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=15">';
-const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="salas-fix.js?v=1"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=19"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=5"><\/script><script src="planilhas.js?v=2"><\/script><script src="online.js?v=1"><\/script><script src="grupo.js?v=1"><\/script><script src="acesso.js?v=1"><\/script><script src="home.js?v=10"><\/script><script src="diretas.js?v=2"><\/script><script src="seguranca.js?v=5"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=2"><\/script><script src="salas.js?v=11"><\/script><script src="salas-fix.js?v=2"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=19"><\/script><script src="setores-usuario.js?v=1"><\/script><script src="perfil.js?v=5"><\/script><script src="planilhas.js?v=2"><\/script><script src="online.js?v=1"><\/script><script src="grupo.js?v=1"><\/script><script src="acesso.js?v=1"><\/script><script src="home.js?v=11"><\/script><script src="diretas.js?v=2"><\/script><script src="seguranca.js?v=5"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -65,10 +65,10 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/efeitos\.js(\?v=\d+)?/g, "efeitos.js?v=14");
           novo = novo.replace(/gestao\.js(\?v=\d+)?/g, "gestao.js?v=2");
           novo = novo.replace(/salas\.js(\?v=\d+)?/g, "salas.js?v=11");
-          novo = novo.replace(/salas-fix\.js(\?v=\d+)?/g, "salas-fix.js?v=1");
+          novo = novo.replace(/salas-fix\.js(\?v=\d+)?/g, "salas-fix.js?v=2");
           novo = novo.replace(/leve\.js(\?v=\d+)?/g, "leve.js?v=2");
           novo = novo.replace(/menu\.js(\?v=\d+)?/g, "menu.js?v=1");
-          novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=10");
+          novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=11");
           novo = novo.replace(/setores\.js(\?v=\d+)?/g, "setores.js?v=19");
           novo = novo.replace(/setores-usuario\.js(\?v=\d+)?/g, "setores-usuario.js?v=1");
           novo = novo.replace(/perfil\.js(\?v=\d+)?/g, "perfil.js?v=5");
