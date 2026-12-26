@@ -38,9 +38,10 @@ jobs:
               '  <script src="gestao.js?v=1">' + fech,
               '  <script src="salas.js?v=5">' + fech,
               '  <script src="leve.js?v=1">' + fech,
+              '  <script src="home.js?v=1">' + fech,
           ]
 
-          chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js", "leve.js")
+          chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js", "leve.js", "home.js")
 
           linhas = [l for l in html.splitlines() if not any(k in l for k in chaves)]
 
@@ -72,6 +73,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): incluir leve.js (modo leve)"
+            git commit -m "chore(index): incluir home.js (home de setores)"
             git push
           fi
