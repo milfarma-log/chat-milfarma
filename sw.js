@@ -1,9 +1,9 @@
 /* =========================================================
-   LOGDIS - Chat Operacional | service worker v43
+   LOGDIS - Chat Operacional | service worker v44
    ========================================================= */
-const CACHE_NAME = "logdis-chat-v43";
+const CACHE_NAME = "logdis-chat-v44";
 const INJETAR_CSS = '<link rel="stylesheet" href="efeitos.css?v=15">';
-const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=1"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=2"><\/script><script src="home.js?v=6"><\/script>';
+const INJETAR_JS = '<script src="efeitos.js?v=14"><\/script><script src="gestao.js?v=1"><\/script><script src="salas.js?v=11"><\/script><script src="leve.js?v=2"><\/script><script src="menu.js?v=1"><\/script><script src="setores.js?v=2"><\/script><script src="home.js?v=7"><\/script><script src="diretas.js?v=1"><\/script>';
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -13,7 +13,7 @@ self.addEventListener("install", (event) => {
         cache.addAll([
           "./", "./?mini=1", "./redesign.css", "./permissoes.js", "./visual.js",
           "./efeitos.css", "./efeitos.js", "./gestao.js", "./salas.js", "./leve.js",
-          "./menu.js", "./home.js", "./setores.js"
+          "./menu.js", "./home.js", "./setores.js", "./diretas.js"
         ])
       )
       .catch(() => {})
@@ -66,12 +66,13 @@ self.addEventListener("fetch", (event) => {
           novo = novo.replace(/salas\.js(\?v=\d+)?/g, "salas.js?v=11");
           novo = novo.replace(/leve\.js(\?v=\d+)?/g, "leve.js?v=2");
           novo = novo.replace(/menu\.js(\?v=\d+)?/g, "menu.js?v=1");
-          novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=6");
+          novo = novo.replace(/home\.js(\?v=\d+)?/g, "home.js?v=7");
           novo = novo.replace(/setores\.js(\?v=\d+)?/g, "setores.js?v=2");
+          novo = novo.replace(/diretas\.js(\?v=\d+)?/g, "diretas.js?v=1");
           if (novo.indexOf("efeitos.css") === -1 && novo.indexOf("</head>") !== -1) {
             novo = novo.replace("</head>", INJETAR_CSS + "</head>");
           }
-          if (novo.indexOf("setores.js") === -1 && novo.indexOf("</body>") !== -1) {
+          if (novo.indexOf("diretas.js") === -1 && novo.indexOf("</body>") !== -1) {
             novo = novo.replace("</body>", INJETAR_JS + "</body>");
           }
           return new Response(novo, {
