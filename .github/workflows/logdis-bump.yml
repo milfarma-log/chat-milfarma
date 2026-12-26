@@ -36,11 +36,11 @@ jobs:
               '  <script src="visual.js?v=4">' + fech,
               '  <script src="efeitos.js?v=14">' + fech,
               '  <script src="gestao.js?v=1">' + fech,
-              '  <script src="salas.js?v=9">' + fech,
+              '  <script src="salas.js?v=10">' + fech,
               '  <script src="leve.js?v=2">' + fech,
               '  <script src="menu.js?v=1">' + fech,
               '  <script src="setores.js?v=1">' + fech,
-              '  <script src="home.js?v=4">' + fech,
+              '  <script src="home.js?v=5">' + fech,
           ]
 
           chaves = ("redesign.css", "efeitos.css", "permissoes.js", "visual.js", "efeitos.js", "gestao.js", "salas.js", "leve.js", "menu.js", "setores.js", "home.js")
@@ -75,6 +75,6 @@ jobs:
           if git diff --cached --quiet; then
             echo "Nada a commitar."
           else
-            git commit -m "chore(index): setores.js + salas.js v=9"
+            git commit -m "chore(index): salas.js v=10 e home.js v=5 (admin fora da contagem)"
             git push
           fi
