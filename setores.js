@@ -1,10 +1,12 @@
 /* =========================================================
-   LOGDIS | avatar por setor
-   v3: carrega tambem o setores-usuario.js (lista de setores do
-   Painel do Administrador + entrada automatica na sala).
+   LOGDIS | avatar por setor + cor do texto
+   v4: texto principal passa de branco para VERDE BRILHANTE
+   (mensagens, nomes, titulo da sala, lista de salas e membros).
    ========================================================= */
 (function () {
   "use strict";
+
+  var VERDE = "#39ff9c";
 
   var ICONES = {
     caixas: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v9"/>',
@@ -59,8 +61,24 @@
     st.textContent = [
       ".setor-av{width:24px;height:24px;flex:0 0 24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:2px solid var(--sc);background:rgba(255,255,255,.06);box-shadow:0 0 8px -2px var(--sc);vertical-align:middle;}",
       ".setor-av svg{width:13px;height:13px;fill:none;stroke:var(--sc);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}",
-      ".setor-nome{font:inherit;font-weight:inherit;color:inherit;letter-spacing:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-transform:lowercase !important;}",
+      ".setor-nome{font:inherit;font-weight:inherit;letter-spacing:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-transform:lowercase !important;color:" + VERDE + " !important;}",
       ".setor-nome::first-letter{text-transform:uppercase !important;}",
+
+      /* ---------- texto em verde brilhante ---------- */
+      "#messages .msg{color:" + VERDE + " !important;}",
+      "#messages .msg > div{color:" + VERDE + " !important;}",
+      "#messages .msg .order-chat-num{color:" + VERDE + " !important;}",
+      "#messages .msg .order-chat-sub{color:" + VERDE + " !important;}",
+      ".msg-meta strong,.msg .msg-meta strong,.msg-meta,.msg .msg-meta{color:" + VERDE + " !important;}",
+      ".online-user-item .name,#users-list .user-row strong,#online-modal-list .user-row strong,.history-meta strong{color:" + VERDE + " !important;}",
+      "#current-room-name{color:" + VERDE + " !important;}",
+      "#header-title{color:" + VERDE + " !important;}",
+      "#room-list .room-item{color:" + VERDE + " !important;}",
+      ".home-card strong,.home-card .setor-nome{color:" + VERDE + " !important;}",
+      ".sala-head strong,#sala-nome,#memb-nome,#gestao-nome,.sala-user span,.memb-nome{color:" + VERDE + " !important;}",
+      "#mini-chat-messages .msg{color:" + VERDE + " !important;}",
+      "#mini-chat-title{color:" + VERDE + " !important;}",
+
       "#room-list .room-item > span.setor-linha{display:flex !important;align-items:center !important;gap:8px !important;min-width:0 !important;max-width:100% !important;overflow:hidden !important;text-overflow:clip !important;}",
       "#current-room-name.setor-linha{display:inline-flex !important;align-items:center !important;gap:8px !important;}",
       ".home-card strong.setor-linha{display:flex !important;align-items:center !important;gap:8px !important;min-width:0 !important;}",
@@ -117,7 +135,6 @@
     });
   }
 
-  /* ---------- carrega a camada de setores do usuario ---------- */
   function carregarExtra() {
     if (document.querySelector('script[src*="setores-usuario.js"]')) return;
     var s = document.createElement("script");
@@ -165,6 +182,7 @@
 
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.setorDoNome = function (n) { return achar(n); };
+  window.LOGDIS.corDoTexto = VERDE;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
