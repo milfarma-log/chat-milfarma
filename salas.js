@@ -1,8 +1,8 @@
 /* =========================================================
    LOGDIS | salas de setor + membros + online
-   v6: carrega home.js e leve.js por conta propria (nao
-   depende mais do index.html ter as tags), corrige o titulo
-   "undefined" da sala e bloqueia a selecao da sala Geral.
+   v7: corrige a sobreposicao. A linha da sala agora reserva
+   espaco a direita para o contador e o botao +, e o nome
+   trunca com reticencias em vez de passar por baixo deles.
    ========================================================= */
 (function () {
   "use strict";
@@ -289,9 +289,14 @@
     st.id = "salas-css";
     st.textContent = [
       ".msg-meta strong,.msg .msg-meta strong,.online-user-item .name,#users-list .user-row strong,#online-modal-list .user-row strong,.history-meta strong,.sala-user span,.memb-nome,#gestao-nome{text-transform:uppercase !important;letter-spacing:.4px;}",
-      ".sala-add-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:8px;border:1px solid rgba(45,212,167,.4);background:rgba(45,212,167,.14);color:#b9f7e6;font-size:15px;line-height:1;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;}",
+
+      /* --- correcao da sobreposicao na linha da sala --- */
+      "#room-list .room-item{position:relative !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:0 !important;padding-right:78px !important;overflow:hidden !important;}",
+      "#room-list .room-item > span:first-child{display:block !important;min-width:0 !important;max-width:100% !important;flex:0 1 auto !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}",
+
+      ".sala-add-btn{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:24px;height:24px;border-radius:8px;border:1px solid rgba(45,212,167,.4);background:rgba(45,212,167,.14);color:#b9f7e6;font-size:15px;line-height:1;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;z-index:3;}",
       ".sala-add-btn:hover{background:rgba(45,212,167,.3);border-color:#2dd4a7;}",
-      ".sala-mem-btn{position:absolute;right:38px;top:50%;transform:translateY(-50%);height:24px;padding:0 7px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#a9c2bb;font-size:10.5px;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;gap:4px;}",
+      ".sala-mem-btn{position:absolute;right:38px;top:50%;transform:translateY(-50%);height:24px;padding:0 7px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#a9c2bb;font-size:10.5px;font-weight:700;line-height:1;cursor:pointer;display:inline-flex;align-items:center;gap:4px;z-index:3;}",
       ".sala-mem-btn:hover{border-color:rgba(45,212,167,.5);color:#b9f7e6;background:rgba(45,212,167,.12);}",
       ".sala-mem-btn b{color:#2dd4a7;}",
       ".sala-back{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(3,8,7,.72);backdrop-filter:blur(4px);z-index:720;}",
@@ -315,7 +320,8 @@
       ".memb-vazio{padding:14px 6px;font-size:12.5px;color:#86a39b;text-align:center;}",
       ".sala-acoes{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid rgba(255,255,255,.06);}",
       ".sala-salvar{height:38px;padding:0 18px;border-radius:11px;border:none;background:linear-gradient(180deg,#2dd4a7,#12a37f);color:#052a22;font-weight:800;font-size:13px;cursor:pointer;}",
-      ".sala-cancelar{height:38px;padding:0 14px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#eaf4f1;font-size:13px;cursor:pointer;}"
+      ".sala-cancelar{height:38px;padding:0 14px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);color:#eaf4f1;font-size:13px;cursor:pointer;}",
+      "@media (max-width:700px){#room-list .room-item{padding-right:70px !important;}}"
     ].join("");
     document.head.appendChild(st);
   }
