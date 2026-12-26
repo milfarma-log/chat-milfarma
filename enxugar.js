@@ -1,10 +1,11 @@
 /* =========================================================
    LOGDIS | enxugar banda
+   v1.1: teste de autorizacao — nenhuma mudanca de comportamento.
    v1:
    - limita a leitura de mensagens da sala a 50 itens
      (o index pede 100; cada mensagem pode trazer anexo em
-     base64, e o histórico inteiro é rebaixado a cada carga);
-   - comprime imagens com mais força antes de enviar
+     base64, e o historico inteiro e rebaixado a cada carga);
+   - comprime imagens com mais forca antes de enviar
      (800px, qualidade 0.6, em vez de 1024px / 0.72).
    ========================================================= */
 (function () {
@@ -33,7 +34,7 @@
     } catch (e) { return false; }
   }
 
-  /* ---------- comprime imagem com mais força ---------- */
+  /* ---------- comprime imagem com mais forca ---------- */
   function comprimir(file, callback) {
     var reader = new FileReader();
     reader.onload = function (e) {
