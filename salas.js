@@ -1,8 +1,8 @@
 /* =========================================================
    LOGDIS | salas de setor + membros + online
-   v8: a criacao automatica das salas acontece UMA UNICA VEZ
-   (marcada no navegador). Depois disso, o que o admin apagar
-   fica apagado. Checkout Picking saiu da lista de salas.
+   v9: carrega tambem o setores.js (avatar por setor), entao
+   os cadeados viram icones de setor mesmo sem service worker
+   e sem a tag no index.html.
    ========================================================= */
 (function () {
   "use strict";
@@ -95,6 +95,7 @@
 
   function carregarCamadas() {
     carregarCamada("leve.js");
+    carregarCamada("setores.js");
     setTimeout(function () { carregarCamada("home.js"); }, 150);
   }
 
@@ -200,8 +201,6 @@
         }
       });
 
-      /* a criacao automatica so acontece uma vez: depois disso,
-         o que o admin apagar fica apagado */
       var ehAdmin = String(u.role || "").toLowerCase() === "admin";
       if (ehAdmin && !jaSemeou()) {
         marcarSemeou();
