@@ -1,8 +1,8 @@
 /* =========================================================
    LOGDIS | salas de setor + membros + online
-   v7: corrige a sobreposicao. A linha da sala agora reserva
-   espaco a direita para o contador e o botao +, e o nome
-   trunca com reticencias em vez de passar por baixo deles.
+   v8: a criacao automatica das salas acontece UMA UNICA VEZ
+   (marcada no navegador). Depois disso, o que o admin apagar
+   fica apagado. Checkout Picking saiu da lista de salas.
    ========================================================= */
 (function () {
   "use strict";
@@ -10,11 +10,11 @@
   var ALVOS = [
     { nome: "Ressuprimento (Manhã)", setor: "ressuprimento", turno: "manha" },
     { nome: "Ressuprimento (Tarde)", setor: "ressuprimento", turno: "tarde" },
-    { nome: "Checkout Picking", setor: "picking", turno: "" },
     { nome: "Recebimento", setor: "recebimento", turno: "" },
     { nome: "Expedição", setor: "expedicao", turno: "" }
   ];
 
+  var CHAVE_SEED = "logdis_salas_seed_v1";
   var feito = false;
   var indoParaSala = false;
   var mapaSalas = {};
@@ -74,6 +74,14 @@
       }
     } catch (e) {}
     console.log(msg);
+  }
+
+  function jaSemeou() {
+    try { return localStorage.getItem(CHAVE_SEED) === "1"; } catch (e) { return false; }
+  }
+
+  function marcarSemeou() {
+    try { localStorage.setItem(CHAVE_SEED, "1"); } catch (e) {}
   }
 
   /* ---------- carrega as camadas que faltam no index.html ---------- */
@@ -167,7 +175,7 @@
     setTimeout(function () { indoParaSala = false; }, 1500);
   }
 
-  /* ---------- remove a Geral e cria as salas de setor ---------- */
+  /* ---------- remove a Geral e cria as salas de setor UMA VEZ ---------- */
   function garantir() {
     var d = db();
     var u = usuario();
@@ -192,7 +200,11 @@
         }
       });
 
-      if (String(u.role || "").toLowerCase() === "admin") {
+      /* a criacao automatica so acontece uma vez: depois disso,
+         o que o admin apagar fica apagado */
+      var ehAdmin = String(u.role || "").toLowerCase() === "admin";
+      if (ehAdmin && !jaSemeou()) {
+        marcarSemeou();
         ALVOS.forEach(function (a) {
           if (porNome[soLetras(a.nome)]) return;
           var novo = ref.push();
@@ -290,7 +302,6 @@
     st.textContent = [
       ".msg-meta strong,.msg .msg-meta strong,.online-user-item .name,#users-list .user-row strong,#online-modal-list .user-row strong,.history-meta strong,.sala-user span,.memb-nome,#gestao-nome{text-transform:uppercase !important;letter-spacing:.4px;}",
 
-      /* --- correcao da sobreposicao na linha da sala --- */
       "#room-list .room-item{position:relative !important;display:flex !important;align-items:center !important;justify-content:flex-start !important;gap:0 !important;padding-right:78px !important;overflow:hidden !important;}",
       "#room-list .room-item > span:first-child{display:block !important;min-width:0 !important;max-width:100% !important;flex:0 1 auto !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important;}",
 
