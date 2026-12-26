@@ -1,7 +1,8 @@
 /* =========================================================
    LOGDIS | home de setores
-   v7: carrega o diretas.js e restringe as salas de conversa
-   direta (dm) aos dois participantes.
+   v8: só assina as salas depois que o Firebase Auth confirma a
+   sessão. Antes a escuta era registrada no carregamento (sem
+   auth), morria com permission denied e a lista ficava vazia.
    ========================================================= */
 (function () {
   "use strict";
@@ -15,6 +16,7 @@
   var mapaUsuarios = {};
   var ultimoSnapshot = null;
   var assinado = false;
+  var esperandoAuth = false;
 
   function usuario() {
     try {
@@ -124,7 +126,7 @@
     var cargo = String(u.role || "").toLowerCase();
     var nome = String(u.username || "").toLowerCase();
 
-    /* conversa direta: so quem participa enxerga */
+    /* conversa direta: só quem participa enxerga */
     if (sala.dm) return ehMembro(sala, nome);
 
     if (cargo === "admin") return true;
@@ -266,7 +268,28 @@
     render();
   }
 
-  function carregar() {
+  /* ---------- sessão do Firebase Auth ---------- */
+  function authPronto(cb) {
+    try {
+      if (typeof firebase === "undefined" || typeof firebase.auth !== "function") {
+        setTimeout(function () { authPronto(cb); }, 400);
+        return;
+      }
+      var auth = firebase.auth();
+      if (auth.currentUser) return cb(true);
+      if (esperandoAuth) return;
+      esperandoAuth = true;
+      var cancelar = auth.onAuthStateChanged(function (u) {
+        esperandoAuth = false;
+        try { cancelar(); } catch (e) {}
+        cb(Boolean(u));
+      });
+    } catch (e) {
+      esperandoAuth = false;
+    }
+  }
+
+  function assinar() {
     if (assinado) return;
     var ref = refSalas();
     if (!ref) return;
@@ -277,6 +300,10 @@
       salas = montarLista(ultimoSnapshot);
       if (salas.length) guardarFallback(salas[0].id);
       render();
+    }, function () {
+      /* sem permissão ainda: volta a tentar quando o auth concluir */
+      assinado = false;
+      setTimeout(function () { carregar(); }, 1500);
     });
 
     var d = db();
@@ -294,6 +321,13 @@
         recalcular();
       });
     }
+  }
+
+  function carregar() {
+    if (assinado) return;
+    authPronto(function (ok) {
+      if (ok) assinar();
+    });
   }
 
   function logado() {
