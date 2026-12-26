@@ -1,12 +1,15 @@
 /* =========================================================
    LOGDIS | avatar por setor + cor do texto
-   v4: texto principal passa de branco para VERDE BRILHANTE
-   (mensagens, nomes, titulo da sala, lista de salas e membros).
+   v5: o cadeado nao volta mais ao trocar de sala. O selectRoom
+   do index.html escreve "\uD83D\uDD12 nome" toda vez; aqui a
+   funcao e interceptada e o avatar e redesenhado na hora, e o
+   titulo fica observado por MutationObserver.
    ========================================================= */
 (function () {
   "use strict";
 
   var VERDE = "#39ff9c";
+  var selectRoomPreso = false;
 
   var ICONES = {
     caixas: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v9"/>',
@@ -64,7 +67,6 @@
       ".setor-nome{font:inherit;font-weight:inherit;letter-spacing:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;text-transform:lowercase !important;color:" + VERDE + " !important;}",
       ".setor-nome::first-letter{text-transform:uppercase !important;}",
 
-      /* ---------- texto em verde brilhante ---------- */
       "#messages .msg{color:" + VERDE + " !important;}",
       "#messages .msg > div{color:" + VERDE + " !important;}",
       "#messages .msg .order-chat-num{color:" + VERDE + " !important;}",
@@ -135,6 +137,25 @@
     });
   }
 
+  /* ---------- impede o cadeado de voltar ao trocar de sala ---------- */
+  function guardarSelectRoom() {
+    if (selectRoomPreso) return;
+    if (typeof window.selectRoom !== "function") return;
+    selectRoomPreso = true;
+    var orig = window.selectRoom;
+    window.selectRoom = function () {
+      var r = orig.apply(this, arguments);
+      try { decorarTopo(); } catch (e) {}
+      setTimeout(function () {
+        try { decorarTopo(); decorarLista(); } catch (e) {}
+      }, 0);
+      setTimeout(function () {
+        try { decorarTopo(); decorarLista(); } catch (e) {}
+      }, 60);
+      return r;
+    };
+  }
+
   function carregarExtra() {
     if (document.querySelector('script[src*="setores-usuario.js"]')) return;
     var s = document.createElement("script");
@@ -145,14 +166,27 @@
 
   function ciclo() {
     estilos();
+    guardarSelectRoom();
     decorarLista();
     decorarTopo();
     decorarHome();
   }
 
+  function observarTopo() {
+    var el = document.getElementById("current-room-name");
+    if (!el || el.__setorObs) return;
+    el.__setorObs = true;
+    try {
+      new MutationObserver(function () { decorarTopo(); }).observe(el, {
+        childList: true, characterData: true, subtree: true
+      });
+    } catch (e) {}
+  }
+
   function iniciar() {
     ciclo();
     carregarExtra();
+    observarTopo();
 
     var alvos = ["room-list", "home-grid"];
     alvos.forEach(function (id) {
@@ -166,6 +200,7 @@
     var obsGeral = new MutationObserver(function () {
       var el = document.getElementById("room-list");
       var hg = document.getElementById("home-grid");
+      var topo = document.getElementById("current-room-name");
       if (el && !el.__setorObs) {
         el.__setorObs = true;
         try { new MutationObserver(ciclo).observe(el, { childList: true, subtree: true }); } catch (e) {}
@@ -174,6 +209,7 @@
         hg.__setorObs = true;
         try { new MutationObserver(ciclo).observe(hg, { childList: true, subtree: true }); } catch (e) {}
       }
+      if (topo) observarTopo();
     });
     try { obsGeral.observe(document.body, { childList: true, subtree: false }); } catch (e) {}
 
