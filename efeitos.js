@@ -1,45 +1,13 @@
 /* =========================================================
-   LOGDIS | efeitos de anel + avatar por setor
-   v13: usa o no "usuarios" (onde o app guarda os perfis).
-   Antes gravava em "users", por isso a foto importada e o
-   avatar escolhido nunca ficavam salvos no perfil.
+   LOGDIS | efeitos de anel + foto de perfil
+   v14: sem grade de avatares prontos. O avatar e so a foto
+   importada (opcional) ou as iniciais; os efeitos do anel
+   continuam. Le e grava no no "usuarios".
    ========================================================= */
 (function () {
   "use strict";
 
-  var BASE_AV = "https://generated-images.adapta.one/italo23henrique%40gmail.com/01a2ae6d-f9f5-718b-a1c0-963e8f9b9bcb/";
-  var SUF_Q = "Z_Original_user_intent_A_perfectly_square_image_div.png";
-  var SUF_R = "Z_Original_user_intent_An_image_divided_into_a_2_co.png";
-
-  function q(hora) { return { u: BASE_AV + "2026-12-25T" + hora + SUF_Q, c: 2, r: 2 }; }
-  function s6(hora) { return { u: BASE_AV + "2026-12-25T" + hora + SUF_R, c: 2, r: 3 }; }
-
-  var FOLHAS = {
-    admin: {
-      m: [ q("23-24-37-200"), s6("23-35-07-737") ],
-      h: [ q("23-27-09-091"), s6("23-35-07-575") ]
-    },
-    lider: {
-      m: [ q("23-25-01-923"), s6("23-35-07-901") ],
-      h: [ q("23-27-10-986"), s6("23-35-07-417") ]
-    },
-    supervisor: {
-      m: [ q("23-25-02-876"), s6("23-35-07-256") ],
-      h: [ q("23-27-10-480"), s6("23-35-54-804") ]
-    },
-    pc: {
-      m: [ q("23-25-02-634"), s6("23-35-55-517") ],
-      h: [ q("23-27-10-182"), s6("23-35-55-832") ]
-    },
-    coletor: {
-      m: [ q("23-25-02-121"), s6("23-35-56-008") ],
-      h: [ q("23-27-09-904"), s6("23-35-55-369") ]
-    }
-  };
-
-  var TOTAL_AV = 20;
   var MASCARA = [2, 3, 4, 5, 9, 10, 13, 14, 19, 20, 22, 23, 26, 27, 30, 46, 47, 48];
-  var POR_CARGO = { admin: 1, lider: 10, supervisor: 46, pc: 22, coletor: 27 };
   var CORES = { admin: "#f5c542", lider: "#38bdf8", supervisor: "#7c3aed", pc: "#22d3ee", coletor: "#4ade80" };
   var COR_PADRAO = "#2dd4a7";
   var NOMES = [
@@ -55,16 +23,13 @@
     "Radar", "Eclipse", "Anel de energia", "Particulas orbitando", "Sinal de notificacao"
   ];
   var PREFIXO = "chat_fx_";
-  var PREFIXO_AV = "chat_av_";
   var PREFIXO_IMG = "chat_avi_";
 
   var mapa = {};
   var cargos = {};
-  var mapaAv = {};
   var mapaAvImg = {};
   var atual = null;
   var meu = null;
-  var meuAv = null;
   var meuAvImg = null;
   var inscrito = false;
 
@@ -75,7 +40,6 @@
     return null;
   }
 
-  /* no correto dos perfis: "usuarios" (o app usa esse nome) */
   function refUsuarios() {
     try { if (window.usersRef) return window.usersRef; } catch (e) {}
     try { if (typeof usersRef !== "undefined" && usersRef) return usersRef; } catch (e) {}
@@ -107,12 +71,6 @@
   }
   function gravarLocal(u, n) {
     try { localStorage.setItem(PREFIXO + u, String(n)); } catch (e) {}
-  }
-  function lerAvLocal(u) {
-    try { var v = localStorage.getItem(PREFIXO_AV + u); return v ? parseInt(v, 10) : null; } catch (e) { return null; }
-  }
-  function gravarAvLocal(u, n) {
-    try { localStorage.setItem(PREFIXO_AV + u, String(n)); } catch (e) {}
   }
   function lerImgLocal(u) {
     try { return localStorage.getItem(PREFIXO_IMG + u) || null; } catch (e) { return null; }
@@ -153,31 +111,6 @@
     return tag ? tag.textContent.trim().toLowerCase() : "";
   }
 
-  function posicaoDaGrade(n, cargo) {
-    var f = FOLHAS[cargo];
-    if (!f) return null;
-    var idx = n - 1;
-    if (idx < 0 || idx >= TOTAL_AV) return null;
-
-    var grupo = idx < 10 ? f.m : f.h;
-    var local = idx % 10;
-
-    var folha, i;
-    if (local < 4) { folha = grupo[0]; i = local; }
-    else { folha = grupo[1]; i = local - 4; }
-    if (!folha) return null;
-
-    var col = i % folha.c;
-    var row = Math.floor(i / folha.c);
-
-    return {
-      url: folha.u,
-      size: (folha.c * 100) + "% " + (folha.r * 100) + "%",
-      x: (col * 100) + "%",
-      y: (row * (100 / (folha.r - 1))) + "%"
-    };
-  }
-
   function assinarUsuarios() {
     if (inscrito) return;
     var ref = refUsuarios();
@@ -188,28 +121,21 @@
         var data = snap.val() || {};
         var novo = {};
         var novosCargos = {};
-        var novosAv = {};
         var novasImgs = {};
         Object.keys(data).forEach(function (k) {
           var u = data[k];
           if (!u) return;
           var chave = String(k).toLowerCase();
           if (u.efeito) novo[chave] = parseInt(u.efeito, 10);
-          if (u.avatar) novosAv[chave] = parseInt(u.avatar, 10);
           if (u.avatarImg) novasImgs[chave] = String(u.avatarImg);
           if (u.role) novosCargos[chave] = String(u.role).toLowerCase();
         });
         mapa = novo;
         cargos = novosCargos;
-        mapaAv = novosAv;
         mapaAvImg = novasImgs;
         if (atual && meu === null && mapa[atual.toLowerCase()]) {
           meu = mapa[atual.toLowerCase()];
           gravarLocal(atual, meu);
-        }
-        if (atual && meuAv === null && mapaAv[atual.toLowerCase()]) {
-          meuAv = mapaAv[atual.toLowerCase()];
-          gravarAvLocal(atual, meuAv);
         }
         if (atual && meuAvImg === null && mapaAvImg[atual.toLowerCase()]) {
           meuAvImg = mapaAvImg[atual.toLowerCase()];
@@ -220,27 +146,11 @@
     } catch (e) { inscrito = false; }
   }
 
-  function aplicarAvatar(el, nome, cargo) {
+  function aplicarFoto(el, nome) {
     var chave = (nome || "").toLowerCase();
     var img = (nome && mapaAvImg[chave]) || (nome && atual && chave === atual.toLowerCase() ? meuAvImg : null);
 
-    if (img) {
-      var marcaImg = "img" + img.length + img.slice(-16);
-      if (el.dataset.av !== marcaImg || !el.style.backgroundImage || el.style.backgroundImage === "none") {
-        el.style.backgroundImage = 'url("' + img + '")';
-        el.style.backgroundSize = "cover";
-        el.style.backgroundPosition = "center";
-        el.style.backgroundRepeat = "no-repeat";
-        el.style.color = "transparent";
-        el.style.textShadow = "none";
-        el.dataset.av = marcaImg;
-      }
-      return;
-    }
-
-    var n = (nome && mapaAv[chave]) || (nome && atual && chave === atual.toLowerCase() ? meuAv : null);
-
-    if (!n) {
+    if (!img) {
       if (el.dataset.av) {
         el.style.backgroundImage = "";
         el.style.backgroundSize = "";
@@ -250,20 +160,15 @@
       return;
     }
 
-    var pos = posicaoDaGrade(n, cargo);
-    if (!pos) return;
-
-    var marca = String(n) + cargo;
-    var semImagem = !el.style.backgroundImage || el.style.backgroundImage === "none";
-
-    if (el.dataset.av !== marca || semImagem) {
-      el.style.backgroundImage = 'url("' + pos.url + '")';
-      el.style.backgroundSize = pos.size;
-      el.style.backgroundPosition = pos.x + " " + pos.y;
+    var marcaImg = "img" + img.length + img.slice(-16);
+    if (el.dataset.av !== marcaImg || !el.style.backgroundImage || el.style.backgroundImage === "none") {
+      el.style.backgroundImage = 'url("' + img + '")';
+      el.style.backgroundSize = "cover";
+      el.style.backgroundPosition = "center";
       el.style.backgroundRepeat = "no-repeat";
       el.style.color = "transparent";
       el.style.textShadow = "none";
-      el.dataset.av = marca;
+      el.dataset.av = marcaImg;
     }
   }
 
@@ -272,7 +177,7 @@
 
     var nome = nomeDe(el).toLowerCase();
     var cargo = cargoDe(el) || (nome && cargos[nome]) || "";
-    var n = (nome && mapa[nome]) || POR_CARGO[cargo] || 1;
+    var n = (nome && mapa[nome]) || 1;
 
     if (el.dataset.fx !== String(n)) {
       el.classList.remove("fx-m");
@@ -287,7 +192,7 @@
     el.style.backgroundColor = cor;
     el.style.color = textoDoCargo(cargo);
 
-    aplicarAvatar(el, nome, cargo);
+    aplicarFoto(el, nome);
   }
 
   function decorar() {
@@ -295,7 +200,6 @@
     if (u && u !== atual) {
       atual = u;
       meu = lerLocal(u);
-      meuAv = lerAvLocal(u);
       meuAvImg = lerImgLocal(u);
       assinarUsuarios();
       try {
@@ -307,15 +211,6 @@
               meu = parseInt(v, 10);
               mapa[u.toLowerCase()] = meu;
               gravarLocal(u, meu);
-              decorar();
-            }
-          });
-          ref.child(u).child("avatar").once("value", function (snap) {
-            var v = snap.val();
-            if (v) {
-              meuAv = parseInt(v, 10);
-              mapaAv[u.toLowerCase()] = meuAv;
-              gravarAvLocal(u, meuAv);
               decorar();
             }
           });
@@ -334,7 +229,7 @@
     document.querySelectorAll(".avatar-iniciais").forEach(aplicar);
   }
 
-  /* ---------- avatar importado ---------- */
+  /* ---------- foto de perfil ---------- */
   function redimensionar(file, cb) {
     var reader = new FileReader();
     reader.onload = function () {
@@ -402,7 +297,7 @@
     avisar("Foto removida");
   }
 
-  /* ---------- painel de escolha ---------- */
+  /* ---------- painel ---------- */
   function fecharPainel() {
     var b = document.getElementById("fx-modal");
     if (b) b.classList.remove("open");
@@ -411,14 +306,8 @@
   function marcarSelecionado() {
     var grid = document.getElementById("fx-grid");
     if (grid) {
-      grid.querySelectorAll(".fx-opt:not(.fx-avopt)").forEach(function (o) {
+      grid.querySelectorAll(".fx-opt").forEach(function (o) {
         o.classList.toggle("sel", String(meu) === o.dataset.n);
-      });
-    }
-    var avGrid = document.getElementById("fx-av-grid");
-    if (avGrid) {
-      avGrid.querySelectorAll(".fx-avopt").forEach(function (o) {
-        o.classList.toggle("sel", !meuAvImg && String(meuAv) === o.dataset.a);
       });
     }
     var imp = document.getElementById("fx-imp-btn");
@@ -445,65 +334,6 @@
     avisar("Efeito " + n + " escolhido: " + NOMES[n - 1]);
   }
 
-  function escolherAvatar(n) {
-    n = parseInt(n, 10);
-    if (!(n >= 1 && n <= TOTAL_AV)) return;
-    meuAv = n;
-    if (atual) {
-      gravarAvLocal(atual, n);
-      mapaAv[atual.toLowerCase()] = n;
-    }
-    var ref = refUsuarios();
-    if (ref && atual) {
-      try { ref.child(atual).child("avatar").set(n); } catch (e) {}
-    }
-    document.querySelectorAll(".avatar-iniciais").forEach(function (el) {
-      el.dataset.av = "";
-      el.style.backgroundImage = "";
-    });
-    decorar();
-    marcarSelecionado();
-    fecharPainel();
-    avisar("Avatar " + n + " escolhido");
-  }
-
-  function montarGrupo(wrap, titulo, inicio, cargo, cor) {
-    var t = document.createElement("div");
-    t.className = "fx-avgroup-title";
-    t.textContent = titulo;
-    wrap.appendChild(t);
-
-    var grid = document.createElement("div");
-    grid.className = "fx-av-grid";
-    wrap.appendChild(grid);
-
-    for (var n = inicio; n < inicio + 10; n++) {
-      var pos = posicaoDaGrade(n, cargo);
-      if (!pos) continue;
-      var op = document.createElement("button");
-      op.type = "button";
-      op.className = "fx-avopt";
-      op.dataset.a = String(n);
-      op.title = "Avatar " + n;
-      op.innerHTML =
-        '<span class="fx-avimg" style="background-image:url(\'' + pos.url + '\');background-size:' + pos.size + ';background-position:' + pos.x + ' ' + pos.y + ';border-color:' + cor + ';"></span>';
-      grid.appendChild(op);
-    }
-
-    grid.addEventListener("click", function (e) {
-      var b = e.target.closest ? e.target.closest(".fx-avopt") : null;
-      if (b) escolherAvatar(b.dataset.a);
-    });
-  }
-
-  function montarGradeAvatares(wrap) {
-    var cargo = cargoAtual();
-    var cor = corDoCargo(cargo);
-    if (!FOLHAS[cargo]) return;
-    montarGrupo(wrap, "Mulheres", 1, cargo, cor);
-    montarGrupo(wrap, "Homens", 11, cargo, cor);
-  }
-
   function montarPainel() {
     if (document.getElementById("fx-modal")) return;
 
@@ -511,9 +341,9 @@
     back.id = "fx-modal";
     back.className = "fx-backdrop";
     back.innerHTML =
-      '<div class="fx-modal" role="dialog" aria-modal="true" aria-label="Escolher avatar e efeito">' +
+      '<div class="fx-modal" role="dialog" aria-modal="true" aria-label="Foto e efeito do avatar">' +
         '<div class="fx-head">' +
-          '<div><strong>Efeito do avatar</strong><br><span>Escolha um avatar, importe uma foto ou troque o efeito do anel</span></div>' +
+          '<div><strong>Foto e efeito do avatar</strong><br><span>Importe uma foto (opcional) e escolha o efeito do anel</span></div>' +
           '<button type="button" class="fx-close" aria-label="Fechar">&times;</button>' +
         '</div>' +
         '<div class="fx-scroll">' +
@@ -523,8 +353,7 @@
             '<button type="button" class="fx-btn-imp" id="fx-imp-btn">Importar foto</button>' +
             '<button type="button" class="fx-btn-rem" id="fx-rem-btn">Remover foto</button>' +
           '</div>' +
-          '<div class="fx-sec-title">Avatar do seu perfil</div>' +
-          '<div class="fx-av-wrap" id="fx-av-grid"></div>' +
+          '<div class="fx-dica">Sem foto, o avatar mostra as suas iniciais.</div>' +
           '<div class="fx-sec-title">Efeito do anel</div>' +
           '<div class="fx-busca-wrap"><input id="fx-busca" class="fx-busca" type="search" placeholder="Buscar efeito..." aria-label="Buscar efeito"></div>' +
           '<div class="fx-grid" id="fx-grid"></div>' +
@@ -556,8 +385,6 @@
       var b = e.target.closest ? e.target.closest(".fx-opt") : null;
       if (b) escolher(b.dataset.n);
     });
-
-    montarGradeAvatares(back.querySelector("#fx-av-grid"));
 
     var input = back.querySelector("#fx-file");
     var botaoImp = back.querySelector("#fx-imp-btn");
@@ -603,7 +430,7 @@
     b.type = "button";
     b.className = "logdis-menu-item";
     b.id = "fx-menu-btn";
-    b.textContent = "Avatar e efeito";
+    b.textContent = "Foto e efeito do avatar";
     b.addEventListener("click", function () {
       menu.classList.remove("open");
       abrirPainel();
@@ -627,11 +454,9 @@
 
   window.LOGDIS = window.LOGDIS || {};
   window.LOGDIS.setEfeito = function (n) { escolher(n); return true; };
-  window.LOGDIS.setAvatar = function (n) { escolherAvatar(n); return true; };
   window.LOGDIS.abrirEfeitos = abrirPainel;
   window.LOGDIS.coresPorPerfil = CORES;
   window.LOGDIS.listaEfeitos = function () { return NOMES.slice(); };
-  window.LOGDIS.folhasAvatar = FOLHAS;
 
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", iniciar);
