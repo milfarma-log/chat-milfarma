@@ -15,7 +15,7 @@ Envie para a `main`. O GitHub Pages publica em cerca de um minuto e o `sw.js` co
 | :-- | :-- |
 | `index.html` | Todas as telas e janelas |
 | `css/app.css` | Todo o visual. As cores ficam em `:root`, no começo |
-| `css/aneis.css` | Efeitos animados do avatar |
+| `css/efeitos-avatar.css` | Efeitos do avatar. A lista de nomes fica em `js/avatar.js` |
 | `js/util.js` | Textos, datas, ícones, avisos, janelas e confirmação |
 | `js/regras.js` | Cargos, setores e **quem pode fazer o quê** (`PERMISSOES`) |
 | `js/base.js` | Firebase, estado, presença, derrubada, som e menu |

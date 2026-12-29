@@ -1,31 +1,32 @@
-/* LOGDIS | avatar: iniciais ou foto, com anel animado opcional.
+/* LOGDIS | avatar: iniciais ou foto, com efeito opcional.
    Foto e efeito ficam no perfil da pessoa (usuarios/<login>). */
 "use strict";
 
-const EFEITOS = [
-  "Pulso radial", "Arco único", "Arcos opostos", "Três arcos", "Pontilhado andando",
-  "Espessura pulsante", "Encolher e voltar", "Anel duplo", "Setores piscando", "Faixa clara",
-  "Tremor de contorno", "Contorno orgânico", "Arco de 300 graus", "Falhas girando", "Duas cores",
-  "Espessura em degraus", "Brilho interno", "Aura externa", "Degradê diagonal", "Oito traços",
-  "Feixe diagonal", "Reflexo girando", "Luzes opostas", "Neon falhando", "Flash duplo",
-  "Canto iluminado", "Luz com cauda", "Leitor horizontal", "Leitor vertical", "Luz quicando",
-  "Pêndulo", "Flutuação", "Respiração", "Inclinação 3D", "Vira ao contrario",
-  "Tremor de entrada", "Zoom de foco", "Salto", "Vibração sutil", "Órbita",
-  "Holograma", "Chuva de pixels", "Ruído", "Glitch", "Estática de TV",
-  "Radar", "Eclipse", "Anel de energia", "Partículas orbitando", "Sinal de notificação"
-];
-/* efeitos desenhados com gradiente precisam da mascara de anel */
-const COM_MASCARA = new Set([2, 3, 4, 5, 9, 10, 13, 14, 19, 20, 22, 23, 26, 27, 30, 46, 47, 48]);
+/* grupo > [chave gravada no perfil, nome na tela, classes de base em efeitos-avatar.css] */
+const EFEITOS = {
+  Discretos: [["contorno", "Contorno"], ["marca", "LOGDIS", "fx-anel"], ["respiro", "Respiro", "fx-anel"], ["cometa", "Cometa", "fx-anel"], ["orbita", "Órbita"], ["sonar", "Sonar"]],
+  Cores: [["aurora", "Aurora", "fx-anel fx-cor"], ["poente", "Pôr do sol", "fx-anel fx-cor"], ["espectro", "Arco-íris", "fx-anel fx-cor"], ["ouro", "Ouro", "fx-anel fx-cor"], ["cromo", "Cromado", "fx-anel fx-cor"], ["neon", "Neon"]],
+  Especiais: [["brasa", "Fogo", "fx-anel"], ["gelo", "Gelo", "fx-desenho"], ["raio", "Raio", "fx-desenho"], ["onda", "Água", "fx-anel"], ["estrelas", "Estrelas", "fx-desenho"], ["mira", "Mira", "fx-anel"], ["louros", "Louros", "fx-desenho"], ["flores", "Flores", "fx-desenho"]]
+};
+const CLASSES_EFEITO = Object.fromEntries(Object.values(EFEITOS).flat().map(([chave, , base = ""]) => [chave, `fx ${base} fx-${chave}`]));
 
-const classeEfeito = (n) => (n >= 1 && n <= EFEITOS.length ? `fx-${n}${COM_MASCARA.has(n) ? " fx-m" : ""}` : "");
+/* a fase acompanha o relogio da pagina: redesenhar a lista nao faz o efeito pular */
+function camadaEfeito(chave) {
+  if (!Object.hasOwn(CLASSES_EFEITO, chave)) return "";
+  return `<i class="${CLASSES_EFEITO[chave]}" style="--fase:-${(performance.now() / 1000).toFixed(2)}s"></i>`;
+}
 
 function pintarAvatar(el, login) {
   const u = allUsers[login] || {};
   const foto = /^data:image\//.test(u.avatarImg || "") ? u.avatarImg : "";
   const grande = el.classList.contains("grande") ? "grande" : "";
-  el.className = `avatar ${grande} cargo-${cargoDe(login)} ${classeEfeito(Number(u.efeito))} ${foto ? "com-foto" : ""}`;
+  el.className = `avatar ${grande} cargo-${cargoDe(login)} ${foto ? "com-foto" : ""}`;
   el.style.backgroundImage = foto ? `url("${foto}")` : "";
-  el.textContent = iniciais(nomeDe(login));
+  const letras = iniciais(nomeDe(login));
+  if (el.dataset.desenho !== `${letras} ${u.efeito}`) {
+    el.dataset.desenho = `${letras} ${u.efeito}`;
+    el.innerHTML = escapeHtml(letras) + camadaEfeito(u.efeito);
+  }
   el.dataset.login = login;
   el.setAttribute("aria-hidden", "true");
 }
@@ -44,34 +45,35 @@ function atualizarAvatares() {
 
 /* ---------- janela ---------- */
 function renderEfeitos() {
-  const meu = Number((allUsers[currentUser.username] || {}).efeito) || 0;
-  const q = norm($("efeito-busca").value);
-  const grade = $("efeitos-grade");
-  grade.innerHTML = "";
-  ["Sem efeito", ...EFEITOS].forEach((nome, n) => {
-    if (q && !norm(nome).includes(q)) return;
-    const b = document.createElement("button");
-    b.type = "button";
-    b.setAttribute("aria-pressed", String(n === meu));
-    b.innerHTML = `<span class="avatar cargo-${currentUser.role} ${classeEfeito(n)}">${escapeHtml(iniciais(nomeDe(currentUser.username)))}</span>${escapeHtml(nome)}`;
-    b.addEventListener("click", () => {
-      usersRef.child(currentUser.username).child("efeito").set(n || null)
-        .then(() => { renderEfeitos(); avisar(n ? `Efeito "${nome}" aplicado` : "Efeito removido"); })
-        .catch(falhou("Não foi possível salvar o efeito."));
-    });
-    grade.appendChild(b);
+  const eu = currentUser.username;
+  const meu = Object.hasOwn(CLASSES_EFEITO, (allUsers[eu] || {}).efeito) ? allUsers[eu].efeito : "";
+  const opcao = ([chave, nome]) => `<button type="button" data-efeito="${chave}" aria-pressed="${chave === meu}"><span class="avatar" data-exemplo="${chave}"></span>${nome}</button>`;
+  $("efeitos-lista").innerHTML = Object.entries({ "": [["", "Sem efeito"]], ...EFEITOS })
+    .map(([grupo, itens]) => `${grupo ? `<h3>${grupo}</h3>` : ""}<div class="efeitos">${itens.map(opcao).join("")}</div>`).join("");
+  $("efeitos-lista").querySelectorAll("[data-exemplo]").forEach((el) => {
+    pintarAvatar(el, eu);
+    delete el.dataset.login; /* exemplo: nao acompanha a troca do efeito */
+    el.innerHTML = escapeHtml(iniciais(nomeDe(eu))) + camadaEfeito(el.dataset.exemplo);
   });
-  if (!grade.childElementCount) grade.innerHTML = '<p class="vazio">Nenhum efeito com esse nome.</p>';
 }
 
+$("efeitos-lista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-efeito]");
+  if (!b) return;
+  usersRef.child(currentUser.username).child("efeito").set(b.dataset.efeito || null)
+    .then(() => {
+      $("efeitos-lista").querySelectorAll("[data-efeito]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      avisar(b.dataset.efeito ? `Efeito ${b.textContent.slice(b.firstChild.textContent.length)} aplicado` : "Efeito removido");
+    })
+    .catch(falhou("Não foi possível salvar o efeito."));
+});
+
 $("avatar-btn").addEventListener("click", () => {
-  $("efeito-busca").value = "";
   pintarAvatar($("avatar-previa"), currentUser.username);
   atualizarAvatares();
   renderEfeitos();
   abrirJanela("avatar-modal");
 });
-$("efeito-busca").addEventListener("input", renderEfeitos);
 $("foto-importar").addEventListener("click", () => $("foto-arquivo").click());
 $("foto-arquivo").addEventListener("change", async (e) => {
   const arquivo = e.target.files[0];

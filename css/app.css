@@ -183,7 +183,9 @@ label input, label select { color: var(--texto); font-size: 15px; font-weight: 4
 .avatar-atual { display: flex; align-items: center; gap: 20px; padding: 8px; }
 .avatar-atual .dica { margin-top: 8px; }
 .efeitos { display: grid; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 8px; }
-.efeitos button { display: grid; justify-items: center; gap: 12px; padding: 16px 6px 10px; background: transparent; border: 1px solid var(--linha); border-radius: var(--raio); font-size: 13px; line-height: 1.25; }
+.efeitos .avatar { --lado: 52px; }
+#efeitos-lista h3 { margin: 18px 0 8px; font-size: 14px; font-weight: 500; color: var(--texto-2); }
+.efeitos button { display: grid; justify-items: center; gap: 16px; padding: 20px 6px 10px; background: transparent; border: 1px solid var(--linha); border-radius: var(--raio); font-size: 13px; line-height: 1.25; }
 .efeitos button:hover { background: var(--elevado); }
 .efeitos button[aria-pressed=true] { border-color: var(--marca); background: var(--marca-escura); }
 

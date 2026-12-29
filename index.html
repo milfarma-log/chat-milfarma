@@ -12,7 +12,7 @@
   <!-- Nao apagar: celulares com o service worker antigo procuram "seguranca.js" e
        "efeitos.css" nesta pagina e, se nao acharem, injetam os scripts antigos. -->
   <link rel="stylesheet" href="css/app.css" />
-  <link rel="stylesheet" href="css/aneis.css" />
+  <link rel="stylesheet" href="css/efeitos-avatar.css" />
 </head>
 <body>
 
@@ -285,8 +285,7 @@
           <p class="dica">Sem foto, aparecem as suas iniciais.</p></div>
           <input type="file" id="foto-arquivo" accept="image/*" hidden />
         </div>
-        <input type="search" id="efeito-busca" placeholder="Buscar efeito" aria-label="Buscar efeito" />
-        <div class="efeitos" id="efeitos-grade"></div>
+        <div id="efeitos-lista"></div>
       </div>
     </div>
   </div>
