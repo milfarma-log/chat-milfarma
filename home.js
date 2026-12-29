@@ -149,14 +149,22 @@
     var h = document.createElement("div");
     h.id = "home-logdis";
     h.innerHTML =
-      '<button type="button" id="home-sair-btn" class="home-sair home-sair-top">Sair</button>' +
       '<h2>Chat Operacional</h2>' +
       '<p>Escolha o setor para entrar</p>' +
       '<div id="home-grid"></div>';
     document.body.appendChild(h);
 
-    var b = document.getElementById("home-sair-btn");
-    if (b) b.addEventListener("click", sair);
+    ajustarTopo();
+    window.addEventListener("resize", ajustarTopo);
+  }
+
+  /* O cabecalho continua visivel e clicavel (menu, Trocar senha, Sair),
+     por isso a camada comeca logo abaixo dele. Antes cobria tudo. */
+  function ajustarTopo() {
+    var h = document.getElementById("home-logdis");
+    var cab = document.querySelector("header");
+    if (!h || !cab) return;
+    h.style.top = Math.ceil(cab.getBoundingClientRect().bottom) + "px";
   }
 
   function sair() {
@@ -222,6 +230,7 @@
 
   function abrirHome() {
     montarHome();
+    ajustarTopo();
     var h = document.getElementById("home-logdis");
     if (h) h.classList.add("aberta");
     aberto = true;

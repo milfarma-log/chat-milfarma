@@ -1388,7 +1388,6 @@
                 <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">6. Marcar ordem no chat:</label>
                 <select id="xlsx-chat-room">
                   <option value="">Não marcar no chat</option>
-                  <option value="geral" selected># Geral</option>
                 </select>
               </div>
               <div>
@@ -1746,7 +1745,7 @@
       if (!isMini) return;
 
       const prev = currentRoomId;
-      miniRoomSelect.innerHTML = `<option value="geral"># Geral</option>`;
+      miniRoomSelect.innerHTML = "";
       Object.entries(allRooms).forEach(([id, room]) => {
         if (canSeeRoom(room)) {
           const opt = document.createElement("option");
@@ -2092,16 +2091,10 @@
         allRooms = snap.val() || {};
         roomList.innerHTML = "";
 
-        const geralBtn = document.createElement("div");
-        geralBtn.className = `room-item ${currentRoomId === "geral" ? "active" : ""}`;
-        geralBtn.textContent = "# Geral";
-        geralBtn.addEventListener("click", () => selectRoom("geral", "Geral"));
-        roomList.appendChild(geralBtn);
-
         const chatRoomSel = document.getElementById("xlsx-chat-room");
         const prevChatRoom = chatRoomSel ? chatRoomSel.value : "geral";
         if (chatRoomSel) {
-          chatRoomSel.innerHTML = `<option value="">Não marcar no chat</option><option value="geral"># Geral</option>`;
+          chatRoomSel.innerHTML = `<option value="">Não marcar no chat</option>`;
         }
 
         Object.entries(allRooms).forEach(([id, room]) => {
