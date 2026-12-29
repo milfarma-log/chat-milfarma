@@ -71,7 +71,12 @@ jobs:
               "acesso.js", "home.js", "diretas.js", "seguranca.js", "economia.js", "enxugar.js"
           )
 
-          linhas = [l for l in html.splitlines() if not any(k in l for k in chaves)]
+          # so remove as tags das camadas; codigo ou comentario que cite um arquivo fica intacto
+          def eh_tag(l):
+              t = l.strip()
+              return t.startswith(("<script src=", "<link ")) and any(k in t for k in chaves)
+
+          linhas = [l for l in html.splitlines() if not eh_tag(l)]
 
           saida = []
           for l in linhas:

@@ -1940,7 +1940,7 @@
       if (soundEnabled) playBeep();
     });
 
-    /* Antes do login nada do banco e lido: a entrada e validada pelo
+    /* Antes do login nada do banco e lido; quem valida a entrada e o Firebase Auth. */
     const lastColetor = localStorage.getItem("last_coletor_user");
     if (lastColetor) authUser.value = lastColetor;
 
