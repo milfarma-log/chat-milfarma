@@ -1,21 +1,42 @@
 {
-  "name": "Chat Operacional Milfarma",
-  "short_name": "Milfarma Mini",
-  "start_url": "./?mini=1",
+  "id": "/chat-milfarma/?mini=1",
+  "name": "Chat Operacional LOGDIS",
+  "short_name": "Chat LOGDIS",
+  "lang": "pt-BR",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#111b1e",
   "theme_color": "#162226",
   "icons": [
     {
-      "src": "favicon.png.png",
+      "src": "icones/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icones/app-512.png",
       "sizes": "512x512",
       "type": "image/png"
     },
     {
-      "src": "logo.png.jpeg.png",
+      "src": "icones/app-recorte-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Modo mini",
+      "url": "./?mini=1",
+      "icons": [
+        {
+          "src": "icones/app-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ]
 }

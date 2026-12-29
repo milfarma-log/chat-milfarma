@@ -29,6 +29,7 @@ Envie para a `main`. O GitHub Pages publica em cerca de um minuto e o `sw.js` co
 | `js/entrada.js` | Login, criação de acesso e troca de senha |
 | `js/qrcode.js` | Biblioteca qrcode-generator 2.0.4 (MIT, Kazuhiko Arase) |
 | `sw.js` | Uso sem internet |
+| `manifest.json`, `icones/` | Nome e ícone do app instalado. Não mude o `id`: ele faz quem já instalou receber a atualização |
 | `database.rules.json` | Regras do banco. Publicar em Firebase > Realtime Database > Regras |
 | `Gerador_Universal-v6.html` | Gerador avulso de códigos de barras e QR |
 
