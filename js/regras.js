@@ -23,9 +23,9 @@ const VISUAL_SETOR = [
 ];
 
 const PERMISSOES = {
-  admin: { salas: "todas", enviarEmTodas: true, criarSalas: true, criarContas: ["coletor", "pc", "lider", "supervisor", "admin"], editarContas: true, excluirContas: true, escolherMembros: true, removerMembros: true, derrubar: true, conversaDireta: true, gerirOrdens: true, limparSala: true, historico: "todos" },
-  supervisor: { salas: "semAdmin", criarSalas: true, criarContas: [], editarContas: true, escolherMembros: true, removerMembros: true, derrubar: true, conversaDireta: true, gerirOrdens: true, historico: "semAdmin" },
-  lider: { salas: "setor", criarSalas: true, criarContas: ["coletor", "pc"], removerMembros: true, conversaDireta: true, gerirOrdens: true, historico: "setor" },
+  admin: { salas: "todas", enviarEmTodas: true, criarSalas: true, criarContas: ["coletor", "pc", "lider", "supervisor", "admin"], editarContas: true, excluirContas: true, escolherMembros: true, removerMembros: true, derrubar: true, conversaDireta: true, gerirOrdens: true, usarFoto: true, limparSala: true, historico: "todos" },
+  supervisor: { salas: "semAdmin", criarSalas: true, criarContas: [], editarContas: true, escolherMembros: true, removerMembros: true, derrubar: true, conversaDireta: true, gerirOrdens: true, usarFoto: true, historico: "semAdmin" },
+  lider: { salas: "setor", criarSalas: true, criarContas: ["coletor", "pc"], removerMembros: true, conversaDireta: true, gerirOrdens: true, usarFoto: true, historico: "setor" },
   pc: { salas: "membro", criarContas: [], gerirOrdens: true },
   coletor: { salas: "membro", criarContas: [] }
 };

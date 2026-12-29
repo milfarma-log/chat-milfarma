@@ -90,6 +90,7 @@ function aplicarPermissoes() {
   $("stab-import-btn").hidden = !pode("gerirOrdens");
   $("order-manager-actions").hidden = !pode("gerirOrdens");
   $("task-user-filter-row").hidden = !pode("gerirOrdens");
+  $("foto-importar").hidden = !pode("usarFoto");
   $("nova-conta").hidden = !pode("criarContas").length;
 }
 

@@ -132,7 +132,7 @@ $("foto-importar").addEventListener("click", () => $("foto-arquivo").click());
 $("foto-arquivo").addEventListener("change", async (e) => {
   const arquivo = e.target.files[0];
   e.target.value = "";
-  if (!arquivo) return;
+  if (!arquivo || !pode("usarFoto")) return;
   try {
     const foto = await reduzirImagem(arquivo, { maximo: 160, quadrada: true, qualidade: 0.82 });
     await usersRef.child(currentUser.username).update({ avatarImg: foto, silhueta: null });
