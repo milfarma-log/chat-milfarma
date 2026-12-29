@@ -53,15 +53,24 @@ function loginSuccess(username, role) {
   }, () => encerrarSessao("Seu acesso foi encerrado. Fale com o administrador."));
 
   onlineRef.on("value", (snap) => {
+    const quem = JSON.stringify(Object.keys(onlineData));
     onlineData = snap.val() || {};
+    renderDigitando();
+    /* alguem digitando nao muda as listas: redesenhar tiraria o botao debaixo do clique */
+    if (quem === JSON.stringify(Object.keys(onlineData))) return;
     renderSalas();
     renderPessoas();
   });
 
   roomsRef.on("value", (snap) => {
+    const antes = salasSemRecibos();
     allRooms = snap.val() || {};
-    renderSalas();
-    renderGestaoSalas();
+    marcarEntregues();
+    if (antes !== salasSemRecibos()) {
+      renderSalas();
+      renderGestaoSalas();
+    }
+    atualizarRecibos();
   });
 
   closedOrdersRef.on("value", (snap) => {
@@ -79,6 +88,9 @@ function loginSuccess(username, role) {
   if (!CELULAR) vigiarInatividade();
   abrirInicio();
 }
+
+/* recibo de leitura muda a sala toda hora, mas nao muda as listas */
+const salasSemRecibos = () => JSON.stringify(Object.entries(allRooms).map(([id, { recibos, ultima, ...sala }]) => [id, sala]));
 
 function aplicarPermissoes() {
   const { username, role } = currentUser;

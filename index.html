@@ -87,6 +87,7 @@
           <button type="button" class="btn btn-quieto" id="clear-btn" hidden>Limpar conversa</button>
         </header>
         <div id="messages" tabindex="0" aria-label="Mensagens"></div>
+        <p class="digitando" aria-live="polite"></p>
         <div id="mention-suggestions" hidden></div>
         <p class="so-leitura" id="so-leitura" hidden>Você pode ler esta sala, mas só membros enviam mensagens.</p>
         <form class="compor" id="chat-form">
@@ -297,10 +298,18 @@
     </div>
   </div>
 
+  <div class="fundo" id="dados-modal" hidden>
+    <div class="janela" role="dialog" aria-modal="true" aria-label="Quem recebeu a mensagem">
+      <header><h2>Quem recebeu a mensagem</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
+      <div class="janela-corpo"><div id="dados-lista"></div></div>
+    </div>
+  </div>
+
   <div class="fundo" id="mini-chat-modal" hidden>
     <div class="janela alta" role="dialog" aria-modal="true" aria-label="Chat">
       <header><h2 id="mini-chat-title">Chat</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
       <div id="mini-chat-messages"></div>
+      <p class="digitando"></p>
       <form class="compor" id="mini-chat-form"><input type="text" id="mini-chat-input" placeholder="Escreva na sala" aria-label="Mensagem" autocomplete="off" /><button type="submit" class="btn btn-principal">Enviar</button></form>
     </div>
   </div>
@@ -339,6 +348,7 @@
   <script src="js/avatar.js"></script>
   <script src="js/conversas.js"></script>
   <script src="js/mensagens.js"></script>
+  <script src="js/recibos.js"></script>
   <script src="js/ordens.js"></script>
   <script src="js/pessoas.js"></script>
   <script src="js/contas.js"></script>

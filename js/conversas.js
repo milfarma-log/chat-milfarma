@@ -36,6 +36,7 @@ function selectRoom(id) {
   $("conversa").hidden = false;
   renderSalas();
   ouvirMensagens(id);
+  renderDigitando();
 }
 
 function renderSalas() {

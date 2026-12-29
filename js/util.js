@@ -49,6 +49,10 @@ const ICONES = {
   camera: '<path d="M3 8.5h3.2L7.8 6h8.4l1.6 2.5H21v10.5H3z"/><circle cx="12" cy="13.8" r="3.4"/>',
   microfone: '<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.6 11.2a6.4 6.4 0 0012.8 0M12 17.6V21M8.6 21h6.8"/>',
   parar: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
+  certo: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  certos: '<path d="M1.5 12.5L6 17l9.5-10M11 15.5l1.5 1.5L22 7"/>',
+  relogio: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  lixeira: '<path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/>',
   voltar: '<path d="M15 5l-7 7 7 7"/>',
   fechar: '<path d="M6 6l12 12M18 6L6 18"/>'
 };

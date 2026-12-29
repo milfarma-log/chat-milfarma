@@ -21,6 +21,7 @@ Envie para a `main`. O GitHub Pages publica em cerca de um minuto e o `sw.js` co
 | `js/base.js` | Firebase, estado, presença, derrubada, som e menu |
 | `js/conversas.js` | Lista de salas, tela de setores, membros e conversas diretas |
 | `js/mensagens.js` | Mensagens, anexos, áudio e menção `@ordem` |
+| `js/recibos.js` | Enviado, entregue e visto; digitando; excluir mensagem |
 | `js/ordens.js` | Planilhas, ordens, QR Code e modo mini |
 | `js/pessoas.js` | Quem está online: Conversar e Derrubar |
 | `js/contas.js` | Gestão de contas e salas |
@@ -41,10 +42,10 @@ Os scripts dividem o mesmo escopo e a ordem no fim do `index.html` importa: `ent
 | Nó | Conteúdo |
 | :-- | :-- |
 | `usuarios/{login}` | `username`, `role`, `setor`, `uid`, `displayName`, `avatarImg`, `silhueta`, `efeito` |
-| `salas/{id}` | `name`, `setor`, `turno`, `members`, `dm` (conversa direta), `createdBy`, `createdByRole` |
+| `salas/{id}` | `name`, `setor`, `turno`, `members`, `dm` (conversa direta), `createdBy`, `createdByRole`, `ultima`, `recibos/{login}` (`entregue`, `visto`) |
 | `mensagens_salas/{sala}/{id}` | Mensagens visíveis (o chat lê as últimas 50) |
 | `historico_mensagens/{sala}/{id}` | Cópia para a pesquisa; "Limpar conversa" não apaga |
-| `online/{login}` | Quem está conectado |
+| `online/{login}` | Quem está conectado e em qual sala está digitando |
 | `sessoes_derrubadas/{login}` | Última derrubada |
 | `tarefas_planilhas/{id}` | Ordens e seus itens |
 | `ordens_encerradas/{id}` | Ordens excluídas |

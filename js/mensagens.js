@@ -9,6 +9,7 @@ let mensagens = [];
 function pararMensagens() {
   if (ouvinteMensagens) ouvinteMensagens.off();
   ouvinteMensagens = null;
+  pararDeDigitar();
   mensagens = [];
   $("messages").innerHTML = "";
   $("mention-suggestions").hidden = true;
@@ -35,6 +36,7 @@ function renderMensagens(irParaFim) {
   desenharMensagens(caixa);
   if (!$("mini-chat-modal").hidden) renderMiniChat();
   if (irParaFim || noFim) caixa.scrollTop = caixa.scrollHeight;
+  marcarVisto();
 }
 
 function desenharMensagens(caixa) {
@@ -66,9 +68,12 @@ function balao(msg, junto) {
   const minha = msg.sender === currentUser.username;
   const div = document.createElement("div");
   div.className = `msg ${minha ? "mine" : "other"} ${junto ? "junto" : ""}`;
-  if (!minha) {
-    div.appendChild(criarAvatar(msg.sender));
-    div.insertAdjacentHTML("beforeend", `<div class="msg-meta cargo-${escapeHtml(cargoDe(msg.sender) || msg.role)}"><strong>${escapeHtml(nomeDe(msg.sender))}</strong></div>`);
+  div.appendChild(criarAvatar(msg.sender));
+  div.insertAdjacentHTML("beforeend", `<div class="msg-meta cargo-${escapeHtml(cargoDe(msg.sender) || msg.role)}"><strong>${escapeHtml(nomeDe(msg.sender))}</strong></div>`);
+  if (msg.excluida) {
+    const por = msg.excluidaPor && msg.excluidaPor !== msg.sender ? ` por ${nomeDe(msg.excluidaPor)}` : "";
+    div.classList.add("excluida");
+    div.insertAdjacentHTML("beforeend", `<span class="msg-texto">Mensagem excluída${escapeHtml(por)}</span>`);
   }
   if (msg.text) {
     const texto = document.createElement("span");
@@ -78,7 +83,9 @@ function balao(msg, junto) {
   }
   if (msg.orderRef) div.appendChild(cartaoDeOrdem(msg.orderRef));
   if (/^data:/.test(msg.fileData || "")) div.appendChild(anexo(msg));
-  div.insertAdjacentHTML("beforeend", `<time>${msg.timestamp ? hora(msg.timestamp) : escapeHtml(msg.time)}</time>`);
+  div.insertAdjacentHTML("beforeend", `<span class="msg-pe"><time>${msg.timestamp ? hora(msg.timestamp) : escapeHtml(msg.time)}</time></span>`);
+  if (minha && !msg.excluida) div.lastChild.appendChild(criarRecibo(msg));
+  if (podeExcluirMensagem(msg)) div.appendChild(botaoExcluir(msg));
   return div;
 }
 
@@ -108,9 +115,13 @@ function anexo(msg) {
 
 /* ---------- envio ---------- */
 function gravarMensagem(sala, msg) {
-  const ref = msgsRef.child(sala).push();
-  historyRef.child(sala).child(ref.key).set(msg).catch(() => {});
-  return ref.set(msg).catch(falhou("A mensagem não foi enviada. Tente de novo."));
+  if (!allRooms[sala]) return Promise.resolve();
+  const id = msgsRef.child(sala).push().key;
+  enviando.add(id);
+  /* tudo ou nada, e com a mesma hora: e ela que os recibos comparam */
+  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: msg, [`salas/${sala}/ultima`]: AGORA })
+    .catch(falhou("A mensagem não foi enviada. Tente de novo."))
+    .finally(() => { enviando.delete(id); atualizarRecibos(); });
 }
 
 function sendMessage(texto, arquivo = null, sala = currentRoomId, ordem = null) {
@@ -124,6 +135,7 @@ function sendMessage(texto, arquivo = null, sala = currentRoomId, ordem = null) 
   if (ref) msg.orderRef = ref;
   if (arquivo) Object.assign(msg, { fileData: arquivo.data, fileName: arquivo.name, fileType: arquivo.type });
   gravarMensagem(sala, msg);
+  pararDeDigitar();
   return true;
 }
 
@@ -233,6 +245,7 @@ function renderMiniChat() {
   const caixa = $("mini-chat-messages");
   if (currentRoomId) desenharMensagens(caixa); else caixa.innerHTML = '<p class="vazio">Escolha uma sala na lista do topo.</p>';
   caixa.scrollTop = caixa.scrollHeight;
+  marcarVisto();
 }
 $("mini-chat-btn").addEventListener("click", () => { abrirJanela("mini-chat-modal"); renderMiniChat(); });
 $("mini-chat-form").addEventListener("submit", (e) => {
