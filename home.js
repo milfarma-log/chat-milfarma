@@ -124,7 +124,7 @@
     var st = document.createElement("style");
     st.id = "home-css";
     st.textContent = [
-      "#home-logdis{position:fixed;inset:0;z-index:950;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px;background:radial-gradient(900px 500px at 20% -10%,rgba(45,212,167,.08),transparent 60%),#0a100f;overflow:auto;}",
+      "#home-logdis{position:fixed;inset:0;z-index:90;display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:28px;background:radial-gradient(900px 500px at 20% -10%,rgba(45,212,167,.08),transparent 60%),#0a100f;overflow:auto;}",
       "#home-logdis.aberta{display:flex;}",
       "#home-logdis h2{margin:0;font-size:22px;font-weight:750;color:#eaf4f1;letter-spacing:.2px;text-align:center;}",
       "#home-logdis p{margin:0;font-size:13.5px;color:#86a39b;text-align:center;}",
