@@ -215,6 +215,7 @@
       var side = document.getElementById("sidebar");
       if (side) side.classList.remove("open");
     } catch (e) {}
+    try { if (window.LOGDIS && window.LOGDIS.fecharHome) window.LOGDIS.fecharHome(); } catch (e) {}
     try {
       if (typeof window.selectRoom === "function") window.selectRoom(id, nome);
     } catch (e) {}

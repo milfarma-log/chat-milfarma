@@ -1815,19 +1815,25 @@
       });
     }
 
+    /* O primeiro valor lido e so a referencia; derruba quando ele muda depois
+       do login (nao depende do relogio de cada aparelho). */
     function listenForKick() {
       if (!currentUser) return;
+      let referencia = null;
       kickRef.child(currentUser.username).on("value", async (snap) => {
         const val = snap.val();
-        if (!val || !val.kickedAt) return;
-        if (val.kickedAt >= loginTimestamp - 1500) {
-          alert(`A sua sessão foi encerrada pelo administrador (${val.by || "admin"}).`);
-          if (myPresenceRef) {
-            try { await myPresenceRef.remove(); } catch (e) {}
-          }
-          clearSession();
-          location.reload();
+        const quando = (val && val.kickedAt) || 0;
+        if (referencia === null) { referencia = quando; return; }
+        if (!quando || quando === referencia) return;
+        referencia = quando;
+        try { sessionStorage.setItem("logdis_derrubado", val.by || "administrador"); } catch (e) {}
+        if (myPresenceRef) {
+          try { await myPresenceRef.remove(); } catch (e) {}
         }
+        clearSession();
+        /* no celular o login fica guardado: sem isto a pessoa voltava sozinha */
+        try { await firebase.auth().signOut(); } catch (e) {}
+        location.reload();
       });
     }
 
@@ -1943,6 +1949,13 @@
     /* Antes do login nada do banco e lido; quem valida a entrada e o Firebase Auth. */
     const lastColetor = localStorage.getItem("last_coletor_user");
     if (lastColetor) authUser.value = lastColetor;
+    try {
+      const derrubadoPor = sessionStorage.getItem("logdis_derrubado");
+      if (derrubadoPor) {
+        sessionStorage.removeItem("logdis_derrubado");
+        showError(authError, `A sua sessão foi encerrada por ${derrubadoPor}. Entre de novo para continuar.`);
+      }
+    } catch (e) {}
 
     authSubmit.addEventListener("click", async () => {
       authError.style.display = "none";
@@ -3578,11 +3591,11 @@
   <script src="setores-usuario.js?v=1"></script>
   <script src="perfil.js?v=6"></script>
   <script src="planilhas.js?v=3"></script>
-  <script src="online.js?v=2"></script>
+  <script src="online.js?v=3"></script>
   <script src="grupo.js?v=2"></script>
   <script src="acesso.js?v=1"></script>
   <script src="home.js?v=13"></script>
-  <script src="diretas.js?v=3"></script>
+  <script src="diretas.js?v=4"></script>
   <script src="seguranca.js?v=6"></script>
   <script src="economia.js?v=1"></script>
   <script src="enxugar.js?v=1"></script>

@@ -3,6 +3,8 @@
    v2: NÃO cria mais ouvintes próprios em "online" e "usuarios".
    Lê onlineData / allUsers, que o index já mantém com um único
    ouvinte por nó (antes eram três).
+   v3: botões Conversar e Derrubar em cada pessoa, só para os
+   cargos liberados.
    ========================================================= */
 (function () {
   "use strict";
@@ -42,6 +44,9 @@
   var recolhidos = {};
   var filtro = "";
   var indice = {};
+  var ultimoHtml = null;
+
+  var ICONE_CONVERSA = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 3z"/></svg>';
 
   /* ---------- dados vindos do index (sem ouvinte próprio) ---------- */
   function dadosOnline() {
@@ -81,6 +86,60 @@
       if (typeof currentUser !== "undefined" && currentUser) return currentUser.username;
     } catch (e) {}
     return null;
+  }
+
+  function euCompleto() {
+    try { if (typeof currentUser !== "undefined" && currentUser) return currentUser; } catch (e) {}
+    return window.currentUser || null;
+  }
+
+  function avisar(msg, tipo) {
+    try { window.LOGDIS.toast(msg, tipo); } catch (e) { console.log(msg); }
+  }
+
+  /* ---------- quem pode o quê ---------- */
+  function podeConversar(pessoa) {
+    var u = euCompleto();
+    if (!u || !pessoa || pessoa.nome === u.username) return false;
+    var L = window.LOGDIS || {};
+    return Boolean(L.abrirConversaDireta && L.podeIniciarConversa && L.podeIniciarConversa());
+  }
+
+  function podeDerrubar(pessoa) {
+    var u = euCompleto();
+    if (!u || !pessoa || pessoa.nome === u.username) return false;
+    var L = window.LOGDIS || {};
+    if (!L.podeDerrubar || !L.podeDerrubar(u)) return false;
+    return u.role === "admin" || pessoa.role !== "admin";
+  }
+
+  function acharPessoa(nome) {
+    return montarLista().filter(function (p) { return p.nome === nome; })[0] || null;
+  }
+
+  function conversar(nome) {
+    var p = acharPessoa(nome);
+    if (!p) { avisar("Essa pessoa saiu do chat.", "aviso"); return; }
+    if (!podeConversar(p)) return;
+    fechar();
+    window.LOGDIS.abrirConversaDireta(p.nome);
+  }
+
+  async function derrubar(nome) {
+    var p = acharPessoa(nome);
+    if (!p) { avisar("Essa pessoa já saiu do chat.", "aviso"); return; }
+    if (!podeDerrubar(p)) return;
+    if (!confirm('Derrubar "' + p.exib + '"? A pessoa sai do chat e precisa entrar de novo.')) return;
+    try {
+      await kickRef.child(p.nome).set({
+        kickedAt: firebase.database.ServerValue.TIMESTAMP,
+        by: euCompleto().username
+      });
+      await onlineRef.child(p.nome).remove();
+      avisar(p.exib + " foi derrubado(a).");
+    } catch (e) {
+      avisar("Não foi possível derrubar essa pessoa.", "erro");
+    }
   }
 
   function montarIndice() {
@@ -142,6 +201,7 @@
     var box = document.getElementById("online-setor-lista");
     if (!box) return;
 
+    montarIndice();
     var q = norm(filtro);
     var lista = montarLista().filter(function (p) {
       if (!q) return true;
@@ -149,6 +209,7 @@
     });
 
     if (!lista.length) {
+      ultimoHtml = null;
       box.innerHTML = '<div class="online-vazio">' +
         (q ? "Ninguém encontrado com esse nome." : "Ninguém online agora.") + '</div>';
       return;
@@ -174,12 +235,23 @@
         html += '<div class="online-pessoa">' +
           '<span class="online-dot"></span>' +
           '<strong style="color:' + cor + '">' + escapar(p.exib) + (voce ? " (você)" : "") + '</strong>' +
+          (podeConversar(p)
+            ? '<button type="button" class="online-acao" data-acao="conversar" data-nome="' + escapar(p.nome) +
+              '" aria-label="Conversar com ' + escapar(p.exib) + '">' + ICONE_CONVERSA + '<span>Conversar</span></button>'
+            : "") +
+          (podeDerrubar(p)
+            ? '<button type="button" class="online-acao perigo" data-acao="derrubar" data-nome="' + escapar(p.nome) +
+              '" aria-label="Derrubar ' + escapar(p.exib) + '">Derrubar</button>'
+            : "") +
         '</div>';
       });
 
       html += '</div></div>';
     });
 
+    /* so redesenha quando muda: senao o botao some debaixo do clique */
+    if (html === ultimoHtml && box.firstChild) return;
+    ultimoHtml = html;
     box.innerHTML = html;
 
     Array.prototype.slice.call(box.querySelectorAll(".online-grupo-head")).forEach(function (b) {
@@ -222,10 +294,15 @@
       ".online-grupo.fechado .online-grupo-itens{display:none;}",
       ".online-grupo-itens{display:flex;flex-direction:column;}",
       ".online-pessoa{display:flex;align-items:center;gap:8px;padding:8px 11px;border-top:1px solid rgba(255,255,255,.05);font-size:13px;}",
-      ".online-pessoa strong{font-weight:700;}",
+      ".online-pessoa strong{font-weight:700;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}",
+      ".online-acao{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:5px;height:30px;padding:0 10px;border-radius:9px;border:1px solid rgba(45,212,167,.4);background:rgba(45,212,167,.14);color:#b9f7e6;font-size:12px;font-weight:700;cursor:pointer;}",
+      ".online-acao:hover{background:rgba(45,212,167,.3);border-color:#2dd4a7;}",
+      ".online-acao.perigo{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.12);color:#fca5a5;}",
+      ".online-acao.perigo:hover{background:rgba(239,68,68,.28);border-color:#ef4444;color:#fff;}",
+      ".online-acao svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}",
       ".online-dot{width:8px;height:8px;border-radius:50%;background:#39ff9c;box-shadow:0 0 8px #39ff9c;flex:0 0 8px;}",
       ".online-vazio{font-size:12.5px;color:#86a39b;text-align:center;padding:16px;}",
-      "@media (max-width:700px){.online-modal{max-height:88dvh;}}"
+      "@media (max-width:700px){.online-modal{max-height:88dvh;}.online-acao{height:38px;min-width:38px;}.online-acao span{display:none;}}"
     ].join("");
     document.head.appendChild(st);
   }
@@ -250,6 +327,13 @@
 
     back.addEventListener("click", function (e) { if (e.target === back) fechar(); });
     back.querySelector(".online-x").addEventListener("click", fechar);
+    back.querySelector("#online-setor-lista").addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest(".online-acao") : null;
+      if (!b) return;
+      var nome = b.getAttribute("data-nome");
+      if (b.getAttribute("data-acao") === "conversar") conversar(nome);
+      else derrubar(nome);
+    });
     back.querySelector("#online-setor-busca").addEventListener("input", function (e) {
       filtro = e.target.value;
       render();
