@@ -1,0 +1,241 @@
+/* LOGDIS | mensagens da sala aberta: leitura, envio, anexos, audio e mencoes. */
+"use strict";
+
+const LIMITE_MENSAGENS = 50; /* cada uma pode trazer anexo; mais que isso pesa no coletor */
+const LIMITE_ARQUIVO = 1.7 * 1024 * 1024; /* em base64 cresce 1/3 e as regras do banco param em 2,5 milhoes */
+let ouvinteMensagens = null;
+let mensagens = [];
+
+function pararMensagens() {
+  if (ouvinteMensagens) ouvinteMensagens.off();
+  ouvinteMensagens = null;
+  mensagens = [];
+  $("messages").innerHTML = "";
+  $("mention-suggestions").hidden = true;
+}
+
+function ouvirMensagens(id) {
+  pararMensagens();
+  let primeira = true;
+  ouvinteMensagens = msgsRef.child(id).limitToLast(LIMITE_MENSAGENS);
+  ouvinteMensagens.on("value", (snap) => {
+    const antes = mensagens.length ? mensagens[mensagens.length - 1].id : null;
+    mensagens = Object.entries(snap.val() || {}).map(([k, m]) => ({ id: k, ...m }));
+    renderMensagens(primeira);
+    const ultima = mensagens[mensagens.length - 1];
+    if (!primeira && ultima && ultima.id > (antes || "") && ultima.sender !== currentUser.username && !ultima.systemNotice) notificar(ultima);
+    primeira = false;
+  }, falhou("Não foi possível carregar as mensagens desta sala."));
+}
+
+/* ---------- desenho ---------- */
+function renderMensagens(irParaFim) {
+  const caixa = $("messages");
+  const noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 80;
+  desenharMensagens(caixa);
+  if (!$("mini-chat-modal").hidden) renderMiniChat();
+  if (irParaFim || noFim) caixa.scrollTop = caixa.scrollHeight;
+}
+
+function desenharMensagens(caixa) {
+  caixa.innerHTML = "";
+  if (!mensagens.length) { caixa.innerHTML = '<p class="vazio">Nenhuma mensagem ainda. Escreva a primeira.</p>'; return; }
+  let anterior = null;
+  mensagens.forEach((msg) => {
+    const dia = msg.timestamp ? diaIso(msg.timestamp) : "";
+    if (dia && (!anterior || anterior.dia !== dia)) {
+      caixa.insertAdjacentHTML("beforeend", `<div class="dia">${rotuloDia(msg.timestamp)}</div>`);
+      anterior = null;
+    }
+    if (msg.systemNotice) {
+      const aviso = document.createElement("p");
+      aviso.className = "aviso-sistema";
+      aviso.textContent = String(msg.text || "").replace(/^[^\wÀ-ÿ]+/, "");
+      caixa.appendChild(aviso);
+      anterior = { dia };
+      return;
+    }
+    const junto = anterior && anterior.sender === msg.sender && msg.timestamp - anterior.ts < 5 * 60000;
+    caixa.appendChild(balao(msg, junto));
+    anterior = { dia, sender: msg.sender, ts: msg.timestamp };
+  });
+  renderCartoesDeOrdem();
+}
+
+function balao(msg, junto) {
+  const minha = msg.sender === currentUser.username;
+  const div = document.createElement("div");
+  div.className = `msg ${minha ? "mine" : "other"} ${junto ? "junto" : ""}`;
+  if (!minha) {
+    div.appendChild(criarAvatar(msg.sender));
+    div.insertAdjacentHTML("beforeend", `<div class="msg-meta cargo-${escapeHtml(cargoDe(msg.sender) || msg.role)}"><strong>${escapeHtml(nomeDe(msg.sender))}</strong></div>`);
+  }
+  if (msg.text) {
+    const texto = document.createElement("span");
+    texto.className = "msg-texto";
+    texto.innerHTML = escapeHtml(msg.text).replace(/@ordem[-_\s]?\d+(?:\s+id\s+[a-z0-9._-]+)?/gi, '<span class="mencao">$&</span>');
+    div.appendChild(texto);
+  }
+  if (msg.orderRef) div.appendChild(cartaoDeOrdem(msg.orderRef));
+  if (/^data:/.test(msg.fileData || "")) div.appendChild(anexo(msg));
+  div.insertAdjacentHTML("beforeend", `<time>${msg.timestamp ? hora(msg.timestamp) : escapeHtml(msg.time)}</time>`);
+  return div;
+}
+
+function anexo(msg) {
+  const tipo = String(msg.fileType || "");
+  if (tipo.startsWith("image/")) {
+    const img = document.createElement("img");
+    img.className = "msg-img";
+    img.src = msg.fileData;
+    img.alt = msg.fileName || "Imagem";
+    img.addEventListener("click", () => { $("img-preview-src").src = msg.fileData; abrirJanela("img-preview-modal"); });
+    return img;
+  }
+  if (tipo.startsWith("audio/")) {
+    const audio = document.createElement("audio");
+    audio.src = msg.fileData;
+    audio.controls = true;
+    return audio;
+  }
+  const a = document.createElement("a");
+  a.className = "msg-arquivo";
+  a.href = msg.fileData;
+  a.download = msg.fileName || "arquivo";
+  a.textContent = msg.fileName || "Baixar arquivo";
+  return a;
+}
+
+/* ---------- envio ---------- */
+function gravarMensagem(sala, msg) {
+  const ref = msgsRef.child(sala).push();
+  historyRef.child(sala).child(ref.key).set(msg).catch(() => {});
+  return ref.set(msg).catch(falhou("A mensagem não foi enviada. Tente de novo."));
+}
+
+function sendMessage(texto, arquivo = null, sala = currentRoomId, ordem = null) {
+  const limpo = String(texto || "").trim();
+  if (!limpo && !arquivo && !ordem) return false;
+  if (!sala || !allRooms[sala]) { avisar("Abra uma sala antes de enviar.", "erro"); return false; }
+  if (!podeEnviarNaSala(allRooms[sala])) { avisar("Só membros enviam mensagens nesta sala.", "erro"); return false; }
+  if (limpo.length > 5000) { avisar("A mensagem passa de 5.000 letras. Divida em partes menores.", "erro"); return false; }
+  const msg = { sender: currentUser.username, role: currentUser.role, text: limpo, time: hora(Date.now()), timestamp: AGORA };
+  const ref = ordem || ordemMencionada(limpo);
+  if (ref) msg.orderRef = ref;
+  if (arquivo) Object.assign(msg, { fileData: arquivo.data, fileName: arquivo.name, fileType: arquivo.type });
+  gravarMensagem(sala, msg);
+  return true;
+}
+
+$("chat-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (sendMessage($("msg-input").value)) $("msg-input").value = "";
+  $("mention-suggestions").hidden = true;
+  $("msg-input").focus();
+});
+
+/* ---------- anexos ---------- */
+function enviarComTexto(arquivo, sala) {
+  if (sendMessage($("msg-input").value, arquivo, sala)) $("msg-input").value = "";
+}
+
+async function escolherArquivo(e) {
+  const arquivo = e.target.files[0];
+  const sala = currentRoomId;
+  e.target.value = "";
+  if (!arquivo) return;
+  if (arquivo.type.startsWith("image/")) {
+    try {
+      enviarComTexto({ data: await reduzirImagem(arquivo, { maximo: 1000, qualidade: 0.65 }), name: arquivo.name, type: "image/jpeg" }, sala);
+    } catch (erro) { avisar("Não foi possível abrir essa imagem.", "erro"); }
+    return;
+  }
+  if (arquivo.size > LIMITE_ARQUIVO) { avisar("O arquivo passa de 1,7 MB. Envie um menor.", "erro"); return; }
+  const leitor = new FileReader();
+  leitor.onload = () => enviarComTexto({ data: leitor.result, name: arquivo.name, type: arquivo.type || "application/octet-stream" }, sala);
+  leitor.readAsDataURL(arquivo);
+}
+
+$("attach-btn").innerHTML = icone("clipe");
+$("camera-btn").innerHTML = icone("camera");
+$("attach-btn").addEventListener("click", () => $("file-input").click());
+$("camera-btn").addEventListener("click", () => $("camera-input").click());
+$("file-input").addEventListener("change", escolherArquivo);
+$("camera-input").addEventListener("change", escolherArquivo);
+
+/* ---------- audio ---------- */
+let gravador = null;
+let limiteGravacao = null;
+
+function mostrarGravacao(ligada) {
+  $("record-btn").classList.toggle("gravando", ligada);
+  $("record-btn").innerHTML = icone(ligada ? "parar" : "microfone");
+  $("record-btn").title = ligada ? "Parar e enviar" : "Gravar áudio";
+  $("record-btn").setAttribute("aria-label", $("record-btn").title);
+  $("msg-input").placeholder = ligada ? "Gravando, até 60 segundos" : "Escreva ou bipe um código";
+}
+mostrarGravacao(false);
+
+$("record-btn").addEventListener("click", async () => {
+  if (gravador) { gravador.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { avisar("Este navegador não grava áudio.", "erro"); return; }
+  const sala = currentRoomId;
+  let fluxo;
+  try { fluxo = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) {
+    avisar("Sem acesso ao microfone. Libere nas permissões do navegador.", "erro");
+    return;
+  }
+  const tipo = ["audio/webm;codecs=opus", "audio/mp4"].find((t) => MediaRecorder.isTypeSupported(t));
+  const partes = [];
+  gravador = new MediaRecorder(fluxo, { ...(tipo && { mimeType: tipo }), audioBitsPerSecond: 24000 });
+  gravador.ondataavailable = (e) => partes.push(e.data);
+  gravador.onstop = () => {
+    clearTimeout(limiteGravacao);
+    fluxo.getTracks().forEach((t) => t.stop());
+    const formato = gravador.mimeType || "audio/webm";
+    gravador = null;
+    mostrarGravacao(false);
+    const blob = new Blob(partes, { type: formato });
+    if (blob.size < 500 || blob.size > LIMITE_ARQUIVO) { avisar("O áudio não foi enviado. Grave de novo.", "erro"); return; }
+    const leitor = new FileReader();
+    leitor.onload = () => sendMessage("", { data: leitor.result, name: `audio.${formato.includes("mp4") ? "m4a" : "webm"}`, type: formato }, sala);
+    leitor.readAsDataURL(blob);
+  };
+  gravador.start();
+  mostrarGravacao(true);
+  limiteGravacao = setTimeout(() => { if (gravador) gravador.stop(); }, 60000);
+});
+
+/* ---------- sugestoes ao digitar @ordem ---------- */
+$("msg-input").addEventListener("input", () => {
+  const caixa = $("mention-suggestions");
+  const m = $("msg-input").value.match(/@ordem[-_\s]?(\d*)$/i);
+  const achadas = m ? Object.entries(allBatches).filter(([id, b]) => numeroDaOrdem(id, b).replace(/\D/g, "").includes(m[1])).slice(0, 6) : [];
+  caixa.innerHTML = "";
+  caixa.hidden = !achadas.length;
+  achadas.forEach(([id, b]) => {
+    const digitos = numeroDaOrdem(id, b).replace(/\D/g, "");
+    const botao = document.createElement("button");
+    botao.type = "button";
+    botao.innerHTML = `<b>@ordem${digitos}</b><span>${escapeHtml(b.title)}</span>`;
+    botao.addEventListener("click", () => {
+      $("msg-input").value = $("msg-input").value.replace(/@ordem[-_\s]?\d*$/i, `@ordem${digitos} `);
+      caixa.hidden = true;
+      $("msg-input").focus();
+    });
+    caixa.appendChild(botao);
+  });
+});
+
+/* ---------- chat rapido do modo mini ---------- */
+function renderMiniChat() {
+  $("mini-chat-title").textContent = currentRoomId ? nomeDaSala(currentRoomId) : "Chat";
+  const caixa = $("mini-chat-messages");
+  if (currentRoomId) desenharMensagens(caixa); else caixa.innerHTML = '<p class="vazio">Escolha uma sala na lista do topo.</p>';
+  caixa.scrollTop = caixa.scrollHeight;
+}
+$("mini-chat-btn").addEventListener("click", () => { abrirJanela("mini-chat-modal"); renderMiniChat(); });
+$("mini-chat-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (sendMessage($("mini-chat-input").value)) $("mini-chat-input").value = "";
+});
