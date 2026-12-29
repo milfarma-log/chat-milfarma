@@ -58,7 +58,7 @@
           <hr />
           <button type="button" id="avatar-btn">Avatar</button>
           <button type="button" id="pass-btn">Trocar senha</button>
-          <button type="button" id="sound-btn">Som ligado</button>
+          <button type="button" id="sound-btn">Som de notificação</button>
           <hr />
           <button type="button" id="logout-btn">Sair</button>
         </div>
@@ -277,6 +277,17 @@
     </form>
   </div>
 
+  <div class="fundo" id="som-modal" hidden>
+    <div class="janela" role="dialog" aria-modal="true" aria-label="Som de notificação">
+      <header><h2>Som de notificação</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
+      <div class="janela-corpo">
+        <p class="dica">Toque para ouvir. A escolha vale só para este aparelho.</p>
+        <div class="sons" id="som-lista"></div>
+        <div class="sons-volume"><span>Volume</span><div id="som-volume" role="group" aria-label="Volume"></div></div>
+      </div>
+    </div>
+  </div>
+
   <div class="fundo" id="avatar-modal" hidden>
     <div class="janela larga" role="dialog" aria-modal="true" aria-label="Avatar">
       <header><h2>Avatar</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
@@ -344,6 +355,7 @@
   <script src="js/util.js"></script>
   <script src="js/regras.js"></script>
   <script src="js/base.js"></script>
+  <script src="js/sons.js"></script>
   <script src="js/silhuetas.js"></script>
   <script src="js/avatar.js"></script>
   <script src="js/conversas.js"></script>

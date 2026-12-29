@@ -173,34 +173,9 @@ document.addEventListener("click", () => alternarMenu(false));
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") alternarMenu(false); });
 $("logout-btn").addEventListener("click", () => encerrarSessao());
 
-/* ---------- som e notificacoes ---------- */
-let somLigado = localStorage.getItem("chat_sound") !== "off";
+/* ---------- notificacoes (o som fica em sons.js) ---------- */
 let naoLidas = 0;
-let audio = null;
 const TITULO = document.title;
-
-function tocarSom() {
-  if (!somLigado) return;
-  try {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    const osc = audio.createOscillator();
-    const ganho = audio.createGain();
-    osc.frequency.value = 880;
-    ganho.gain.value = 0.15;
-    osc.connect(ganho).connect(audio.destination);
-    osc.start();
-    osc.stop(audio.currentTime + 0.15);
-  } catch (e) {}
-}
-
-const rotularSom = () => { $("sound-btn").textContent = somLigado ? "Som ligado" : "Som desligado"; };
-rotularSom();
-$("sound-btn").addEventListener("click", () => {
-  somLigado = !somLigado;
-  localStorage.setItem("chat_sound", somLigado ? "on" : "off");
-  rotularSom();
-  tocarSom();
-});
 
 function notificar(msg) {
   tocarSom();

@@ -200,6 +200,15 @@ label input, label select { color: var(--texto); font-size: 15px; font-weight: 4
 .topo .avatar { --lado: 34px; }
 .cargo-admin { --cargo: #e3bb69; } .cargo-supervisor { --cargo: #b8a9f0; } .cargo-lider { --cargo: #7fbde8; } .cargo-pc { --cargo: #6accd2; } .cargo-coletor { --cargo: #86cfa5; }
 .avatar-atual { flex: none; display: flex; align-items: center; gap: 24px; padding: 12px 34px 20px; }
+.sons { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sons button { padding: 11px 14px; background: transparent; border: 1px solid var(--linha); border-radius: var(--raio); text-align: left; }
+.sons b { display: block; font-weight: 500; }
+.sons small { color: var(--suave); font-size: 13px; }
+.sons-volume { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#som-volume { display: flex; gap: 6px; }
+#som-volume button { min-width: 68px; height: 40px; padding: 0 12px; background: transparent; border: 1px solid var(--linha); border-radius: var(--raio); }
+.sons button:hover, #som-volume button:hover { background: var(--elevado); }
+.sons button[aria-pressed=true], #som-volume button[aria-pressed=true] { border-color: var(--marca); background: var(--marca-escura); }
 .cores { display: flex; flex-wrap: wrap; gap: 10px; }
 .cores button { width: 36px; height: 36px; padding: 0; border: 2px solid transparent; border-radius: 50%; background: var(--cor) content-box; }
 .cores button[aria-pressed=true] { border-color: var(--texto); padding: 3px; }

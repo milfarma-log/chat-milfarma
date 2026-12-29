@@ -18,7 +18,8 @@ Envie para a `main`. O GitHub Pages publica em cerca de um minuto e o `sw.js` co
 | `css/efeitos-avatar.css` | Efeitos do avatar. A lista de nomes fica em `js/avatar.js` |
 | `js/util.js` | Textos, datas, ícones, avisos, janelas e confirmação |
 | `js/regras.js` | Cargos, setores e **quem pode fazer o quê** (`PERMISSOES`) |
-| `js/base.js` | Firebase, estado, presença, derrubada, som e menu |
+| `js/base.js` | Firebase, estado, presença, derrubada e menu |
+| `js/sons.js` | Sons de notificação e volume |
 | `js/conversas.js` | Lista de salas, tela de setores, membros e conversas diretas |
 | `js/mensagens.js` | Mensagens, anexos, áudio e menção `@ordem` |
 | `js/recibos.js` | Enviado, entregue e visto; digitando; excluir mensagem |
