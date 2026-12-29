@@ -76,6 +76,7 @@ function loginSuccess(username, role) {
 
   registrarPresenca();
   ouvirDerrubada();
+  if (!CELULAR) vigiarInatividade();
   abrirInicio();
 }
 
@@ -121,12 +122,30 @@ function ouvirDerrubada() {
   });
 }
 
+/* So no computador: sai depois de 1 hora sem mouse nem teclado. Compara a hora
+   em vez de contar, porque o PC pode dormir; por isso o movimento que acorda o
+   PC tambem confere antes de renovar o prazo. */
+const INATIVIDADE_MAX = 60 * 60 * 1000;
+function vigiarInatividade() {
+  let ultimoUso = Date.now();
+  const conferir = () => {
+    if (Date.now() - ultimoUso < INATIVIDADE_MAX) return true;
+    encerrarSessao("Você saiu do chat por ficar 1 hora sem usar. Entre de novo para continuar.");
+    return false;
+  };
+  const usou = () => { if (conferir()) ultimoUso = Date.now(); };
+  ["pointerdown", "pointermove", "keydown", "wheel"].forEach((ev) => document.addEventListener(ev, usou, { capture: true, passive: true }));
+  document.addEventListener("visibilitychange", conferir);
+  setInterval(conferir, 30000);
+}
+
 /* Sai do Auth tambem: no celular o login fica guardado e voltaria sozinho. */
 async function encerrarSessao(motivo) {
   if (saindo) return;
   saindo = true;
   try { if (motivo) sessionStorage.setItem("logdis_motivo", motivo); } catch (e) {}
-  try { await onlineRef.child(currentUser.username).remove(); } catch (e) {}
+  /* sem internet a remocao nunca responde: espera no maximo 3 segundos */
+  try { await Promise.race([onlineRef.child(currentUser.username).remove(), new Promise((r) => setTimeout(r, 3000))]); } catch (e) {}
   try { await firebase.auth().signOut(); } catch (e) {}
   location.reload();
 }

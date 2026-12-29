@@ -49,6 +49,10 @@ Os scripts dividem o mesmo escopo e a ordem no fim do `index.html` importa: `ent
 
 O acesso de cada pessoa é `login@logdis.app` no Authentication. Só entra quem também tem perfil em `usuarios` com o mesmo `uid`.
 
+## Sessão
+
+No computador, a pessoa sai ao fechar ou recarregar a página e depois de 1 hora sem mexer no mouse nem no teclado (`INATIVIDADE_MAX` em `js/base.js`). No celular e no coletor o login fica guardado.
+
 ## Senha esquecida
 
 Firebase > Authentication > Usuários, ou a action **LOGDIS trocar senha de usuario** (precisa do secret `FIREBASE_SERVICE_ACCOUNT`).
