@@ -56,7 +56,7 @@
           <button type="button" id="manage-btn" hidden>Gestão</button>
           <button type="button" id="mini-toggle-btn">Modo mini</button>
           <hr />
-          <button type="button" id="avatar-btn">Foto e efeito do avatar</button>
+          <button type="button" id="avatar-btn">Avatar</button>
           <button type="button" id="pass-btn">Trocar senha</button>
           <button type="button" id="sound-btn">Som ligado</button>
           <hr />
@@ -277,14 +277,21 @@
   </div>
 
   <div class="fundo" id="avatar-modal" hidden>
-    <div class="janela larga" role="dialog" aria-modal="true" aria-label="Foto e efeito do avatar">
-      <header><h2>Foto e efeito do avatar</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
-      <div class="janela-corpo">
-        <div class="avatar-atual"><span class="avatar grande" id="avatar-previa"></span>
-          <div><div class="acoes"><button type="button" class="btn btn-principal" id="foto-importar">Escolher foto</button><button type="button" class="btn btn-perigo" id="foto-remover" hidden>Remover foto</button></div>
-          <p class="dica">Sem foto, aparecem as suas iniciais.</p></div>
-          <input type="file" id="foto-arquivo" accept="image/*" hidden />
-        </div>
+    <div class="janela larga" role="dialog" aria-modal="true" aria-label="Avatar">
+      <header><h2>Avatar</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
+      <div class="avatar-atual"><span class="avatar grande" id="avatar-previa"></span>
+        <div class="acoes"><button type="button" class="btn" id="foto-importar">Usar uma foto</button><button type="button" class="btn btn-perigo" id="foto-remover" hidden>Remover foto</button></div>
+        <input type="file" id="foto-arquivo" accept="image/*" hidden />
+      </div>
+      <div class="abas" id="avatar-abas">
+        <button type="button" class="ativa" data-aba="avatar-desenhos">Desenho</button>
+        <button type="button" data-aba="avatar-efeitos">Efeito</button>
+      </div>
+      <div class="janela-corpo" id="avatar-desenhos">
+        <div class="cores" id="silhueta-cores" role="group" aria-label="Cor do fundo"></div>
+        <div class="silhuetas" id="silhueta-lista"></div>
+      </div>
+      <div class="janela-corpo" id="avatar-efeitos" hidden>
         <div id="efeitos-lista"></div>
       </div>
     </div>
@@ -328,6 +335,7 @@
   <script src="js/util.js"></script>
   <script src="js/regras.js"></script>
   <script src="js/base.js"></script>
+  <script src="js/silhuetas.js"></script>
   <script src="js/avatar.js"></script>
   <script src="js/conversas.js"></script>
   <script src="js/mensagens.js"></script>

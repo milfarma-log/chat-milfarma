@@ -25,7 +25,8 @@ Envie para a `main`. O GitHub Pages publica em cerca de um minuto e o `sw.js` co
 | `js/pessoas.js` | Quem está online: Conversar e Derrubar |
 | `js/contas.js` | Gestão de contas e salas |
 | `js/historico.js` | Pesquisa e exportação do histórico |
-| `js/avatar.js` | Foto e efeito do avatar |
+| `js/avatar.js` | Avatar: foto, desenho e efeito |
+| `js/silhuetas.js` | Os 40 desenhos prontos de avatar e as cores de fundo |
 | `js/entrada.js` | Login, criação de acesso e troca de senha |
 | `js/qrcode.js` | Biblioteca qrcode-generator 2.0.4 (MIT, Kazuhiko Arase) |
 | `sw.js` | Uso sem internet |
@@ -39,7 +40,7 @@ Os scripts dividem o mesmo escopo e a ordem no fim do `index.html` importa: `ent
 
 | Nó | Conteúdo |
 | :-- | :-- |
-| `usuarios/{login}` | `username`, `role`, `setor`, `uid`, `displayName`, `avatarImg`, `efeito` |
+| `usuarios/{login}` | `username`, `role`, `setor`, `uid`, `displayName`, `avatarImg`, `silhueta`, `efeito` |
 | `salas/{id}` | `name`, `setor`, `turno`, `members`, `dm` (conversa direta), `createdBy`, `createdByRole` |
 | `mensagens_salas/{sala}/{id}` | Mensagens visíveis (o chat lê as últimas 50) |
 | `historico_mensagens/{sala}/{id}` | Cópia para a pesquisa; "Limpar conversa" não apaga |

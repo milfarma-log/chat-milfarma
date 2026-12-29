@@ -1,5 +1,5 @@
-/* LOGDIS | avatar: iniciais ou foto, com efeito opcional.
-   Foto e efeito ficam no perfil da pessoa (usuarios/<login>). */
+/* LOGDIS | avatar: iniciais, foto ou desenho pronto, com efeito opcional.
+   Tudo fica no perfil da pessoa (usuarios/<login>). */
 "use strict";
 
 /* grupo > [chave gravada no perfil, nome na tela, classes de base em efeitos-avatar.css] */
@@ -18,10 +18,11 @@ function camadaEfeito(chave) {
 
 function pintarAvatar(el, login) {
   const u = allUsers[login] || {};
-  const foto = /^data:image\//.test(u.avatarImg || "") ? u.avatarImg : "";
+  /* o desenho vem antes da foto: a foto continua guardada e volta se ele for tirado */
+  const imagem = imagemSilhueta(u.silhueta) || (/^data:image\//.test(u.avatarImg || "") ? `url("${u.avatarImg}")` : "");
   const grande = el.classList.contains("grande") ? "grande" : "";
-  el.className = `avatar ${grande} cargo-${cargoDe(login)} ${foto ? "com-foto" : ""}`;
-  el.style.backgroundImage = foto ? `url("${foto}")` : "";
+  el.className = `avatar ${grande} cargo-${cargoDe(login)} ${imagem ? "com-foto" : ""}`;
+  el.style.backgroundImage = imagem;
   const letras = iniciais(nomeDe(login));
   if (el.dataset.desenho !== `${letras} ${u.efeito}`) {
     el.dataset.desenho = `${letras} ${u.efeito}`;
@@ -43,7 +44,56 @@ function atualizarAvatares() {
   $("foto-remover").hidden = !(allUsers[currentUser.username] || {}).avatarImg;
 }
 
-/* ---------- janela ---------- */
+/* ---------- desenhos prontos ---------- */
+let corEscolhida = ""; /* vazio = cada desenho na propria cor */
+const minhaSilhueta = () => { const v = (allUsers[currentUser.username] || {}).silhueta; return imagemSilhueta(v) ? v : ""; };
+
+function renderSilhuetas() {
+  $("silhueta-cores").innerHTML = CORES_AVATAR.map(([hex, nome], n) => `<button type="button" data-cor="${n}" style="--cor:${hex}" aria-label="${nome}" title="${nome}"></button>`).join("");
+  $("silhueta-lista").innerHTML = [["", "Sem desenho: usa a foto ou as iniciais"], ...SILHUETAS].map(([chave, nome]) => `<button type="button" data-silhueta="${chave}" aria-label="${nome}" title="${nome}"><span class="avatar com-foto" aria-hidden="true"></span></button>`).join("");
+  marcarSilhueta();
+}
+
+/* so troca cores e marcacao: a rolagem e o foco ficam onde estavam */
+function marcarSilhueta(valor = minhaSilhueta()) {
+  const eu = currentUser.username;
+  const [atual] = valor.split(":");
+  $("silhueta-cores").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cor === corEscolhida)));
+  $("silhueta-lista").querySelectorAll("button").forEach((b) => {
+    const chave = b.dataset.silhueta;
+    b.setAttribute("aria-pressed", String(chave === atual));
+    if (chave) b.firstChild.style.backgroundImage = imagemSilhueta(`${chave}:${corDoDesenho(chave)}`);
+    else {
+      const foto = (allUsers[eu] || {}).avatarImg;
+      b.firstChild.className = `avatar cargo-${cargoDe(eu)} ${foto ? "com-foto" : ""}`;
+      b.firstChild.style.backgroundImage = foto ? `url("${foto}")` : "";
+      b.firstChild.textContent = iniciais(nomeDe(eu));
+    }
+  });
+}
+
+const corDoDesenho = (chave) => corEscolhida || String(SILHUETAS.find(([k]) => k === chave)[2]);
+
+function salvarSilhueta(chave) {
+  const valor = chave ? `${chave}:${corDoDesenho(chave)}` : "";
+  usersRef.child(currentUser.username).child("silhueta").set(valor || null)
+    .then(() => { marcarSilhueta(valor); avisar(chave ? "Avatar trocado" : "Desenho removido"); })
+    .catch(falhou("Não foi possível salvar o avatar."));
+}
+
+$("silhueta-lista").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-silhueta]");
+  if (b) salvarSilhueta(b.dataset.silhueta);
+});
+$("silhueta-cores").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cor]");
+  if (!b) return;
+  corEscolhida = b.dataset.cor;
+  const [chave] = minhaSilhueta().split(":");
+  if (chave) salvarSilhueta(chave); else marcarSilhueta();
+});
+
+/* ---------- efeitos ---------- */
 function renderEfeitos() {
   const eu = currentUser.username;
   const meu = Object.hasOwn(CLASSES_EFEITO, (allUsers[eu] || {}).efeito) ? allUsers[eu].efeito : "";
@@ -68,10 +118,14 @@ $("efeitos-lista").addEventListener("click", (e) => {
     .catch(falhou("Não foi possível salvar o efeito."));
 });
 
+/* ---------- janela ---------- */
+const mostrarAbaAvatar = ligarAbas("avatar-abas", (aba) => { if (aba === "avatar-efeitos") renderEfeitos(); });
 $("avatar-btn").addEventListener("click", () => {
   pintarAvatar($("avatar-previa"), currentUser.username);
   atualizarAvatares();
-  renderEfeitos();
+  corEscolhida = minhaSilhueta().split(":")[1] || "";
+  renderSilhuetas();
+  mostrarAbaAvatar("avatar-desenhos");
   abrirJanela("avatar-modal");
 });
 $("foto-importar").addEventListener("click", () => $("foto-arquivo").click());
@@ -81,7 +135,8 @@ $("foto-arquivo").addEventListener("change", async (e) => {
   if (!arquivo) return;
   try {
     const foto = await reduzirImagem(arquivo, { maximo: 160, quadrada: true, qualidade: 0.82 });
-    await usersRef.child(currentUser.username).child("avatarImg").set(foto);
+    await usersRef.child(currentUser.username).update({ avatarImg: foto, silhueta: null });
+    marcarSilhueta("");
     avisar("Foto salva");
   } catch (erro) {
     avisar("Não foi possível usar essa imagem. Tente uma foto JPG ou PNG.", "erro");
@@ -89,5 +144,5 @@ $("foto-arquivo").addEventListener("change", async (e) => {
 });
 $("foto-remover").addEventListener("click", () => {
   usersRef.child(currentUser.username).child("avatarImg").remove()
-    .then(() => avisar("Foto removida")).catch(falhou("Não foi possível remover a foto."));
+    .then(() => { marcarSilhueta(); avisar("Foto removida"); }).catch(falhou("Não foi possível remover a foto."));
 });
