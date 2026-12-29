@@ -2,79 +2,69 @@
   "rules": {
     ".read": false,
     ".write": false,
-
     "usuarios": {
-      ".read": true,
-      ".write": "auth != null",
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
       "$user": {
-        ".validate": "!newData.exists() || (newData.hasChildren(['username','role']) && $user.length <= 40 && newData.child('username').isString() && newData.child('username').val().length <= 40 && newData.child('role').isString() && newData.child('role').val().length <= 20 && (!newData.child('passHash').exists() || newData.child('passHash').isString()) && (!newData.child('uid').exists() || newData.child('uid').isString()))"
+        ".validate": "!newData.exists() || (newData.hasChildren(['username','role']) && $user.length <= 40 && newData.child('username').isString() && newData.child('username').val().length <= 40 && newData.child('role').isString() && newData.child('role').val().length <= 20 && (!newData.child('passHash').exists() || newData.child('passHash').isString()) && (!newData.child('uid').exists() || newData.child('uid').isString()))",
+        ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid && (root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('role').val() === 'admin' || (root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('role').val() === 'supervisor' && data.exists() && newData.exists() && data.child('role').val() !== 'admin' && newData.child('role').val() !== 'admin') || (root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('role').val() === 'lider' && (newData.child('role').val() === 'pc' || newData.child('role').val() === 'coletor') && (!data.exists() || (data.child('createdBy').val() === auth.token.email.replace('@logdis.app','') && (data.child('role').val() === 'pc' || data.child('role').val() === 'coletor')))) || ($user === auth.token.email.replace('@logdis.app','') && newData.exists() && newData.child('role').val() === data.child('role').val() && newData.child('uid').val() === data.child('uid').val() && newData.child('setor').val() === data.child('setor').val()))"
       }
     },
-
     "users": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
+      ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid"
     },
-
     "online": {
-      ".read": true,
-      ".write": "auth != null",
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
       "$user": {
-        ".validate": "!newData.exists() || (newData.hasChildren(['username','role']) && $user.length <= 40)"
+        ".validate": "!newData.exists() || (newData.hasChildren(['username','role']) && $user.length <= 40)",
+        ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid && ($user === auth.token.email.replace('@logdis.app','') || root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('role').val() === 'admin' || root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('role').val() === 'supervisor')"
       }
     },
-
     "salas": {
-      ".read": "auth != null",
-      ".write": "auth != null",
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
+      ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
       "$room": {
         ".validate": "!newData.exists() || (newData.hasChildren(['name','members']) && newData.child('name').isString() && newData.child('name').val().length <= 80)"
       }
     },
-
     "mensagens_salas": {
-      ".read": "auth != null",
-      ".write": "auth != null",
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
+      ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
       "$room": {
         "$msg": {
           ".validate": "!newData.exists() || (newData.hasChildren(['sender']) && newData.child('sender').isString() && newData.child('sender').val().length <= 40 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 5000)) && (!newData.child('fileData').exists() || (newData.child('fileData').isString() && newData.child('fileData').val().length <= 2500000)))"
         }
       }
     },
-
     "mensagens_operacao": {
-      ".read": "auth != null",
-      ".write": "auth != null",
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
+      ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
       "$room": {
         "$msg": {
           ".validate": "!newData.exists() || (newData.hasChildren(['sender']) && newData.child('sender').isString() && newData.child('sender').val().length <= 40 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 5000)) && (!newData.child('fileData').exists() || (newData.child('fileData').isString() && newData.child('fileData').val().length <= 2500000)))"
         }
       }
     },
-
     "historico_mensagens": {
-      ".read": "auth != null",
-      ".write": "auth != null",
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
+      ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
       "$room": {
         "$msg": {
           ".validate": "!newData.exists() || (newData.hasChildren(['sender']) && newData.child('sender').isString() && newData.child('sender').val().length <= 40 && (!newData.child('text').exists() || (newData.child('text').isString() && newData.child('text').val().length <= 5000)) && (!newData.child('fileData').exists() || (newData.child('fileData').isString() && newData.child('fileData').val().length <= 2500000)))"
         }
       }
     },
-
     "sessoes_derrubadas": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
+      ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid && (root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('role').val() === 'admin' || root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('role').val() === 'supervisor')"
     },
-
     "tarefas_planilhas": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
+      ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid"
     },
-
     "ordens_encerradas": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      ".read": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid",
+      ".write": "auth != null && root.child('usuarios').child(auth.token.email.replace('@logdis.app','')).child('uid').val() === auth.uid"
     }
   }
 }

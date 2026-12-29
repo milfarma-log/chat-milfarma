@@ -245,22 +245,6 @@
         return;
       }
 
-      var raiz = await refUsuarios().once("value");
-      if (!raiz.exists()) {
-        var cred = await auth.createUserWithEmailAndPassword(emailDe(user), pass);
-        await cred.user.updateProfile({ displayName: user });
-        await refUsuarios().child(user).set({
-          username: user,
-          role: "admin",
-          uid: cred.user.uid,
-          createdBy: "sistema",
-          createdAt: firebase.database.ServerValue.TIMESTAMP
-        });
-        restaurado = true;
-        window.loginSuccess(user, "admin");
-        return;
-      }
-
       try {
         await auth.signInWithEmailAndPassword(emailDe(user), pass);
         await concluirLogin(user);
@@ -412,10 +396,11 @@
   }
 
   /* ---------- interceptar botões ---------- */
-  function interceptar(seletor, acao) {
+  function interceptar(seletor, acao, filtro) {
     document.addEventListener("click", function (e) {
       var alvo = e.target && e.target.closest ? e.target.closest(seletor) : null;
       if (!alvo) return;
+      if (filtro && !filtro(alvo)) return;
       e.preventDefault();
       e.stopImmediatePropagation();
       acao(alvo);
@@ -426,19 +411,15 @@
   interceptar("#save-my-pass-btn", function () { trocarSenha(); });
   interceptar("#create-user-btn", function () { criarConta(); });
 
+  /* so estes dois: "Nome" e "Cargo/Setor" tem as proprias acoes */
+  function textoBotao(b) { return String(b.textContent || "").trim(); }
+  function ehAcaoDeConta(b) { return textoBotao(b) === "Trocar Senha" || textoBotao(b) === "Excluir"; }
+
   interceptar("#users-list button", function (b) {
-    var txt = String(b.textContent || "").trim();
-    if (txt !== "Trocar Senha" && txt !== "Excluir") return;
+    var txt = textoBotao(b);
 
     var row = b.closest(".user-row");
-    var nome = row && row.dataset ? row.dataset.perfilUser : null;
-    if (!nome) {
-      var g = (window.allUsers || {});
-      var conteudo = row ? String(row.textContent || "").toLowerCase() : "";
-      Object.keys(g).forEach(function (k) {
-        if (!nome && conteudo.indexOf(String(k).toLowerCase()) !== -1) nome = k;
-      });
-    }
+    var nome = row ? row.dataset.user : null;
     if (!nome) return;
 
     if (txt === "Trocar Senha") {
@@ -446,9 +427,12 @@
       return;
     }
 
+    var eu = usuarioAtual();
+    if (eu && eu.username === nome) { alert("Não é possível excluir a própria conta."); return; }
+
     if (!confirm('Excluir o utilizador "' + nome + '"? O acesso dele será bloqueado.')) return;
     excluirUsuario(nome);
-  });
+  }, ehAcaoDeConta);
 
   interceptar("#logout-btn", async function () {
     try { await carregarSDK(); await firebase.auth().signOut(); } catch (e) {}

@@ -748,3 +748,23 @@ body.somente-leitura .chat-main::before {
   .logdis-menu { right: 4px; min-width: 200px; }
   .room-topbar { padding: 10px 14px; }
 }
+
+/* ---------- cards de usuario na gestao ---------- */
+#users-list .user-row { justify-content: flex-start; gap: 8px; }
+#users-list .user-row > div:first-child { order: 0; width: 100%; }
+#users-list .user-row > .perfil-tag,
+#users-list .user-row > .gestao-tag { order: 1; margin-left: 0; }
+#users-list .user-row > .audit-sub { order: 2; }
+#users-list .user-row > div:not(:first-child):not(.audit-sub) { order: 3; }
+#users-list .user-row > .btn-icon { order: 4; margin-left: 0; }
+#users-list .user-row .btn-icon { min-height: 34px; padding: 6px 11px; font-size: 12px; }
+#users-list .user-row:has(> .gestao-tag) .logdis-setor { display: none; }
+
+/* ---------- nome do setor inteiro (Manha / Tarde) ---------- */
+.home-card strong .setor-nome,
+#room-list .room-item .setor-nome {
+  white-space: normal !important;
+  overflow: visible !important;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}

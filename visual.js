@@ -81,6 +81,7 @@
   function assinarTimestamps() {
     try {
       if (typeof firebase === "undefined" || !firebase.database) return;
+      if (typeof currentUser === "undefined" || !currentUser) return;
       var rid = (typeof currentRoomId !== "undefined" && currentRoomId) || "geral";
       if (__sala === rid) return;
       if (__tsRef) { try { __tsRef.off(); } catch (e) {} }
@@ -108,9 +109,9 @@
 
   var MENU_ITENS = [
     { id: "mini-toggle-btn", rotulo: "Modo Mini" },
-    { id: "online-btn", rotulo: "Quem esta online" },
+    { id: "online-btn", rotulo: "Quem está online" },
     { id: "pass-btn", rotulo: "Trocar senha" },
-    { id: "manage-btn", rotulo: "Gestao" },
+    { id: "manage-btn", rotulo: "Gestão" },
     { id: "sound-btn", rotulo: "Som" }
   ];
 
@@ -123,8 +124,8 @@
     btn.type = "button";
     btn.className = "btn-icon";
     btn.id = "logdis-menu-btn";
-    btn.title = "Mais acoes";
-    btn.setAttribute("aria-label", "Mais acoes");
+    btn.title = "Mais ações";
+    btn.setAttribute("aria-label", "Mais ações");
     btn.textContent = "\u22EF";
 
     var menu = document.createElement("div");

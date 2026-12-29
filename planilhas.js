@@ -156,13 +156,14 @@
   }
 
   function ciclo() {
+    assinar();
     esconderBotao();
     filtrarAlvo();
     filtrarDestinatario();
   }
 
   function assinar() {
-    if (assinado) return;
+    if (assinado || !usuario()) return;
     var ref = refUsuarios();
     if (!ref) return;
     assinado = true;

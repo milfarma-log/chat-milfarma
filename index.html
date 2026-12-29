@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="pt-PT">
 <head>
-  <link rel="icon" type="image/png" href="favicon.png.png?v=2" />
-  <link rel="apple-touch-icon" href="favicon.png.png?v=2" />
+  <link rel="icon" type="image/png" href="favicon.png.png?v=3" />
+  <link rel="apple-touch-icon" href="favicon.png.png?v=3" />
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#05382c" />
   <meta charset="UTF-8" />
@@ -1144,7 +1144,7 @@
     }
   </style>
 
-  <link rel="stylesheet" href="redesign.css?v=6">
+  <link rel="stylesheet" href="redesign.css?v=7">
   <link rel="stylesheet" href="efeitos.css?v=15">
 </head>
 <body>
@@ -1414,7 +1414,7 @@
       </div>
       <div class="modal-body">
         <input type="password" id="my-current-pass" placeholder="Palavra-passe atual" autocomplete="current-password" />
-        <input type="password" id="my-new-pass" placeholder="Nova palavra-passe (mín. 4 caracteres)" autocomplete="new-password" />
+        <input type="password" id="my-new-pass" placeholder="Nova palavra-passe (mín. 6 caracteres)" autocomplete="new-password" />
         <input type="password" id="my-confirm-pass" placeholder="Confirmar nova palavra-passe" autocomplete="new-password" />
         <button class="btn-primary" id="save-my-pass-btn">Guardar Nova Palavra-passe</button>
         <div class="error-msg" id="my-pass-msg"></div>
@@ -1831,6 +1831,7 @@
       });
     }
 
+    function listenOnline() {
     onlineRef.on("value", (snap) => {
       onlineData = snap.val() || {};
       const list = Object.values(onlineData).sort((a, b) => a.username.localeCompare(b.username));
@@ -1893,6 +1894,7 @@
         onlineModalList.appendChild(modalItem);
       });
     });
+    }
 
     onlineBtn.addEventListener("click", () => onlineModal.classList.add("open"));
     document.getElementById("close-online").addEventListener("click", () => onlineModal.classList.remove("open"));
@@ -1938,33 +1940,10 @@
       if (soundEnabled) playBeep();
     });
 
-    usersRef.once("value", (snap) => {
-      if (!snap.exists()) {
-        isFirstSetup = true;
-        authTitle.textContent = "Criar Conta Admin";
-        authSubtitle.textContent = "Nenhum utilizador encontrado. Crie o primeiro administrador.";
-        authSubmit.textContent = "Criar Admin e Entrar";
-      } else {
-        const saved = getSavedSession();
-        if (saved) {
-          try {
-            const parsed = JSON.parse(saved);
-            const data = snap.val();
-            if (data[parsed.username] && data[parsed.username].passHash === parsed.passHash) {
-              loginSuccess(parsed.username, data[parsed.username].role);
-              return;
-            }
-          } catch (e) {}
-        }
-        const lastColetor = localStorage.getItem("last_coletor_user");
-        if (lastColetor) {
-          authUser.value = lastColetor;
-          authPass.value = "";
-          authSubtitle.textContent = `Olá, ${lastColetor}. Digite a sua palavra-passe para continuar.`;
-          setTimeout(() => authPass.focus(), 100);
-        }
-      }
-    });
+    /* Antes do login nada do banco e lido: a entrada e validada pelo
+       Firebase Auth (seguranca.js). */
+    const lastColetor = localStorage.getItem("last_coletor_user");
+    if (lastColetor) authUser.value = lastColetor;
 
     authSubmit.addEventListener("click", async () => {
       authError.style.display = "none";
@@ -2029,6 +2008,7 @@
       document.getElementById("task-user-filter-row").style.display = canImport ? "grid" : "none";
 
       registerPresence();
+      listenOnline();
       listenForKick();
       loadUsersAndRooms();
       listenClosedOrders();
@@ -2116,7 +2096,7 @@
 
         if (chatRoomSel) chatRoomSel.value = prevChatRoom;
         if (currentRoomId !== "geral" && (!allRooms[currentRoomId] || !canSeeRoom(allRooms[currentRoomId]))) {
-          selectRoom("geral", "Geral");
+          voltarParaSetores();
         }
 
         syncMiniRoomSelect();
@@ -2439,6 +2419,12 @@
       renderOrdersView();
     }
 
+    /* A sala Geral nao e mais usada: sem sala valida, volta a escolha de setor. */
+    function voltarParaSetores() {
+      selectRoom("geral", "Geral");
+      if (window.LOGDIS && window.LOGDIS.abrirHome) window.LOGDIS.abrirHome();
+    }
+
     function sendMessage(text, attachment = null, roomId = null, orderRef = null) {
       const clean = (text || "").trim();
       if (!clean && !attachment && !orderRef) return;
@@ -2446,6 +2432,7 @@
 
       const resolvedOrderRef = orderRef || parseOrderMentionFromText(clean);
       const targetRoom = roomId || currentRoomId;
+      if (targetRoom === "geral") { voltarParaSetores(); return; }
       const payload = {
         sender: currentUser.username,
         role: currentUser.role,
@@ -2465,6 +2452,7 @@
 
     function postOrderStatusNotice(batchId, batch, kind, actor) {
       const roomId = (batch && batch.chatRoomId) || currentRoomId || "geral";
+      if (roomId === "geral") return;
       const orderNum = getOrderDisplayNumber(batchId, batch);
       const title = (batch && (batch.title || batch.sheetName)) || "Ordem";
       const timeStr = new Date().toLocaleTimeString("pt-PT", { hour: "2-digit", minute: "2-digit" });
@@ -2798,7 +2786,7 @@
       const batch = allBatches[activeOrderId];
       const orderNum = getOrderDisplayNumber(activeOrderId, batch);
       const prio = batch.priority || "normal";
-      const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
+      const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : (batch.targetUser || "Sem destinatário");
       const prefix = prio === "urgente" ? "🚨 ORDEM URGENTE: " : (prio === "prioridade" ? "⚡ ORDEM PRIORIDADE: " : "📋 Ordem: ");
       tasksRef.child(activeOrderId).update({ chatRoomId: currentRoomId });
       sendMessage(
@@ -2938,7 +2926,7 @@
       const targetUser = document.getElementById("xlsx-target-user").value;
       const prio = document.getElementById("xlsx-priority").value;
       document.getElementById("xlsx-preview-summary").textContent =
-        `Pronto para enviar ${filtered.length} tarefa(s) para: ${targetUser === "__ALL__" ? "Todos" : targetUser} · Prioridade: ${prio.toUpperCase()}.`;
+        `Pronto para enviar ${filtered.length} tarefa(s) para: ${targetUser === "__ALL__" ? "Todos" : (targetUser || "(escolha o destinatário)")} · Prioridade: ${prio.toUpperCase()}.`;
     }
 
     document.getElementById("xlsx-sheet-select").addEventListener("change", () => {
@@ -2960,6 +2948,7 @@
       const title = document.getElementById("xlsx-batch-title").value.trim() || `${parsedFileName} - ${sheetName}`;
       const rows = sector ? parsedRowsForSheet.filter(r => r.sector === sector) : parsedRowsForSheet;
       if (!rows.length) return showError(msgEl, "Nenhum item encontrado para enviar.");
+      if (!targetUser) return showError(msgEl, "Escolha o destinatário da ordem antes de enviar.");
 
       const orderNumber = generateOrderNumber();
       const createdAtLabel = new Date().toLocaleString("pt-PT", {
@@ -3013,7 +3002,7 @@
       return Object.entries(allBatches)
         .filter(([, b]) => {
           if (!b) return false;
-          if (currentUser.role === "admin" || currentUser.role === "lider" || currentUser.role === "pc") return true;
+          if (["admin", "supervisor", "lider", "pc"].includes(currentUser.role)) return true;
           return b.targetUser === "__ALL__" || b.targetUser === currentUser.username;
         })
         .sort((a, b) => {
@@ -3140,7 +3129,7 @@
         const orderDate = getOrderDisplayDate(batch);
         const prio = batch.priority || "normal";
         const prioBadge = getPriorityBadge(prio);
-        const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
+        const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : (batch.targetUser || "Sem destinatário");
         const allDone = pending === 0 && total > 0;
 
         const btn = document.createElement("button");
@@ -3183,7 +3172,7 @@
       const orderDate = getOrderDisplayDate(batch);
       const prio = batch.priority || "normal";
       const prioBadge = getPriorityBadge(prio);
-      const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : batch.targetUser;
+      const targetLabel = batch.targetUser === "__ALL__" ? "Todos" : (batch.targetUser || "Sem destinatário");
 
       const headerEl = document.getElementById("active-order-header");
       headerEl.className = `order-detail-header prio-${prio}`;
@@ -3350,6 +3339,7 @@
         const userColor = getUserColor(u.username);
         const row = document.createElement("div");
         row.className = "user-row";
+        row.dataset.user = u.username;
         row.innerHTML = `
           <div>
             <strong style="color:${userColor};">${escapeHtml(u.username)}</strong>
@@ -3429,7 +3419,7 @@
         row.querySelector(".del-room-btn").addEventListener("click", () => {
           if (confirm(`Excluir a sala "${room.name}"?`)) {
             roomsRef.child(id).remove(); msgsRef.child(id).remove();
-            if (currentRoomId === id) selectRoom("geral", "Geral");
+            if (currentRoomId === id) voltarParaSetores();
             if (editingRoomId === id) resetRoomForm();
           }
         });
@@ -3578,23 +3568,23 @@
     }
   </script>
 
-  <script src="permissoes.js?v=3"></script>
-  <script src="visual.js?v=5"></script>
+  <script src="permissoes.js?v=4"></script>
+  <script src="visual.js?v=6"></script>
   <script src="efeitos.js?v=14"></script>
-  <script src="gestao.js?v=3"></script>
+  <script src="gestao.js?v=4"></script>
   <script src="salas.js?v=12"></script>
   <script src="leve.js?v=2"></script>
   <script src="menu.js?v=2"></script>
   <script src="setores.js?v=19"></script>
   <script src="setores-usuario.js?v=1"></script>
-  <script src="perfil.js?v=5"></script>
-  <script src="planilhas.js?v=2"></script>
+  <script src="perfil.js?v=6"></script>
+  <script src="planilhas.js?v=3"></script>
   <script src="online.js?v=2"></script>
-  <script src="grupo.js?v=1"></script>
+  <script src="grupo.js?v=2"></script>
   <script src="acesso.js?v=1"></script>
   <script src="home.js?v=13"></script>
-  <script src="diretas.js?v=2"></script>
-  <script src="seguranca.js?v=5"></script>
+  <script src="diretas.js?v=3"></script>
+  <script src="seguranca.js?v=6"></script>
   <script src="economia.js?v=1"></script>
   <script src="enxugar.js?v=1"></script>
 </body>

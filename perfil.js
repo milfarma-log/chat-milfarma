@@ -173,7 +173,7 @@
   }
 
   function assinar() {
-    if (assinado) return;
+    if (assinado || !usuario()) return;
     var ref = refUsuarios();
     if (!ref) return;
     assinado = true;
@@ -302,14 +302,10 @@
   }
 
   function nomeDaLinha(row) {
-    var txt = (row.textContent || "").toLowerCase();
-    var g = usuariosGlobais();
-    var achou = null;
-    Object.keys(g).forEach(function (k) {
-      var kk = String(k).toLowerCase();
-      if (txt.indexOf(kk) !== -1 && (!achou || kk.length > achou.length)) achou = String(k);
-    });
-    return achou;
+    /* login exato gravado pelo index: nunca procurar no texto da linha
+       ("Criado por italo" fazia os botoes agirem na conta italo) */
+    var nome = row.dataset.user;
+    return nome && usuariosGlobais()[nome] ? nome : null;
   }
 
   function decorarLinhas() {
@@ -352,6 +348,7 @@
   }, true);
 
   function ciclo() {
+    assinar();
     estilos();
     campoExibicao();
     decorar();

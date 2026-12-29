@@ -104,7 +104,7 @@
 
   /* ---------- indice das conversas diretas ---------- */
   function assinarSalas() {
-    if (inscrito) return;
+    if (inscrito || !usuario()) return;
     var ref = refSalas();
     if (!ref) return;
     inscrito = true;
@@ -321,6 +321,7 @@
   }
 
   function ciclo() {
+    assinarSalas();
     estilos();
     restringirVisibilidade();
     decorarLista("online-sidebar-list", ".online-user-item", ".name");

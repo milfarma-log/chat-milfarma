@@ -11,7 +11,7 @@
     var link = document.createElement("link");
     link.id = "logdis-css";
     link.rel = "stylesheet";
-    link.href = "redesign.css?v=2";
+    link.href = "redesign.css?v=7";
     document.head.appendChild(link);
   }
 

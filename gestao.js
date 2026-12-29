@@ -10,7 +10,7 @@
   var CARGOS = [
     ["admin", "Administrador"],
     ["supervisor", "Supervisor"],
-    ["lider", "Lider"],
+    ["lider", "Líder"],
     ["pc", "PC / Mesa"],
     ["coletor", "Coletor"]
   ];
@@ -22,7 +22,7 @@
     ["checkout", "Checkout"],
     ["picking", "Picking"],
     ["recebimento", "Recebimento"],
-    ["expedicao", "Expedicao"]
+    ["expedicao", "Expedição"]
   ];
 
   var TURNOS = ["manha", "tarde", "noite"];
@@ -70,20 +70,10 @@
     return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   }
 
-  /* Usa apenas o nome de utilizador (primeiro <strong> da linha) e
-     compara de forma exata. Antes, procurava subtexto no texto inteiro
-     da linha, e "Criado por italo" fazia todas as linhas receberem o
-     cargo e o setor do admin italo. */
+  /* login exato gravado pelo index: nunca procurar no texto da linha */
   function nomeDaLinha(row) {
-    var strong = row.querySelector("strong");
-    var alvo = norm(strong ? strong.textContent : "");
-    if (!alvo) return null;
-    var mapa = usuarios();
-    var chaves = Object.keys(mapa);
-    for (var i = 0; i < chaves.length; i++) {
-      if (norm(chaves[i]) === alvo) return String(chaves[i]);
-    }
-    return null;
+    var nome = row.dataset.user;
+    return nome && usuarios()[nome] ? nome : null;
   }
 
   function rotuloCargo(r) {
@@ -256,7 +246,7 @@
         mapa[alvoAtual].setor = setor;
       }
       fechar();
-      avisar(alvoAtual + " agora e " + rotuloCargo(cargo) + " - " + rotuloSetor(setor));
+      avisar(alvoAtual + " agora é " + rotuloCargo(cargo) + " - " + rotuloSetor(setor));
       vincularSalaDoSetor(alvoAtual, setor);
       setTimeout(decorar, 120);
       try { if (typeof window.renderAdminUsers === "function") window.renderAdminUsers(); } catch (e) {}

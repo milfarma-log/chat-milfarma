@@ -252,6 +252,7 @@
 
   function assinarUsuarios() {
     if (assinadoUsuarios) return;
+    try { if (!currentUser) return; } catch (e) { return; }
     var ref = refUsuarios();
     if (!ref) return;
     assinadoUsuarios = true;
