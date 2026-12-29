@@ -27,7 +27,7 @@
     var st = document.createElement("style");
     st.id = "menu-css";
     st.textContent = [
-      "#logdis-menu{position:fixed !important;top:auto;right:8px;left:auto;z-index:900 !important;max-height:min(70vh,520px);overflow-y:auto;}",
+      "#logdis-menu{position:fixed !important;top:auto;right:8px;left:auto;z-index:960 !important;max-height:min(70vh,520px);overflow-y:auto;}",
       "#logdis-menu.open{display:flex !important;}",
       "@media (max-width:700px){#logdis-menu{min-width:210px;max-width:calc(100vw - 16px);}}"
     ].join("");
