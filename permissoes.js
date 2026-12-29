@@ -94,9 +94,13 @@
     if (!user || !sala) return false;
     var m = matriz(user.role);
     if (m.verTodasSalas === "todas") return true;
-    if (m.verTodasSalas === "excetoAdmin") return !salaDoAdmin(sala);
+    /* membro e criador vem primeiro, igual aos cartoes da home: o supervisor
+       precisa ver a sala do admin em que foi colocado */
     if (eMembro(user, sala)) return true;
     if (sala.createdBy === user.username) return true;
+    if (m.verTodasSalas === "excetoAdmin") {
+      return String(sala.createdByRole || "").toLowerCase() !== "admin";
+    }
     if (m.verTodasSalas === "setor") {
       return Boolean(sala.setor) && normalizaSetor(sala.setor) === setorDoUsuario(user.username);
     }
