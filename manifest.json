@@ -1,14 +1,14 @@
 {
-  "name": "Chat Operacional — Milfarma",
+  "name": "Chat Operacional Milfarma",
   "short_name": "Milfarma Mini",
   "start_url": "./?mini=1",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0e1513",
-  "theme_color": "#05382c",
+  "background_color": "#111b1e",
+  "theme_color": "#162226",
   "icons": [
     {
-      "src": "favicon.png.png?v=3",
+      "src": "favicon.png.png",
       "sizes": "512x512",
       "type": "image/png"
     },
