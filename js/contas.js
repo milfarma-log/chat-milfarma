@@ -37,7 +37,7 @@ function renderContas() {
         acoes.push(["Senha", "btn-quieto", () => explicarSenha(u)]);
         acoes.push(["Excluir", "btn-perigo", () => excluirConta(u)]);
       }
-      const linha = linhaPessoa(u, `${rotuloCargo(cargoDe(u))}, ${rotuloSetor(allUsers[u].setor)}. Entra como ${u}`, acoes);
+      const linha = linhaPessoa(u, `${rotuloCargo(cargoDe(u))}, ${rotuloSetor(allUsers[u].setor)}`, acoes);
       linha.classList.add("conta-linha");
       linha.title = criadoPor(allUsers[u]);
       caixa.appendChild(linha);
@@ -50,6 +50,7 @@ function editarConta(login) {
   contaEmEdicao = login;
   const u = allUsers[login];
   $("conta-login").textContent = nomeDe(login);
+  $("conta-usuario").textContent = `Usuário para entrar: ${login}`;
   $("conta-nome").value = u.displayName || "";
   const cargos = Object.entries(CARGOS).filter(([c]) => currentUser.role === "admin" || c !== "admin").reverse();
   preencherSelect("conta-cargo", cargos);
