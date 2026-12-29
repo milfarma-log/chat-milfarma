@@ -118,8 +118,11 @@ function gravarMensagem(sala, msg) {
   if (!allRooms[sala]) return Promise.resolve();
   const id = msgsRef.child(sala).push().key;
   enviando.add(id);
+  /* a minha mensagem soma no total da sala e no que eu ja li: nao vira nao lida para mim */
+  const mais1 = firebase.database.ServerValue.increment(1);
+  const contagem = msg.systemNotice ? {} : { [`salas/${sala}/total`]: mais1, [`salas/${sala}/recibos/${currentUser.username}/lidas`]: mais1 };
   /* tudo ou nada, e com a mesma hora: e ela que os recibos comparam */
-  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: msg, [`salas/${sala}/ultima`]: AGORA })
+  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: msg, [`salas/${sala}/ultima`]: AGORA, ...contagem })
     .catch(falhou("A mensagem não foi enviada. Tente de novo."))
     .finally(() => { enviando.delete(id); atualizarRecibos(); });
 }

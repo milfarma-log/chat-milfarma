@@ -71,6 +71,8 @@ function loginSuccess(username, role) {
       renderGestaoSalas();
     }
     atualizarRecibos();
+    marcarVisto();
+    atualizarNaoLidas();
   });
 
   closedOrdersRef.on("value", (snap) => {
@@ -90,7 +92,7 @@ function loginSuccess(username, role) {
 }
 
 /* recibo de leitura muda a sala toda hora, mas nao muda as listas */
-const salasSemRecibos = () => JSON.stringify(Object.entries(allRooms).map(([id, { recibos, ultima, ...sala }]) => [id, sala]));
+const salasSemRecibos = () => JSON.stringify(Object.entries(allRooms).map(([id, { recibos, ultima, total, ...sala }]) => [id, sala]));
 
 function aplicarPermissoes() {
   const { username, role } = currentUser;

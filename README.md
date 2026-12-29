@@ -43,7 +43,7 @@ Os scripts dividem o mesmo escopo e a ordem no fim do `index.html` importa: `ent
 | Nó | Conteúdo |
 | :-- | :-- |
 | `usuarios/{login}` | `username`, `role`, `setor`, `uid`, `displayName`, `avatarImg`, `silhueta`, `efeito` |
-| `salas/{id}` | `name`, `setor`, `turno`, `members`, `dm` (conversa direta), `createdBy`, `createdByRole`, `ultima`, `recibos/{login}` (`entregue`, `visto`) |
+| `salas/{id}` | `name`, `setor`, `turno`, `members`, `dm` (conversa direta), `createdBy`, `createdByRole`, `ultima`, `recibos/{login}` (`entregue`, `visto`, `lidas`), `total` (contador de mensagens) |
 | `mensagens_salas/{sala}/{id}` | Mensagens visíveis (o chat lê as últimas 50) |
 | `historico_mensagens/{sala}/{id}` | Cópia para a pesquisa; "Limpar conversa" não apaga |
 | `online/{login}` | Quem está conectado e em qual sala está digitando |

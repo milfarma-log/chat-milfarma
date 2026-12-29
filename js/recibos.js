@@ -3,6 +3,7 @@
    Recibos: salas/<id>/ultima guarda a hora da ultima mensagem e
    salas/<id>/recibos/<login> = { entregue, visto } guarda ate que hora a pessoa
    recebeu e viu. Um numero por pessoa vale para todas as mensagens anteriores.
+   Nao lidas: salas/<id>/total menos recibos/<login>/lidas, sem baixar as mensagens.
    Digitando: online/<login>/digitando, que some junto com a presenca. */
 "use strict";
 
@@ -17,12 +18,18 @@ const enviando = new Set();
 let marcas = {};
 let marcaAgendada = null;
 
+function marcaAtual(sala, tipo) {
+  const eu = currentUser.username;
+  if (tipo === "lidas") return (recibosDe(sala)[eu] || {}).lidas || 0;
+  return tipo === "visto" ? vistoAte(sala, eu) : entregueAte(sala, eu);
+}
+
 function marcar(id, tipo, ate) {
   const sala = allRooms[id];
   if (!sala || !ate) return;
   const eu = currentUser.username;
   const caminho = `${id}/recibos/${eu}/${tipo}`;
-  if (Math.max(tipo === "visto" ? vistoAte(sala, eu) : entregueAte(sala, eu), marcas[caminho] || 0) >= ate) return;
+  if (Math.max(marcaAtual(sala, tipo), marcas[caminho] || 0) >= ate) return;
   marcas[caminho] = ate;
   /* junta varias marcas numa gravacao so */
   if (!marcaAgendada) marcaAgendada = setTimeout(gravarMarcas, 700);
@@ -30,7 +37,10 @@ function marcar(id, tipo, ate) {
 
 function gravarMarcas() {
   marcaAgendada = null;
-  const mudancas = Object.fromEntries(Object.entries(marcas).filter(([caminho]) => allRooms[caminho.split("/")[0]]));
+  const mudancas = Object.fromEntries(Object.entries(marcas).filter(([caminho, ate]) => {
+    const [id, , , tipo] = caminho.split("/");
+    return allRooms[id] && marcaAtual(allRooms[id], tipo) < ate;
+  }));
   marcas = {};
   if (currentUser && !saindo && Object.keys(mudancas).length) roomsRef.update(mudancas).catch(() => {});
 }
@@ -49,8 +59,32 @@ function marcarVisto() {
   if (!currentUser || !conversaNaTela()) return;
   const ultima = mensagens.filter((m) => m.sender !== currentUser.username && !m.systemNotice).pop();
   if (ultima) marcar(currentRoomId, "visto", ultima.timestamp);
+  marcar(currentRoomId, "lidas", (allRooms[currentRoomId] || {}).total);
+  atualizarNaoLidas();
 }
-document.addEventListener("visibilitychange", marcarVisto);
+document.addEventListener("visibilitychange", () => { marcarVisto(); atualizarNaoLidas(); });
+
+/* ---------- nao lidas ao lado de cada sala ---------- */
+function naoLidasDaSala(id) {
+  const sala = allRooms[id];
+  if (!sala || (id === currentRoomId && conversaNaTela())) return 0;
+  const lidas = Math.max(marcaAtual(sala, "lidas"), marcas[`${id}/recibos/${currentUser.username}/lidas`] || 0);
+  return Math.max(0, (sala.total || 0) - lidas);
+}
+
+/* so o numero muda, no lugar: a lista nao e redesenhada a cada mensagem */
+function atualizarNaoLidas() {
+  if (!currentUser) return;
+  $("mini-nao-lidas").dataset.naoLidas = currentRoomId || "";
+  document.querySelectorAll("[data-nao-lidas]").forEach((el) => {
+    const n = naoLidasDaSala(el.dataset.naoLidas);
+    el.hidden = !n;
+    el.textContent = n > 99 ? "99+" : n || "";
+    el.title = n ? plural(n, "mensagem não lida", "mensagens não lidas") : "";
+    const dono = el.closest("[data-room]");
+    if (dono) dono.classList.toggle("com-nao-lidas", n > 0);
+  });
+}
 
 /* ---------- mostrar nas minhas mensagens ---------- */
 function situacaoDaMensagem(msg) {

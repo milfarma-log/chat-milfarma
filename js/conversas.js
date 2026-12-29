@@ -54,6 +54,7 @@ function renderSalas() {
   $("mini-room-select").value = currentRoomId || "";
   preencherSelect("xlsx-chat-room", [["", "Não avisar"], ...opcoes]);
   if (!$("membros-modal").hidden) renderMembros();
+  atualizarNaoLidas();
 }
 
 function renderLateral(setores, diretas) {
@@ -73,7 +74,8 @@ function renderLateral(setores, diretas) {
       b.className = `room-item ${id === currentRoomId ? "active" : ""}`;
       b.dataset.room = id;
       b.innerHTML = `${iconeSetor(sala.name, sala.dm)}<span>${escapeHtml(nome)}</span>` +
-        (sala.dm ? "" : `<small class="${on ? "tem" : ""}" title="${on} online">${on || ""}</small>`);
+        (sala.dm ? "" : `<small class="${on ? "tem" : ""}" title="${on} online">${on ? `<i class="ponto on"></i>${on}` : ""}</small>`) +
+        `<strong class="contador" data-nao-lidas="${id}" hidden></strong>`;
       b.addEventListener("click", () => selectRoom(id));
       caixa.appendChild(b);
     });
@@ -93,7 +95,8 @@ function renderInicio(setores, diretas) {
     b.dataset.room = id;
     b.innerHTML = `${iconeSetor(sala.name, sala.dm)}<span><b>${escapeHtml(nome)}</b><small>${sala.dm ? escapeHtml(rotuloCargo(cargoDe(outro))) : plural(membrosDaSala(sala).length, "membro", "membros")}</small></span>` +
       (sala.dm ? `<em><i class="ponto ${estaOnline(outro) ? "on" : ""}"></i>${estaOnline(outro) ? "Online" : "Offline"}</em>`
-        : `<em><i class="ponto ${on ? "on" : ""}"></i>${on ? `${on} online` : "Ninguém online"}</em>`);
+        : `<em><i class="ponto ${on ? "on" : ""}"></i>${on ? `${on} online` : "Ninguém online"}</em>`)
+      .replace("</em>", `<strong class="contador" data-nao-lidas="${id}" hidden></strong></em>`);
     b.addEventListener("click", () => selectRoom(id));
     caixa.appendChild(b);
   };
