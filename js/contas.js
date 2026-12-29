@@ -111,7 +111,7 @@ $("create-user-btn").addEventListener("click", async () => {
   const senha = $("new-password").value;
   const role = $("new-role").value;
   const setor = $("new-setor").value;
-  if (!username || username.length > 40) { mostrarAviso("admin-user-msg", "Informe um usuário com letras, números, ponto, hífen ou sublinhado."); return; }
+  if (!username || username.length > 40) { mostrarAviso("admin-user-msg", "Informe um usuário com letras, números, hífen ou sublinhado."); return; }
   if (senha.length < 6) { mostrarAviso("admin-user-msg", "A senha precisa de pelo menos 6 caracteres."); return; }
   if (allUsers[username]) { mostrarAviso("admin-user-msg", `Já existe uma conta com o usuário ${username}.`); return; }
   if (!pode("criarContas").includes(role)) { mostrarAviso("admin-user-msg", "Seu cargo não cria contas deste tipo."); return; }

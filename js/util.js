@@ -12,8 +12,9 @@ function norm(v) {
   return String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 }
 
-/* login valido: o mesmo formato usado como chave no banco */
-function normalizarLogin(v) { return norm(v).replace(/[^a-z0-9_.-]/g, ""); }
+/* login valido: o mesmo formato usado como chave no banco. O Firebase nao aceita
+   ponto na chave, entao ele vira sublinhado, tanto ao criar quanto ao entrar. */
+function normalizarLogin(v) { return norm(v).replace(/\./g, "_").replace(/[^a-z0-9_-]/g, ""); }
 
 function plural(n, um, varios) { return `${n} ${n === 1 ? um : varios}`; }
 
