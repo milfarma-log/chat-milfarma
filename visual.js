@@ -150,6 +150,10 @@
       menu.classList.toggle("open");
     });
     document.addEventListener("click", function () { menu.classList.remove("open"); });
+    /* Esc fecha o menu "Mais acoes" (antes ficava aberto) */
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") menu.classList.remove("open");
+    });
 
     acoes.appendChild(btn);
     acoes.appendChild(menu);

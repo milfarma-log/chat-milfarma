@@ -70,15 +70,20 @@
     return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
   }
 
+  /* Usa apenas o nome de utilizador (primeiro <strong> da linha) e
+     compara de forma exata. Antes, procurava subtexto no texto inteiro
+     da linha, e "Criado por italo" fazia todas as linhas receberem o
+     cargo e o setor do admin italo. */
   function nomeDaLinha(row) {
-    var txt = (row.textContent || "").toLowerCase();
+    var strong = row.querySelector("strong");
+    var alvo = norm(strong ? strong.textContent : "");
+    if (!alvo) return null;
     var mapa = usuarios();
-    var achou = null;
-    Object.keys(mapa).forEach(function (k) {
-      var kk = String(k).toLowerCase();
-      if (txt.indexOf(kk) !== -1 && (!achou || kk.length > achou.length)) achou = String(k);
-    });
-    return achou;
+    var chaves = Object.keys(mapa);
+    for (var i = 0; i < chaves.length; i++) {
+      if (norm(chaves[i]) === alvo) return String(chaves[i]);
+    }
+    return null;
   }
 
   function rotuloCargo(r) {
