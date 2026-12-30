@@ -118,6 +118,7 @@ function renderTopoDaSala() {
   $("sala-resumo").textContent = sala.dm ? "Conversa direta" : `${plural(total, "membro", "membros")}, ${onlineNaSala(sala)} online`;
   $("clear-btn").hidden = !(sala.dm || pode("limparSala"));
   $("clear-btn").textContent = sala.dm ? "Encerrar conversa" : "Limpar conversa";
+  $("chamar-btn").hidden = !podeChamar(sala);
   $("chat-form").hidden = !podeEnviarNaSala(sala);
   $("so-leitura").hidden = podeEnviarNaSala(sala);
 }

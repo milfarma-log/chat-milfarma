@@ -55,14 +55,14 @@ function prepararAudio() {
 ["pointerdown", "keydown"].forEach((ev) => document.addEventListener(ev, () => { if (!audio || audio.state !== "running") prepararAudio().catch(() => {}); }, { capture: true, passive: true }));
 
 let ultimoToque = 0;
-function tocarSom(chave = somEscolhido) {
+function tocarSom(chave = somEscolhido, forca = VOLUMES[volumeEscolhido][1]) {
   /* varias mensagens juntas tocam uma vez so */
   if (!chave || Date.now() - ultimoToque < 150) return;
   const pedido = ultimoToque = Date.now();
   prepararAudio().then(() => {
     if (Date.now() - pedido > 1500) return; /* liberado tarde demais: nao toca atrasado */
     const volume = audio.createGain();
-    volume.gain.value = VOLUMES[volumeEscolhido][1];
+    volume.gain.value = forca;
     volume.connect(audio.destination);
     montarSom(audio, volume, SONS[chave], audio.currentTime + 0.02);
   }).catch(() => {});

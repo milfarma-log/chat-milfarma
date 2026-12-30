@@ -70,6 +70,7 @@ function balao(msg, junto) {
   div.className = `msg ${minha ? "mine" : "other"} ${junto ? "junto" : ""}`;
   div.appendChild(criarAvatar(msg.sender));
   div.insertAdjacentHTML("beforeend", `<div class="msg-meta cargo-${escapeHtml(cargoDe(msg.sender) || msg.role)}"><strong>${escapeHtml(nomeDe(msg.sender))}</strong></div>`);
+  if (msg.chamado) div.classList.add("chamado");
   if (msg.excluida) {
     const por = msg.excluidaPor && msg.excluidaPor !== msg.sender ? ` por ${nomeDe(msg.excluidaPor)}` : "";
     div.classList.add("excluida");
@@ -114,7 +115,7 @@ function anexo(msg) {
 }
 
 /* ---------- envio ---------- */
-function gravarMensagem(sala, msg) {
+function gravarMensagem(sala, msg, extra = {}) {
   if (!allRooms[sala]) return Promise.resolve();
   const id = msgsRef.child(sala).push().key;
   enviando.add(id);
@@ -122,7 +123,7 @@ function gravarMensagem(sala, msg) {
   const mais1 = firebase.database.ServerValue.increment(1);
   const contagem = msg.systemNotice ? {} : { [`salas/${sala}/total`]: mais1, [`salas/${sala}/recibos/${currentUser.username}/lidas`]: mais1 };
   /* tudo ou nada, e com a mesma hora: e ela que os recibos comparam */
-  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: msg, [`salas/${sala}/ultima`]: AGORA, ...contagem })
+  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: msg, [`salas/${sala}/ultima`]: AGORA, ...contagem, ...extra })
     .catch(falhou("A mensagem não foi enviada. Tente de novo."))
     .finally(() => { enviando.delete(id); atualizarRecibos(); });
 }

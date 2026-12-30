@@ -21,3 +21,15 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || Response.error()))
   );
 });
+
+/* toque na notificacao de chamado: volta para o chat ja aberto, na sala certa */
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const sala = (e.notification.data || {}).sala;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((abas) => {
+    const aba = abas[0];
+    if (!aba) return self.clients.openWindow("./");
+    if (sala) aba.postMessage({ abrirSala: sala });
+    return aba.focus();
+  }));
+});

@@ -84,6 +84,7 @@
             <span id="sala-icone"></span>
             <span><b id="current-room-name"></b><small id="sala-resumo"></small></span>
           </button>
+          <button type="button" class="btn-icone" id="chamar-btn" title="Chamar atenção" aria-label="Chamar atenção" hidden></button>
           <button type="button" class="btn btn-quieto" id="clear-btn" hidden>Limpar conversa</button>
         </header>
         <div id="messages" tabindex="0" aria-label="Mensagens"></div>
@@ -338,6 +339,28 @@
 
   <div class="fundo" id="img-preview-modal" hidden><img id="img-preview-src" alt="Imagem enviada" /></div>
 
+  <div class="fundo" id="chamar-modal" hidden>
+    <form class="janela" id="chamar-form" role="dialog" aria-modal="true" aria-label="Chamar atenção">
+      <header><h2>Chamar atenção</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
+      <div class="janela-corpo">
+        <p class="dica">O aparelho toca e vibra, mesmo para quem deixou sem som.</p>
+        <label>Quem<select id="chamar-quem"></select></label>
+        <label>Recado (opcional)<input type="text" id="chamar-texto" maxlength="120" autocomplete="off" placeholder="Ex.: venha até a doca 3" /></label>
+        <div class="aviso" id="chamar-msg" role="alert" hidden></div>
+        <div class="acoes fim"><button type="submit" class="btn btn-principal" id="chamar-enviar">Chamar agora</button></div>
+      </div>
+    </form>
+  </div>
+
+  <div class="fundo" id="chamado-modal" hidden>
+    <div class="janela estreita" role="alertdialog" aria-modal="true" aria-labelledby="chamado-titulo">
+      <div class="janela-corpo">
+        <small id="chamado-sala"></small><h2 id="chamado-titulo"></h2><p id="chamado-texto"></p>
+        <div class="acoes fim"><button type="button" class="btn" id="chamado-fechar">Fechar</button><button type="button" class="btn btn-principal" id="chamado-abrir">Abrir conversa</button></div>
+      </div>
+    </div>
+  </div>
+
   <div class="fundo" id="confirmar-modal" hidden>
     <div class="janela estreita" role="alertdialog" aria-modal="true" aria-labelledby="confirmar-titulo">
       <div class="janela-corpo">
@@ -362,6 +385,7 @@
   <script src="js/conversas.js"></script>
   <script src="js/mensagens.js"></script>
   <script src="js/recibos.js"></script>
+  <script src="js/chamado.js"></script>
   <script src="js/ordens.js"></script>
   <script src="js/pessoas.js"></script>
   <script src="js/contas.js"></script>

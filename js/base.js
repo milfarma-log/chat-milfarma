@@ -50,6 +50,7 @@ function loginSuccess(username, role) {
     renderOrdens();
     atualizarAvatares();
     if (currentRoomId) renderMensagens(false);
+    conferirChamados(); /* as salas podem chegar antes dos cargos */
   }, () => encerrarSessao("Seu acesso foi encerrado. Fale com o administrador."));
 
   onlineRef.on("value", (snap) => {
@@ -66,6 +67,7 @@ function loginSuccess(username, role) {
     const antes = salasSemRecibos();
     allRooms = snap.val() || {};
     marcarEntregues();
+    conferirChamados();
     if (antes !== salasSemRecibos()) {
       renderSalas();
       renderGestaoSalas();
@@ -92,7 +94,7 @@ function loginSuccess(username, role) {
 }
 
 /* recibo de leitura muda a sala toda hora, mas nao muda as listas */
-const salasSemRecibos = () => JSON.stringify(Object.entries(allRooms).map(([id, { recibos, ultima, total, ...sala }]) => [id, sala]));
+const salasSemRecibos = () => JSON.stringify(Object.entries(allRooms).map(([id, { recibos, ultima, total, chamado, ...sala }]) => [id, sala]));
 
 function aplicarPermissoes() {
   const { username, role } = currentUser;
