@@ -47,7 +47,7 @@ Definido em `PERMISSOES`, no `js/regras.js`.
 `database.rules.json` repete a tabela acima no servidor. Quem mudar cargos ou permissões em `js/regras.js` precisa mudar também as regras e publicá-las.
 
 - **Mensagens:** só lê a conversa quem é membro ou tem alcance pelo cargo. Conversa direta, só as duas pessoas, nem o administrador.
-- **Histórico:** só administrador, supervisor e líder, sala por sala. Ninguém altera, e só dá para apagar o que passou de 3 meses.
+- **Histórico:** só administrador, supervisor e líder, sala por sala. Ninguém altera, e só dá para apagar o que passou de 3 meses. A exceção é a conversa direta: encerrar apaga o histórico dela.
 - **Envio:** cada um só envia no próprio nome, com o próprio cargo e a hora do servidor.
 - **Ordens:** o coletor só marca itens das ordens dele ou enviadas para todos.
 
