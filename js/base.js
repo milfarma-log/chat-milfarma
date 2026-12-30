@@ -57,6 +57,8 @@ function loginSuccess(username, role) {
     const quem = JSON.stringify(Object.keys(onlineData));
     onlineData = snap.val() || {};
     renderDigitando();
+    /* a mesma conta saiu em outra aba ou aparelho: esta continua online */
+    if (!onlineData[username] && allUsers[username]) registrarPresenca();
     /* alguem digitando nao muda as listas: redesenhar tiraria o botao debaixo do clique */
     if (quem === JSON.stringify(Object.keys(onlineData))) return;
     renderSalas();
@@ -68,6 +70,7 @@ function loginSuccess(username, role) {
     allRooms = snap.val() || {};
     marcarEntregues();
     conferirChamados();
+    avisarOutrasSalas();
     if (antes !== salasSemRecibos()) {
       renderSalas();
       renderGestaoSalas();
@@ -181,22 +184,28 @@ $("logout-btn").addEventListener("click", () => encerrarSessao());
 let naoLidas = 0;
 const TITULO = document.title;
 
-function notificar(msg) {
+/* No Android a notificacao so existe pelo service worker. Tocar nela abre a sala (sw.js). */
+const podeNotificar = () => "Notification" in window && Notification.permission === "granted";
+const comRegistro = (acao) => ("serviceWorker" in navigator ? navigator.serviceWorker.getRegistration().then((r) => r && acao(r)).catch(() => {}) : Promise.resolve());
+
+function mostrarNotificacao(titulo, opcoes) {
+  if (podeNotificar()) comRegistro((r) => r.showNotification(titulo, { icon: "icones/app-192.png", renotify: true, ...opcoes }));
+}
+
+function notificar(titulo, texto, sala) {
   tocarSom();
   if (!document.hidden) return;
   naoLidas++;
   document.title = `(${naoLidas}) ${TITULO}`;
-  if (!("Notification" in window) || Notification.permission !== "granted") return;
-  try {
-    const n = new Notification(`${nomeDe(msg.sender)} em ${nomeDaSala(currentRoomId)}`, { body: msg.text || msg.fileName || "Nova mensagem", icon: "favicon.png.png" });
-    n.onclick = () => { window.focus(); n.close(); };
-  } catch (e) { /* Android so aceita notificacao pelo service worker */ }
+  mostrarNotificacao(titulo, { body: texto, tag: `sala-${sala}`, data: { sala } });
 }
 
+/* voltou para o chat: tira os avisos do sistema, menos um chamado que ainda toca */
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) return;
   naoLidas = 0;
   document.title = TITULO;
+  if (podeNotificar()) comRegistro((r) => r.getNotifications().then((l) => l.forEach((n) => { if (n.tag !== "chamado") n.close(); })));
 });
 
 /* so pede permissao depois do login, no primeiro clique */

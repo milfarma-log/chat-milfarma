@@ -92,7 +92,7 @@ function alertar(id, { por, texto }) {
     /* ignora o "sem som" e o volume escolhidos: e um chamado do lider */
     tocarSom("galpao", 1);
     if (navigator.vibrate) navigator.vibrate(VIBRACAO);
-    if (!document.hasFocus() && n % 2 === 0) notificarChamado(id, n);
+    if (!document.hasFocus() && n % 2 === 0) notificarChamado(id);
     n++;
   };
   bater();
@@ -108,17 +108,11 @@ function pararToque() {
 function pararAlerta() {
   if (repeticao && navigator.vibrate) navigator.vibrate(0);
   pararToque();
-  if (comServiceWorker()) navigator.serviceWorker.getRegistration().then((r) => r && r.getNotifications({ tag: "chamado" }).then((l) => l.forEach((x) => x.close()))).catch(() => {});
+  if (podeNotificar()) comRegistro((r) => r.getNotifications({ tag: "chamado" }).then((l) => l.forEach((n) => n.close())));
 }
 
-const comServiceWorker = () => "serviceWorker" in navigator && "Notification" in window && Notification.permission === "granted";
-
 function notificarChamado(id) {
-  if (!comServiceWorker()) return;
-  navigator.serviceWorker.getRegistration().then((r) => {
-    /* a pessoa pode ter fechado o aviso enquanto isto esperava */
-    if (r && repeticao) r.showNotification($("chamado-titulo").textContent, { body: $("chamado-texto").textContent, tag: "chamado", renotify: true, requireInteraction: true, vibrate: VIBRACAO, icon: "icones/app-192.png", data: { sala: id } });
-  }).catch(() => {});
+  mostrarNotificacao($("chamado-titulo").textContent, { body: $("chamado-texto").textContent, tag: "chamado", requireInteraction: true, vibrate: VIBRACAO, data: { sala: id } });
 }
 
 function abrirSalaDoChamado(id) {

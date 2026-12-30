@@ -85,14 +85,13 @@ Abra http://localhost:8000. **Atenção:** a cópia local usa o mesmo banco do s
 | `js/historico.js` | Pesquisa e exportação do histórico |
 | `js/entrada.js` | Login, criação de acesso e troca da própria senha |
 | `js/qrcode.js` | Biblioteca qrcode-generator 2.0.4 (MIT, Kazuhiko Arase) |
-| `sw.js` | Abre o chat sem internet e trata o toque na notificação de chamado |
+| `sw.js` | Abre o chat sem internet e trata o toque nas notificações |
 | `manifest.json`, `icones/` | Nome e ícone do aplicativo instalado |
 | `fontes/` | IBM Plex Sans |
 | `database.rules.json` | Regras do banco |
 | `firebase.json`, `.firebaserc` | Ligam a pasta ao projeto, para quem usa a linha de comando do Firebase |
-| `favicon.png.png` | Logo usada na página. `logo.png.jpeg.png` não é usada |
+| `favicon.png.png` | Logo usada na página |
 | `Gerador_Universal-v6.html` | Página avulsa que gera Code 128 e QR Code. Não faz parte do chat |
-| `tools/trocar-senha.py`, `.github/workflows/senha.yml` | Troca de senha pelo GitHub. **Não use**, veja [Senha esquecida](#senha-esquecida) |
 
 De fora vêm só o SDK do Firebase 10.12.2 e o leitor de Excel (SheetJS 0.20.2), baixado apenas quando alguém importa uma planilha.
 
@@ -138,6 +137,10 @@ De fora vêm só o SDK do Firebase 10.12.2 e o leitor de Excel (SheetJS 0.20.2),
 | Resultado do histórico na tela | 300; o CSV leva todos |
 | Chamar atenção | toca por cerca de 30 segundos, vale por 10 minutos para quem entrar depois, e a mesma pessoa espera 20 segundos para repetir na sala |
 
+## Avisos de mensagem nova
+
+O som toca para a sala aberta e para as outras salas de que a pessoa participa. Com o chat em segundo plano, aparece também uma notificação do sistema, que abre a sala ao ser tocada. Com o chat fechado nada chega: não há servidor enviando notificação.
+
 ## Contas e sessão
 
 O acesso é `login@logdis.app` no Authentication, e só entra quem também tem perfil em `usuarios` com o mesmo `uid`. O login vira minúsculo, sem acento, e ponto vira sublinhado: `Lucas.Silva` entra como `lucas_silva`.
@@ -157,8 +160,6 @@ Quem lembra a senha atual troca em **menu da conta > Trocar senha**. Quem esquec
 
 As mensagens continuam. Avatar e salas fora do setor precisam ser refeitos.
 
-> **Não use** a action *LOGDIS trocar senha de usuario*. O repositório é público e a senha digitada aparece no registro da execução.
-
 ## Importar planilha
 
 Aceita `.xlsx` e `.xls`. O cabeçalho pode estar em qualquer uma das 6 primeiras linhas, e as abas `consumo`, `pulmao` e `base_enderecos_livres` são ignoradas. Cada linha precisa de pelo menos código, produto ou endereço.
@@ -168,7 +169,7 @@ Aceita `.xlsx` e `.xls`. O cabeçalho pode estar em qualquer uma das 6 primeiras
 | Código | Cód., Código, CODPRO, ID |
 | Produto | Produto, DESPRO |
 | Destino | Endereço, Endereço picking, END_CONSUMO, Endereco_Livre_Sugerido, Etiqueta Endereço |
-| Quantidade a pegar | PEGAR, Total a pegar, Qtd a pegar, Capacidade_Sugerida |
+| Quantidade a pegar | PEGAR, Total a pegar, Qtd a pegar, Pegar no pulmão, Capacidade_Sugerida |
 | Origem no pulmão | Pegar de (end · lote × qtd), Enderecos_Pulmao, END_PULMAO, Endereço pulmão, PULMAO |
 | Região | Setor, Regiao, Tipo / Prefixo; sem elas, sai do começo do endereço |
 

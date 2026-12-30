@@ -83,14 +83,14 @@ function entrarNaSalaDoSetor(login, setorId) {
     if (sala.dm || !sala.setor || setorBase(sala.setor) !== setor.base) return;
     const daSala = setorPorId(setorIdDaSala(sala));
     const mesmoTurno = !setor.turno || (daSala ? daSala.turno : norm(sala.turno)) === setor.turno;
-    if (mesmoTurno && !ehMembro(sala, login)) mudancas[`${id}/members/${login}`] = true;
+    if (mesmoTurno && !ehMembro(sala, login)) { mudancas[`${id}/members/${login}`] = true; comecarLida(mudancas, id, login); }
     if (!mesmoTurno && ehMembro(sala, login)) tirarDaSala(mudancas, id, login);
   });
   return Object.keys(mudancas).length ? roomsRef.update(mudancas) : Promise.resolve();
 }
 
 function explicarSenha(login) {
-  mostrarAviso("admin-user-msg", `${nomeDe(login)} troca a própria senha no menu da conta, em Trocar senha. Se esqueceu a atual, redefina no Console do Firebase: Authentication, Usuários, ${login}@logdis.app.`, true);
+  mostrarAviso("admin-user-msg", `${nomeDe(login)} troca a própria senha no menu da conta, em Trocar senha. Se esqueceu a atual: 1) exclua a conta aqui; 2) no Firebase, em Authentication, Usuários, exclua ${login}@logdis.app; 3) crie a conta de novo com o mesmo usuário.`, true);
   $("tab-users").scrollTop = 0;
 }
 
@@ -122,13 +122,14 @@ $("create-user-btn").addEventListener("click", async () => {
     const conta = { username, role, uid, setor, createdBy: currentUser.username, createdAt: AGORA };
     if ($("new-displayname").value.trim()) conta.displayName = $("new-displayname").value.trim();
     await usersRef.child(username).set(conta);
-    await entrarNaSalaDoSetor(username, setor);
+    /* a conta ja existe daqui em diante: falha na sala nao pode dizer que ela nao foi criada */
+    const naSala = await entrarNaSalaDoSetor(username, setor).then(() => true, () => false);
     ["new-username", "new-password", "new-displayname"].forEach((id) => { $(id).value = ""; });
     $("nova-conta").open = false;
-    mostrarAviso("admin-user-msg", `Conta criada. ${nomeDe(username)} entra com o usuário ${username}.`, true);
+    mostrarAviso("admin-user-msg", `Conta criada. ${nomeDe(username)} entra com o usuário ${username}.${naSala ? "" : " Não foi possível incluir na sala do setor: inclua pela sala, em Escolher membros."}`, true);
   } catch (e) {
-    mostrarAviso("admin-user-msg", e.code === "auth/invalid-credential" || e.code === "auth/wrong-password"
-      ? `O usuário ${username} já existiu com outra senha. Use outro nome de usuário.` : "Não foi possível criar a conta. Tente de novo.");
+    mostrarAviso("admin-user-msg", ["auth/invalid-credential", "auth/wrong-password", "auth/invalid-login-credentials"].includes(e.code)
+      ? `O usuário ${username} já existiu com outra senha. Use outro nome, ou exclua ${username}@logdis.app no Firebase, em Authentication, Usuários.` : "Não foi possível criar a conta. Tente de novo.");
   }
   $("create-user-btn").disabled = false;
 });
@@ -188,7 +189,9 @@ $("create-room-btn").addEventListener("click", async () => {
     if (editingRoomId) {
       Object.keys(allRooms[editingRoomId].members || {}).filter((u) => cargoDe(u) === "admin").forEach((u) => { members[u] = true; });
       if (!Object.keys(members).length) members[currentUser.username] = true;
-      await roomsRef.child(editingRoomId).update(dados);
+      const mudancas = Object.fromEntries(Object.entries(dados).map(([campo, v]) => [`${editingRoomId}/${campo}`, v]));
+      Object.keys(members).filter((u) => !ehMembro(allRooms[editingRoomId], u)).forEach((u) => comecarLida(mudancas, editingRoomId, u));
+      await roomsRef.update(mudancas);
     } else {
       members[currentUser.username] = true;
       await roomsRef.push({ ...dados, createdBy: currentUser.username, createdByRole: currentUser.role, createdAt: AGORA });

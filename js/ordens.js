@@ -344,7 +344,7 @@ function itemDaLinha(linha, aba) {
     sector: campo("Setor", "Regiao", "Tipo / Prefixo") || regiaoDoEndereco(dest) || "GERAL",
     product: produto || (dest ? `Endereço livre: ${dest}` : "Item"),
     statusPulmao: campo("Status Pulmão", "Situação do lote"), curve: campo("Curva"),
-    pegar: campo("PEGAR", "Total a pegar", "Qtd a pegar", "Capacidade_Sugerida"),
+    pegar: campo("PEGAR", "Total a pegar", "Qtd a pegar", "Pegar no pulmão", "Capacidade_Sugerida"),
     qtdAtual: campo("Qtd. Atual", "Qtd Atual", "SALDO_CONSUMO", "Reposicao_Sugerida"),
     loteAtual: campo("Lote Atual", "Lote", "LOTE_PULMAO"),
     vencPulmao: campo("VENC_PULMAO", "VENCIMENTO"), vencConsumo: campo("MENOR_VENC_CONSUMO", "LOTES_VENC_CONSUMO"),

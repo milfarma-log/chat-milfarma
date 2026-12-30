@@ -239,7 +239,10 @@ $("membros-salvar").addEventListener("click", async () => {
   $("membros-lista").querySelectorAll("input:checked").forEach((i) => { membros[i.value] = true; });
   if (!Object.keys(membros).length) membros[currentUser.username] = true;
   try {
-    await roomsRef.child(currentRoomId).child("members").set(membros);
+    const id = currentRoomId;
+    const mudancas = { [`${id}/members`]: membros };
+    Object.keys(membros).filter((u) => !ehMembro(sala, u)).forEach((u) => comecarLida(mudancas, id, u));
+    await roomsRef.update(mudancas);
     editarMembros(false);
     avisar("Membros salvos");
   } catch (e) { avisar("Não foi possível salvar os membros.", "erro"); }

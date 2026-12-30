@@ -24,7 +24,7 @@ function ouvirMensagens(id) {
     mensagens = Object.entries(snap.val() || {}).map(([k, m]) => ({ id: k, ...m }));
     renderMensagens(primeira);
     const ultima = mensagens[mensagens.length - 1];
-    if (!primeira && ultima && ultima.id > (antes || "") && ultima.sender !== currentUser.username && !ultima.systemNotice) notificar(ultima);
+    if (!primeira && ultima && ultima.id > (antes || "") && ultima.sender !== currentUser.username && !ultima.systemNotice) notificar(`${nomeDe(ultima.sender)} em ${nomeDaSala(id)}`, ultima.text || ultima.fileName || "Nova mensagem", id);
     primeira = false;
   }, falhou("Não foi possível carregar as mensagens desta sala."));
 }
@@ -39,28 +39,48 @@ function renderMensagens(irParaFim) {
   marcarVisto();
 }
 
+/* Reaproveita o que ja esta na tela: tirar um audio da pagina faz ele parar. */
 function desenharMensagens(caixa) {
-  caixa.innerHTML = "";
   if (!mensagens.length) { caixa.innerHTML = '<p class="vazio">Nenhuma mensagem ainda. Escreva a primeira.</p>'; return; }
+  const atuais = new Map([...caixa.children].map((el) => [el.chave, el]));
+  const novos = [];
+  const usar = (chave, criar) => {
+    const el = atuais.get(chave) || criar();
+    el.chave = chave;
+    novos.push(el);
+  };
   let anterior = null;
   mensagens.forEach((msg) => {
     const dia = msg.timestamp ? diaIso(msg.timestamp) : "";
     if (dia && (!anterior || anterior.dia !== dia)) {
-      caixa.insertAdjacentHTML("beforeend", `<div class="dia">${rotuloDia(msg.timestamp)}</div>`);
+      const rotulo = rotuloDia(msg.timestamp);
+      usar(`dia ${dia} ${rotulo}`, () => {
+        const el = document.createElement("div");
+        el.className = "dia";
+        el.textContent = rotulo;
+        return el;
+      });
       anterior = null;
     }
     if (msg.systemNotice) {
-      const aviso = document.createElement("p");
-      aviso.className = "aviso-sistema";
-      aviso.textContent = String(msg.text || "").replace(/^[^\wÀ-ÿ]+/, "");
-      caixa.appendChild(aviso);
+      usar(`aviso ${msg.id}`, () => {
+        const aviso = document.createElement("p");
+        aviso.className = "aviso-sistema";
+        aviso.textContent = String(msg.text || "").replace(/^[^\wÀ-ÿ]+/, "");
+        return aviso;
+      });
       anterior = { dia };
       return;
     }
-    const junto = anterior && anterior.sender === msg.sender && msg.timestamp - anterior.ts < 5 * 60000;
-    caixa.appendChild(balao(msg, junto));
+    const junto = Boolean(anterior && anterior.sender === msg.sender && msg.timestamp - anterior.ts < 5 * 60000);
+    /* tudo que muda o desenho do balao; o anexo entra so pelo tamanho */
+    const chave = JSON.stringify([{ ...msg, fileData: (msg.fileData || "").length }, junto, nomeDe(msg.sender), cargoDe(msg.sender), msg.excluidaPor && nomeDe(msg.excluidaPor), podeExcluirMensagem(msg)]);
+    usar(chave, () => balao(msg, junto));
     anterior = { dia, sender: msg.sender, ts: msg.timestamp };
   });
+  const ficam = new Set(novos);
+  [...caixa.childNodes].forEach((el) => { if (!ficam.has(el)) el.remove(); });
+  novos.forEach((el, i) => { if (caixa.children[i] !== el) caixa.insertBefore(el, caixa.children[i] || null); });
   renderCartoesDeOrdem();
 }
 

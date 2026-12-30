@@ -72,6 +72,23 @@ function naoLidasDaSala(id) {
   return Math.max(0, (sala.total || 0) - lidas);
 }
 
+/* A sala aberta avisa pela propria mensagem (mensagens.js); as outras, pelo contador. */
+let naoLidasAntes = null;
+function avisarOutrasSalas() {
+  const agora = {};
+  const novas = [];
+  Object.entries(allRooms).forEach(([id, sala]) => {
+    if (!ehMembro(sala, currentUser.username)) return;
+    agora[id] = naoLidasDaSala(id);
+    if (naoLidasAntes && id !== currentRoomId && agora[id] > (naoLidasAntes[id] || 0)) novas.push(id);
+  });
+  naoLidasAntes = agora;
+  novas.forEach((id) => notificar(nomeDaSala(id), plural(agora[id], "mensagem não lida", "mensagens não lidas"), id));
+}
+
+/* quem entra numa sala nao recebe como nao lido o que veio antes */
+const comecarLida = (mudancas, id, login) => { mudancas[`${id}/recibos/${login}/lidas`] = (allRooms[id] && allRooms[id].total) || 0; };
+
 /* so o numero muda, no lugar: a lista nao e redesenhada a cada mensagem */
 function atualizarNaoLidas() {
   if (!currentUser) return;

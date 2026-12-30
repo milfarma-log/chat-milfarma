@@ -11,18 +11,20 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== self.location.origin) return;
+  const chave = url.origin + url.pathname; /* sem o ?r=: senao cada link guardaria uma copia */
   e.respondWith(
     fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
       .then((res) => {
-        if (res.ok) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); }
+        if (res.ok) { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(chave, copia)); }
         return res;
       })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || Response.error()))
+      .catch(() => caches.match(chave).then((r) => r || Response.error()))
   );
 });
 
-/* toque na notificacao de chamado: volta para o chat ja aberto, na sala certa */
+/* toque na notificacao: volta para o chat ja aberto, na sala certa */
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const sala = (e.notification.data || {}).sala;
