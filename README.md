@@ -44,7 +44,14 @@ Definido em `PERMISSOES`, no `js/regras.js`.
 
 ### O que o banco garante
 
-`database.rules.json` exige login com perfil ativo para qualquer leitura ou escrita e repete, no servidor, os limites de **contas, presença e derrubada**. Os outros limites da tabela são aplicados só pela interface. Quem mudar cargos ou permissões precisa conferir os dois arquivos.
+`database.rules.json` repete a tabela acima no servidor. Quem mudar cargos ou permissões em `js/regras.js` precisa mudar também as regras e publicá-las.
+
+- **Mensagens:** só lê a conversa quem é membro ou tem alcance pelo cargo. Conversa direta, só as duas pessoas, nem o administrador.
+- **Histórico:** só administrador, supervisor e líder, sala por sala. Ninguém altera, e só dá para apagar o que passou de 3 meses.
+- **Envio:** cada um só envia no próprio nome, com o próprio cargo e a hora do servidor.
+- **Ordens:** o coletor só marca itens das ordens dele ou enviadas para todos.
+
+Continuam visíveis para qualquer login ativo, por fora da tela: o cadastro das pessoas (`usuarios`), quem está online, as ordens e a ficha das salas (`salas`: nome, membros, recibos e contadores, inclusive quem conversa com quem nas diretas). O conteúdo das conversas não. O filtro do histórico por **autor** (líder só vê autores do seu setor, supervisor não vê administradores) também é só da tela.
 
 ## Mexer no código
 
@@ -83,6 +90,7 @@ Abra http://localhost:8000. **Atenção:** a cópia local usa o mesmo banco do s
 | `js/pessoas.js` | Quem está online, Conversar e Derrubar |
 | `js/contas.js` | Gestão de contas e salas |
 | `js/historico.js` | Pesquisa e exportação do histórico |
+| `js/privacidade.js` | Aviso de privacidade e limpeza do que passou de 3 meses |
 | `js/entrada.js` | Login, criação de acesso e troca da própria senha |
 | `js/qrcode.js` | Biblioteca qrcode-generator 2.0.4 (MIT, Kazuhiko Arase) |
 | `sw.js` | Abre o chat sem internet e trata o toque nas notificações |
@@ -107,11 +115,12 @@ De fora vêm só o SDK do Firebase 10.12.2 e o leitor de Excel (SheetJS 0.20.2),
 
 | Nó | Conteúdo |
 | :-- | :-- |
-| `usuarios/{login}` | `username`, `role`, `setor`, `uid`, `displayName`, `avatarImg`, `silhueta`, `efeito`, `createdBy`, `createdAt` |
+| `usuarios/{login}` | `username`, `role`, `setor`, `uid`, `displayName`, `avatarImg`, `silhueta`, `efeito`, `createdBy`, `createdAt`, `trocarSenha` (exigir senha nova), `avisoLido` (versão do aviso de privacidade) |
 | `salas/{id}` | `name`, `setor`, `turno`, `members`, `dm` (conversa direta), `createdBy`, `createdByRole`, `createdAt` |
 | `salas/{id}/ultima`, `total` | Hora da última mensagem e contador de mensagens |
 | `salas/{id}/recibos/{login}` | `entregue`, `visto` e `lidas`. Não lidas = `total` menos `lidas` |
-| `salas/{id}/chamado` | Último chamado: `por`, `para` (vazio = todos), `texto`, `em` |
+| `salas/{id}/chamado` | Último chamado: `por`, `para` (vazio = todos), `msg` (a mensagem com o texto), `em` |
+| `salas_excluidas/{id}` | Nome, autor e data das salas excluídas que ainda têm histórico |
 | `mensagens_salas/{sala}/{id}` | Mensagens da conversa |
 | `historico_mensagens/{sala}/{id}` | Cópia de cada mensagem, usada na pesquisa |
 | `online/{login}` | Quem está conectado e, em `digitando`, em qual sala escreve |
@@ -119,11 +128,11 @@ De fora vêm só o SDK do Firebase 10.12.2 e o leitor de Excel (SheetJS 0.20.2),
 | `tarefas_planilhas/{id}` | Ordens e seus `items` |
 | `ordens_encerradas/{id}` | Registro das ordens excluídas |
 
-`users` e `mensagens_operacao` aparecem nas regras, mas o código atual não usa.
+**O que fica no histórico:** limpar a conversa, excluir a sala ou excluir uma mensagem não apaga a cópia do histórico. Só **encerrar uma conversa direta** apaga também o histórico dela.
 
-**O que fica no histórico:** limpar a conversa, excluir a sala ou excluir uma mensagem não apaga a cópia do histórico. Só **encerrar uma conversa direta** apaga também o histórico dela. Não há limpeza automática.
+**Prazo de guarda:** 3 meses (90 dias) para mensagens, anexos e histórico; depois são apagados de vez. Não há servidor, então quem apaga é o próprio chat, uma vez por dia em cada aparelho aberto: administrador, supervisor e líder limpam as salas que veem, e cada pessoa limpa as próprias conversas diretas. Conversa direta parada há mais de 3 meses é apagada inteira quando um administrador abre o chat. Se ninguém abrir, a limpeza espera a próxima abertura. Ordens e contas não têm prazo. Para mudar, altere `PRAZO_MENSAGENS` (`js/privacidade.js`), o número `7776000000` nas regras e o texto do aviso.
 
-**Só no aparelho** (`localStorage`): som (`chat_sound`, `chat_som`), volume (`chat_volume`) e chamados já atendidos (`chat_chamados_{login}`).
+**Só no aparelho** (`localStorage`): som (`chat_sound`, `chat_som`), volume (`chat_volume`) chamados já atendidos (`chat_chamados_{login}`) e dia da última limpeza (`chat_limpeza_{login}`).
 
 ### Limites
 
@@ -149,6 +158,14 @@ O acesso é `login@logdis.app` no Authentication, e só entra quem também tem p
 - **Celular e coletor:** o login fica guardado.
 - **Conta criada ou com setor alterado:** entra na sala do setor e sai da sala do outro turno.
 - **Conta excluída:** perde o perfil e as salas, mas o login continua no Authentication, sem acesso. Para liberar o nome com outra senha, apague-o também lá.
+
+### Exigir senha nova
+
+Em **Gestão > Contas**, o administrador usa **Senha > Exigir senha nova** em uma conta, ou **Exigir senha nova de todos**. Na próxima vez que abrir o chat, a pessoa só entra depois de criar uma senha diferente da atual. Quem já está com o chat aberto não é interrompido.
+
+### Aviso de privacidade
+
+Aparece no primeiro acesso e fica no menu da conta e na tela de login. O texto está no `index.html` (`privacidade-modal`). Se ele mudar de um jeito que todos precisem ler de novo, troque `VERSAO_AVISO` em `js/privacidade.js`.
 
 ### Senha esquecida
 

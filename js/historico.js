@@ -4,9 +4,18 @@
 const LIMITE_NA_TELA = 300;
 let resultados = [];
 
-function prepararHistorico() {
+let salasExcluidas = {}; /* so o administrador le */
+
+/* O banco so entrega o historico sala por sala, e so das salas que a pessoa pode ver. */
+const salasDoHistorico = () => {
+  const { setores, diretas } = salasVisiveis();
+  return [...setores, ...diretas].map((s) => s.id).concat(Object.keys(salasExcluidas).filter((id) => !allRooms[id]));
+};
+
+async function prepararHistorico() {
+  if (currentUser.role === "admin") salasExcluidas = await excluidasRef.once("value").then((s) => s.val() || {}, () => ({}));
   preencherSelect("hist-user", [["", "Todas as pessoas"], ...Object.keys(allUsers).filter(podeVerHistorico).sort().map((u) => [u, nomeDe(u)])]);
-  preencherSelect("hist-room", [["", "Todas as salas"], ...salasVisiveis().setores.map((s) => [s.id, s.nome])]);
+  preencherSelect("hist-room", [["", "Todas as salas"], ...salasDoHistorico().filter((id) => !(allRooms[id] || {}).dm).map((id) => [id, nomeDaSala(id)])]);
 }
 
 $("hist-search-btn").addEventListener("click", async () => {
@@ -18,12 +27,9 @@ $("hist-search-btn").addEventListener("click", async () => {
   $("hist-export-btn").disabled = true;
   $("hist-search-btn").disabled = true;
   try {
-    const snap = await (sala ? historyRef.child(sala) : historyRef).once("value");
-    const porSala = sala ? { [sala]: snap.val() || {} } : snap.val() || {};
-    resultados = Object.entries(porSala)
-      /* conversa direta de outras pessoas nao aparece na pesquisa */
-      .filter(([id]) => !(allRooms[id] && allRooms[id].dm && !podeVerSala(allRooms[id])))
-      .flatMap(([id, msgs]) => Object.values(msgs || {}).map((m) => ({ ...m, sala: id })))
+    const salas = sala ? [sala] : salasDoHistorico();
+    const lidas = await Promise.all(salas.map((id) => historyRef.child(id).once("value")));
+    resultados = lidas.flatMap((snap, i) => Object.values(snap.val() || {}).map((m) => ({ ...m, sala: salas[i] })))
       .filter((m) => m.sender && (!pessoa || m.sender === pessoa) && (!dia || (m.timestamp && diaIso(m.timestamp) === dia)) && podeVerHistorico(m.sender))
       .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
     renderResultados();

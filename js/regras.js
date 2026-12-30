@@ -1,6 +1,6 @@
 /* LOGDIS | cargos, setores e quem pode fazer o que.
-   As regras do banco (database.rules.json) repetem no servidor os limites de
-   contas, presenca e derrubada. Mudou aqui, confira la. */
+   As regras do banco (database.rules.json) repetem estes limites no servidor.
+   Mudou aqui, mude la tambem: a tela esconde, quem barra e o banco. */
 "use strict";
 
 const CARGOS = { admin: "Administrador", supervisor: "Supervisor", lider: "Líder", pc: "PC / Mesa", coletor: "Coletor" };

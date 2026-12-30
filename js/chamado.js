@@ -1,6 +1,6 @@
 /* LOGDIS | chamar atencao: lider ou acima faz o aparelho da equipe tocar e vibrar.
-   O chamado fica em salas/<id>/chamado = { por, para, texto, em } ("para" vazio =
-   todos da sala) e tambem vira mensagem, para ficar registrado quem chamou.
+   O chamado fica em salas/<id>/chamado = { por, para, msg, em } ("para" vazio =
+   todos da sala). O texto fica so na mensagem msg, que so quem e da sala le.
    Na tela, a pagina vibra; escondida, quem vibra e a notificacao do sistema. */
 "use strict";
 
@@ -48,7 +48,7 @@ $("chamar-form").addEventListener("submit", (e) => {
   const texto = $("chamar-texto").value.trim();
   const msg = { sender: currentUser.username, role: currentUser.role, chamado: true, time: hora(Date.now()), timestamp: AGORA,
     text: `Atenção, ${para ? nomeDe(para) : "todos"}${texto ? `: ${texto}` : ". Veja o chat."}` };
-  gravarMensagem(id, msg, { [`salas/${id}/chamado`]: { por: currentUser.username, para, texto, em: AGORA } });
+  gravarMensagem(id, msg, (chave) => ({ [`salas/${id}/chamado`]: { por: currentUser.username, para, msg: chave, em: AGORA } }));
   fecharJanela("chamar-modal");
   avisar(para && !estaOnline(para) ? `${nomeDe(para)} está offline e só recebe se entrar em até 10 minutos` : "Chamado enviado");
 });
@@ -78,11 +78,12 @@ function conferirChamados() {
 let salaDoChamado = null;
 let repeticao = null;
 
-function alertar(id, { por, texto }) {
+function alertar(id, { por, msg }) {
   pararAlerta();
   salaDoChamado = id;
   $("chamado-titulo").textContent = `${nomeDe(por)} está chamando`;
-  $("chamado-texto").textContent = texto || "Veja o chat.";
+  $("chamado-texto").textContent = "Veja o chat.";
+  if (msg) msgsRef.child(id).child(msg).child("text").once("value").then((s) => { if (s.val()) $("chamado-texto").textContent = s.val(); }, () => {});
   $("chamado-sala").textContent = allRooms[id].dm ? "Conversa direta" : nomeDaSala(id);
   abrirJanela("chamado-modal");
   $("chamado-modal").classList.add("tocando");

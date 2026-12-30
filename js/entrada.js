@@ -9,7 +9,7 @@ const CELULAR = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 const sessaoPronta = auth.setPersistence(firebase.auth.Auth.Persistence[CELULAR ? "LOCAL" : "NONE"]).catch(() => {});
 
 /* Perfil lido depois do login: as regras do banco so liberam a quem tem perfil. */
-async function abrirComPerfil() {
+async function abrirComPerfil(senha = "") {
   const username = auth.currentUser.email.replace(DOMINIO, "");
   let perfil = null;
   try { perfil = (await usersRef.child(username).once("value")).val(); } catch (e) {
@@ -18,6 +18,10 @@ async function abrirComPerfil() {
   if (!perfil) {
     await auth.signOut();
     mostrarAviso("auth-error", "Este usuário não tem mais acesso ao chat. Fale com o administrador.");
+    return;
+  }
+  if ((perfil.trocarSenha && !await exigirSenhaNova(username, senha)) || (perfil.avisoLido !== VERSAO_AVISO && !await mostrarAvisoObrigatorio(username))) {
+    await auth.signOut();
     return;
   }
   loginSuccess(username, perfil.role);
@@ -35,7 +39,7 @@ $("auth-form").addEventListener("submit", async (e) => {
     await sessaoPronta;
     await auth.signInWithEmailAndPassword(username + DOMINIO, senha);
     $("auth-pass").value = "";
-    await abrirComPerfil();
+    await abrirComPerfil(senha);
   } catch (erro) {
     console.error(erro);
     const textos = {
@@ -85,20 +89,41 @@ async function criarAcesso(username, senha) {
 }
 
 /* ---------- trocar a propria senha ---------- */
-$("pass-btn").addEventListener("click", () => {
+let aoTrocarSenha = null;    /* so quando a troca foi exigida */
+
+function abrirTrocaDeSenha(atual, motivo) {
   $("pass-modal").querySelector("form").reset();
+  $("my-current-pass").value = atual;
+  $("my-current-pass").parentElement.hidden = Boolean(atual); /* acabou de digitar para entrar */
+  $("pass-motivo").hidden = !motivo;
+  if (motivo) $("pass-modal").dataset.fixa = "1"; else delete $("pass-modal").dataset.fixa;
   mostrarAviso("my-pass-msg", "");
   abrirJanela("pass-modal");
-});
+}
+$("pass-btn").addEventListener("click", () => abrirTrocaDeSenha("", false));
+aoFechar["pass-modal"] = () => {
+  $("pass-modal").querySelector("form").reset();
+  if (aoTrocarSenha) aoTrocarSenha(false);
+};
+
+/* Devolve true quando a senha foi trocada, false quando a pessoa desistiu. */
+async function exigirSenhaNova(username, atual) {
+  const trocou = await new Promise((resolve) => { aoTrocarSenha = resolve; abrirTrocaDeSenha(atual, true); });
+  aoTrocarSenha = null;
+  if (trocou) await usersRef.child(username).child("trocarSenha").remove();
+  return trocou;
+}
 $("pass-modal").querySelector("form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const nova = $("my-new-pass").value;
   if (nova.length < 6) { mostrarAviso("my-pass-msg", "A senha nova precisa de pelo menos 6 caracteres."); return; }
   if (nova !== $("my-confirm-pass").value) { mostrarAviso("my-pass-msg", "As duas senhas novas estão diferentes."); return; }
+  if (nova === $("my-current-pass").value) { mostrarAviso("my-pass-msg", "A senha nova precisa ser diferente da atual."); return; }
   try {
     const u = auth.currentUser;
     await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email, $("my-current-pass").value));
     await u.updatePassword(nova);
+    if (aoTrocarSenha) aoTrocarSenha(true);
     fecharJanela("pass-modal");
     avisar("Senha trocada");
   } catch (erro) {

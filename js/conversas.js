@@ -3,7 +3,7 @@
 
 const nomeDaSala = (id) => {
   const sala = allRooms[id];
-  if (!sala) return id === "geral" ? "Geral (antiga)" : "Sala excluída";
+  if (!sala) return salasExcluidas[id] ? `${salasExcluidas[id].name} (excluída)` : "Sala excluída";
   if (!sala.dm) return sala.name;
   const outro = Object.keys(sala.members || {}).find((u) => u !== currentUser.username);
   return outro ? nomeDe(outro) : sala.name;
@@ -136,15 +136,17 @@ $("clear-btn").addEventListener("click", async () => {
     apagarSala(id).then(() => avisar("Conversa encerrada")).catch(falhou("Não foi possível encerrar a conversa."));
     return;
   }
-  if (!await confirmar("Limpar conversa?", `As mensagens de ${sala.name} somem para todos. O histórico continua guardado.`, "Limpar conversa")) return;
+  if (!await confirmar("Limpar conversa?", `As mensagens de ${sala.name} somem para todos. O histórico continua guardado por até 3 meses.`, "Limpar conversa")) return;
   msgsRef.child(id).remove().catch(falhou("Não foi possível limpar a conversa."));
 });
 
 async function apagarSala(id) {
-  const dm = allRooms[id] && allRooms[id].dm;
-  await msgsRef.child(id).remove();
-  if (dm) await historyRef.child(id).remove();
-  await roomsRef.child(id).remove();
+  const sala = allRooms[id];
+  const apagar = { [`mensagens_salas/${id}`]: null, [`salas/${id}`]: null };
+  if (sala.dm) apagar[`historico_mensagens/${id}`] = null;
+  /* sem este registro ninguem acharia mais o historico da sala, nem para apagar no prazo */
+  else await excluidasRef.child(id).set({ name: sala.name, por: currentUser.username, em: AGORA }).catch(() => {}); /* ja registrada numa tentativa anterior */
+  await db.ref().update(apagar);
 }
 
 /* ---------- conversa direta ---------- */
@@ -213,10 +215,14 @@ function renderMembros() {
   });
 }
 
-/* As regras do banco recusam sala sem nenhum membro: quem tira o ultimo entra no lugar. */
+/* As regras do banco recusam sala sem nenhum membro: no lugar do ultimo entra quem
+   criou a sala, que ja tem acesso a ela, ou quem esta tirando. */
 function tirarDaSala(mudancas, id, login) {
   mudancas[`${id}/members/${login}`] = null;
-  if (Object.keys(allRooms[id].members).length === 1 && login !== currentUser.username) mudancas[`${id}/members/${currentUser.username}`] = true;
+  if (Object.keys(allRooms[id].members).length > 1) return;
+  const criador = allRooms[id].createdBy;
+  const fica = allUsers[criador] && criador !== login ? criador : currentUser.username;
+  if (fica !== login) mudancas[`${id}/members/${fica}`] = true;
 }
 
 async function removerMembro(id, login) {

@@ -13,6 +13,7 @@ $("manage-btn").addEventListener("click", () => {
   mostrarAviso("admin-room-msg", "");
   $("busca-conta").value = "";
   $("nova-conta").open = false;
+  $("exigir-senhas-btn").hidden = currentUser.role !== "admin";
   preencherSelect("new-role", pode("criarContas").map((c) => [c, CARGOS[c]]));
   preencherSelect("new-setor", [...opcoesSetor("Sem setor"), ...(pode("criarContas").includes("supervisor") ? [["todos", "Todos os setores"]] : [])]);
   mostrarAbaGestao("tab-users");
@@ -34,10 +35,10 @@ function renderContas() {
       const acoes = [];
       if (podeEditarConta(u)) acoes.push(["Editar", "", () => editarConta(u)]);
       if (currentUser.role === "admin" && u !== currentUser.username) {
-        acoes.push(["Senha", "btn-quieto", () => explicarSenha(u)]);
+        acoes.push(["Senha", "btn-quieto", () => abrirSenhaDe(u)]);
         acoes.push(["Excluir", "btn-perigo", () => excluirConta(u)]);
       }
-      const linha = linhaPessoa(u, `${rotuloCargo(cargoDe(u))}, ${rotuloSetor(allUsers[u].setor)}`, acoes);
+      const linha = linhaPessoa(u, `${rotuloCargo(cargoDe(u))}, ${rotuloSetor(allUsers[u].setor)}${allUsers[u].trocarSenha ? ". Vai trocar a senha ao entrar" : ""}`, acoes);
       linha.classList.add("conta-linha");
       linha.title = criadoPor(allUsers[u]);
       caixa.appendChild(linha);
@@ -78,6 +79,8 @@ $("conta-modal").querySelector("form").addEventListener("submit", async (e) => {
 function entrarNaSalaDoSetor(login, setorId) {
   const setor = setorPorId(setorId);
   if (!setor) return Promise.resolve();
+  /* ninguem se inclui sozinho em sala que nao ve: outra pessoa da gestao inclui */
+  if (login === currentUser.username && currentUser.role !== "admin") return Promise.resolve();
   const mudancas = {};
   Object.entries(allRooms).forEach(([id, sala]) => {
     if (sala.dm || !sala.setor || setorBase(sala.setor) !== setor.base) return;
@@ -89,8 +92,36 @@ function entrarNaSalaDoSetor(login, setorId) {
   return Object.keys(mudancas).length ? roomsRef.update(mudancas) : Promise.resolve();
 }
 
+/* ---------- senhas ---------- */
+/* Ninguem troca a senha de outra pessoa: a troca e exigida quando ela abrir o chat. */
+let senhaDe = null;
+function abrirSenhaDe(login) {
+  senhaDe = login;
+  $("senha-conta-nome").textContent = nomeDe(login);
+  $("senha-exigir").textContent = allUsers[login].trocarSenha ? "Cancelar a exigência" : "Exigir senha nova";
+  abrirJanela("senha-conta-modal");
+}
+$("senha-exigir").addEventListener("click", async () => {
+  const exigir = !allUsers[senhaDe].trocarSenha;
+  try {
+    await usersRef.child(senhaDe).child("trocarSenha").set(exigir || null);
+    fecharJanela("senha-conta-modal");
+    avisar(exigir ? `${nomeDe(senhaDe)} vai trocar a senha quando abrir o chat` : "Exigência cancelada");
+  } catch (e) { avisar("Não foi possível salvar. Tente de novo.", "erro"); }
+});
+$("senha-esqueceu").addEventListener("click", () => { fecharJanela("senha-conta-modal"); explicarSenha(senhaDe); });
+
+$("exigir-senhas-btn").addEventListener("click", async () => {
+  const todos = Object.keys(allUsers);
+  if (!await confirmar("Exigir senha nova de todos?", `As ${plural(todos.length, "conta", "contas")}, incluindo a sua, só entram de novo depois de criar uma senha diferente da atual.`, "Exigir de todos")) return;
+  try {
+    await usersRef.update(Object.fromEntries(todos.map((u) => [`${u}/trocarSenha`, true])));
+    avisar("Todos vão trocar a senha quando abrirem o chat");
+  } catch (e) { avisar("Não foi possível salvar. Tente de novo.", "erro"); }
+});
+
 function explicarSenha(login) {
-  mostrarAviso("admin-user-msg", `${nomeDe(login)} troca a própria senha no menu da conta, em Trocar senha. Se esqueceu a atual: 1) exclua a conta aqui; 2) no Firebase, em Authentication, Usuários, exclua ${login}@logdis.app; 3) crie a conta de novo com o mesmo usuário.`, true);
+  mostrarAviso("admin-user-msg", `Para dar uma senha nova a ${nomeDe(login)}: 1) exclua a conta aqui; 2) no Firebase, em Authentication, Usuários, exclua ${login}@logdis.app; 3) crie a conta de novo com o mesmo usuário.`, true);
   $("tab-users").scrollTop = 0;
 }
 
@@ -101,7 +132,13 @@ async function excluirConta(login) {
     await usersRef.child(login).remove();
     await onlineRef.child(login).remove();
     const saidas = {};
-    Object.entries(allRooms).forEach(([id, sala]) => { if (ehMembro(sala, login)) tirarDaSala(saidas, id, login); });
+    const vazias = [];
+    Object.entries(allRooms).forEach(([id, sala]) => {
+      if (!ehMembro(sala, login)) return;
+      /* conversa direta em que o outro ja saiu: nao sobra ninguem para ver */
+      if (sala.dm && Object.keys(sala.members).length === 1) vazias.push(id); else tirarDaSala(saidas, id, login);
+    });
+    await Promise.all(vazias.map(apagarSala));
     if (Object.keys(saidas).length) await roomsRef.update(saidas);
     avisar(`Conta de ${nome} excluída`);
   } catch (e) { avisar("Não foi possível excluir a conta.", "erro"); }
@@ -203,7 +240,7 @@ $("create-room-btn").addEventListener("click", async () => {
 
 async function excluirSala(id) {
   const nome = allRooms[id].name;
-  if (!await confirmar(`Excluir ${nome}?`, "A sala e as mensagens dela somem para todos. O histórico continua guardado.", "Excluir sala")) return;
+  if (!await confirmar(`Excluir ${nome}?`, "A sala e as mensagens dela somem para todos. O histórico continua guardado por até 3 meses.", "Excluir sala")) return;
   if (editingRoomId === id) limparFormularioSala();
   apagarSala(id).then(() => avisar(`Sala ${nome} excluída`)).catch(falhou("Não foi possível excluir a sala."));
 }

@@ -71,6 +71,10 @@ label input, label select { color: var(--texto); font-size: 15px; font-weight: 4
 .duas, .tres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dica { color: var(--suave); font-size: 13px; }
+.link { align-self: flex-start; padding: 6px 0; border: 0; background: none; color: var(--suave); font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }
+.link:hover { color: inherit; }
+.privacidade h3 { margin: 4px 0 -6px; font-size: 15px; }
+.privacidade ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
 .contador { display: inline-block; min-width: 22px; padding: 0 6px; background: var(--rosa); color: #3a2430; border-radius: 99px; font-size: 12px; font-weight: 600; line-height: 20px; text-align: center; font-variant-numeric: tabular-nums; }
 .ponto { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #5d7177; }
 .ponto.on, .lateral-online .ponto { background: var(--ok); }

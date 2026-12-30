@@ -101,7 +101,7 @@ function fecharJanela(id) {
 }
 
 document.querySelectorAll(".fundo").forEach((fundo) => {
-  fundo.addEventListener("mousedown", (e) => { if (e.target === fundo) fecharJanela(fundo.id); });
+  fundo.addEventListener("mousedown", (e) => { if (e.target === fundo && !fundo.dataset.fixa) fecharJanela(fundo.id); });
   fundo.querySelectorAll(".fechar").forEach((b) => {
     b.innerHTML = icone("fechar");
     b.addEventListener("click", () => fecharJanela(fundo.id));
@@ -114,7 +114,7 @@ document.addEventListener("keydown", (e) => {
   const abertas = [...document.querySelectorAll(".fundo:not([hidden])")];
   abertas.sort((a, b) => getComputedStyle(a).zIndex - getComputedStyle(b).zIndex);
   const topo = abertas.pop();
-  if (topo) fecharJanela(topo.id);
+  if (topo && !topo.dataset.fixa) fecharJanela(topo.id); /* fixa: so sai pelos botoes dela */
 });
 
 /* ---------- abas (data-aba = id do painel) ---------- */

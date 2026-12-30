@@ -33,6 +33,7 @@
       </label>
       <button type="submit" class="btn btn-principal" id="auth-submit">Entrar</button>
       <p class="dica">Esqueceu a senha? Fale com o administrador.</p>
+      <button type="button" class="link" id="privacidade-link">Aviso de privacidade</button>
     </form>
   </main>
 
@@ -58,6 +59,7 @@
           <hr />
           <button type="button" id="avatar-btn">Avatar</button>
           <button type="button" id="pass-btn">Trocar senha</button>
+          <button type="button" id="privacidade-btn">Privacidade</button>
           <button type="button" id="sound-btn">Som de notificação</button>
           <hr />
           <button type="button" id="logout-btn">Sair</button>
@@ -199,6 +201,7 @@
           <button type="button" class="btn btn-principal" id="create-user-btn">Criar conta</button>
         </details>
         <div class="aviso" id="admin-user-msg" role="status" hidden></div>
+        <div class="acoes"><button type="button" class="btn" id="exigir-senhas-btn" hidden>Exigir senha nova de todos</button></div>
         <input type="search" id="busca-conta" placeholder="Buscar conta" aria-label="Buscar conta" />
         <div class="lista" id="users-list"></div>
       </div>
@@ -270,6 +273,7 @@
     <form class="janela" role="dialog" aria-modal="true" aria-label="Trocar senha">
       <header><h2>Trocar senha</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
       <div class="janela-corpo">
+        <p id="pass-motivo" hidden>Crie uma senha nova para continuar. Ela precisa ser diferente da atual.</p>
         <label>Senha atual<input type="password" id="my-current-pass" autocomplete="current-password" /></label>
         <label>Senha nova<input type="password" id="my-new-pass" autocomplete="new-password" placeholder="mínimo 6 caracteres" /></label>
         <label>Repita a senha nova<input type="password" id="my-confirm-pass" autocomplete="new-password" /></label>
@@ -277,6 +281,48 @@
         <div class="acoes fim"><button type="submit" class="btn btn-principal" id="save-my-pass-btn">Trocar senha</button></div>
       </div>
     </form>
+  </div>
+
+  <div class="fundo" id="senha-conta-modal" hidden>
+    <div class="janela estreita" role="dialog" aria-modal="true" aria-label="Senha da conta">
+      <header><h2>Senha de <span id="senha-conta-nome"></span></h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
+      <div class="janela-corpo">
+        <p>Quem sabe a senha atual cria uma nova quando abrir o chat. Quem esqueceu precisa que a conta seja refeita.</p>
+        <div class="acoes fim"><button type="button" class="btn btn-quieto" id="senha-esqueceu">Esqueceu a senha</button><button type="button" class="btn btn-principal" id="senha-exigir"></button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fundo" id="privacidade-modal" hidden>
+    <div class="janela" role="dialog" aria-modal="true" aria-label="Aviso de privacidade">
+      <header><h2>Aviso de privacidade</h2><button type="button" class="fechar" aria-label="Fechar"></button></header>
+      <div class="janela-corpo privacidade">
+        <p>Este chat é da LOGDIS e serve para o trabalho: conversar com a equipe e acompanhar ordens. A LOGDIS responde pelos dados guardados aqui.</p>
+        <h3>O que fica guardado</h3>
+        <ul>
+          <li>Sua conta: nome, usuário, cargo, setor e a foto ou o desenho que você escolher. A senha fica no serviço de login do Google, e ninguém da LOGDIS consegue lê-la.</li>
+          <li>O que você envia: mensagens, fotos, arquivos e áudios, com data e hora.</li>
+          <li>O uso: se você está online ou digitando, e até que hora recebeu e viu as mensagens de cada sala.</li>
+          <li>As ordens que você cria ou conclui.</li>
+        </ul>
+        <h3>Quem vê</h3>
+        <ul>
+          <li>Mensagens de sala: os membros e a gestão que alcança aquela sala, conforme o cargo.</li>
+          <li>Conversa direta: só as duas pessoas, dentro do chat.</li>
+          <li>Mensagem excluída some da conversa, mas uma cópia continua no histórico, que a gestão consulta.</li>
+          <li>Quem administra o banco de dados tem acesso técnico ao que está guardado.</li>
+        </ul>
+        <h3>Onde e por quanto tempo</h3>
+        <ul>
+          <li>Os dados ficam no Firebase, do Google, em servidores nos Estados Unidos.</li>
+          <li>Mensagens, anexos e histórico são apagados de vez depois de 3 meses.</li>
+          <li>A conta fica até ser excluída. As ordens ficam até alguém da gestão excluir.</li>
+        </ul>
+        <h3>Seus direitos</h3>
+        <p>Pela LGPD, você pode pedir para saber quais dados seus estão aqui, corrigir o que estiver errado e pedir a exclusão do que não precisa ser mantido. Fale com o líder do seu setor.</p>
+        <div class="acoes fim"><button type="button" class="btn btn-principal" id="privacidade-lido">Fechar</button></div>
+      </div>
+    </div>
   </div>
 
   <div class="fundo" id="som-modal" hidden>
@@ -390,6 +436,7 @@
   <script src="js/pessoas.js"></script>
   <script src="js/contas.js"></script>
   <script src="js/historico.js"></script>
+  <script src="js/privacidade.js"></script>
   <script src="js/entrada.js"></script>
 </body>
 </html>

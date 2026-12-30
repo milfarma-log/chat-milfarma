@@ -135,7 +135,8 @@ function anexo(msg) {
 }
 
 /* ---------- envio ---------- */
-function gravarMensagem(sala, msg, extra = {}) {
+/* extra: outras gravacoes que vao junto, a partir do id da mensagem */
+function gravarMensagem(sala, msg, extra = () => ({})) {
   if (!allRooms[sala]) return Promise.resolve();
   const id = msgsRef.child(sala).push().key;
   enviando.add(id);
@@ -143,7 +144,7 @@ function gravarMensagem(sala, msg, extra = {}) {
   const mais1 = firebase.database.ServerValue.increment(1);
   const contagem = msg.systemNotice ? {} : { [`salas/${sala}/total`]: mais1, [`salas/${sala}/recibos/${currentUser.username}/lidas`]: mais1 };
   /* tudo ou nada, e com a mesma hora: e ela que os recibos comparam */
-  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: msg, [`salas/${sala}/ultima`]: AGORA, ...contagem, ...extra })
+  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: msg, [`salas/${sala}/ultima`]: AGORA, ...contagem, ...extra(id) })
     .catch(falhou("A mensagem não foi enviada. Tente de novo."))
     .finally(() => { enviando.delete(id); atualizarRecibos(); });
 }

@@ -20,6 +20,7 @@ const onlineRef = db.ref("online");
 const kickRef = db.ref("sessoes_derrubadas");
 const tasksRef = db.ref("tarefas_planilhas");
 const closedOrdersRef = db.ref("ordens_encerradas");
+const excluidasRef = db.ref("salas_excluidas");
 
 let currentUser = null;   /* { username, role } */
 let currentRoomId = null; /* null = tela de setores */
@@ -93,6 +94,7 @@ function loginSuccess(username, role) {
   registrarPresenca();
   ouvirDerrubada();
   if (!CELULAR) vigiarInatividade();
+  agendarLimpeza();
   abrirInicio();
 }
 

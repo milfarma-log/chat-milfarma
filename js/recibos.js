@@ -166,7 +166,7 @@ function renderDadosMensagem() {
 }
 
 /* ---------- excluir ---------- */
-const podeExcluirMensagem = (msg) => !msg.excluida && !msg.systemNotice && (msg.sender === currentUser.username || pode("excluirMensagens"));
+const podeExcluirMensagem = (msg) => !msg.excluida && !msg.systemNotice && (msg.sender === currentUser.username || (pode("excluirMensagens") && !(allRooms[currentRoomId] || {}).dm));
 
 function botaoExcluir(msg) {
   const b = document.createElement("button");
@@ -181,7 +181,7 @@ function botaoExcluir(msg) {
 
 async function excluirMensagem(sala, msg) {
   const minha = msg.sender === currentUser.username;
-  if (!await confirmar("Excluir mensagem?", `A mensagem${minha ? "" : ` de ${nomeDe(msg.sender)}`} some da conversa para todos. No lugar fica o aviso "Mensagem excluída".`, "Excluir mensagem")) return;
+  if (!await confirmar("Excluir mensagem?", `A mensagem${minha ? "" : ` de ${nomeDe(msg.sender)}`} some da conversa para todos. No lugar fica o aviso "Mensagem excluída". Uma cópia continua no histórico da gestão por até 3 meses.`, "Excluir mensagem")) return;
   msgsRef.child(sala).child(msg.id).set({ sender: msg.sender, role: msg.role || "", time: msg.time || "", timestamp: msg.timestamp, excluida: true, excluidaPor: currentUser.username })
     .catch(falhou("Não foi possível excluir a mensagem."));
 }
