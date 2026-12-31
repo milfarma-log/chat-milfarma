@@ -124,7 +124,8 @@ De fora vêm só o SDK do Firebase 10.12.2 e o leitor de Excel (SheetJS 0.20.2),
 | `salas/{id}/chamado` | Último chamado: `por`, `para` (vazio = todos), `msg` (a mensagem com o texto), `em` |
 | `salas_excluidas/{id}` | Nome, autor e data das salas excluídas que ainda têm histórico |
 | `mensagens_salas/{sala}/{id}` | Mensagens da conversa |
-| `historico_mensagens/{sala}/{id}` | Cópia de cada mensagem, usada na pesquisa |
+| `audios/{sala}/{id}` | O som de cada mensagem de áudio, com o mesmo id dela; só é baixado quando alguém toca |
+| `historico_mensagens/{sala}/{id}` | Cópia de cada mensagem, sem o conteúdo do anexo, usada na pesquisa |
 | `online/{login}` | Quem está conectado e, em `digitando`, em qual sala escreve |
 | `sessoes_derrubadas/{login}` | Última derrubada |
 | `tarefas_planilhas/{id}` | Ordens e seus `items` |
@@ -132,7 +133,7 @@ De fora vêm só o SDK do Firebase 10.12.2 e o leitor de Excel (SheetJS 0.20.2),
 
 **O que fica no histórico:** limpar a conversa, excluir a sala ou excluir uma mensagem não apaga a cópia do histórico. Só **encerrar uma conversa direta** apaga também o histórico dela.
 
-**Prazo de guarda:** 3 meses (90 dias) para mensagens, anexos e histórico; depois são apagados de vez. Não há servidor, então quem apaga é o próprio chat, uma vez por dia em cada aparelho aberto: administrador, supervisor e líder limpam as salas que veem, e cada pessoa limpa as próprias conversas diretas. Conversa direta parada há mais de 3 meses é apagada inteira quando um administrador abre o chat. Se ninguém abrir, a limpeza espera a próxima abertura. Ordens e contas não têm prazo. Para mudar, altere `PRAZO_MENSAGENS` (`js/privacidade.js`), o número `7776000000` nas regras e o texto do aviso.
+**Prazo de guarda:** 3 meses (90 dias) para mensagens, anexos e histórico, e 30 dias para o som dos áudios; depois são apagados de vez. Não há servidor, então quem apaga é o próprio chat, uma vez por dia em cada aparelho aberto: administrador, supervisor e líder limpam as salas que veem, e cada pessoa limpa as próprias conversas diretas. Conversa direta parada há mais de 3 meses é apagada inteira quando um administrador abre o chat. Se ninguém abrir, a limpeza espera a próxima abertura. Ordens e contas não têm prazo. Para mudar, altere `PRAZO_MENSAGENS` ou `PRAZO_AUDIOS` (`js/privacidade.js`), o número `7776000000` ou `2592000000` nas regras e o texto do aviso.
 
 **Só no aparelho** (`localStorage`): som (`chat_sound`, `chat_som`), volume (`chat_volume`) chamados já atendidos (`chat_chamados_{login}`) e dia da última limpeza (`chat_limpeza_{login}`).
 

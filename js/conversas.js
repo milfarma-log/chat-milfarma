@@ -137,12 +137,12 @@ $("clear-btn").addEventListener("click", async () => {
     return;
   }
   if (!await confirmar("Limpar conversa?", `As mensagens de ${sala.name} somem para todos. O histórico continua guardado por até 3 meses.`, "Limpar conversa")) return;
-  msgsRef.child(id).remove().catch(falhou("Não foi possível limpar a conversa."));
+  db.ref().update({ [`mensagens_salas/${id}`]: null, [`audios/${id}`]: null }).catch(falhou("Não foi possível limpar a conversa."));
 });
 
 async function apagarSala(id) {
   const sala = allRooms[id];
-  const apagar = { [`mensagens_salas/${id}`]: null, [`salas/${id}`]: null };
+  const apagar = { [`mensagens_salas/${id}`]: null, [`audios/${id}`]: null, [`salas/${id}`]: null };
   if (sala.dm) apagar[`historico_mensagens/${id}`] = null;
   /* sem este registro ninguem acharia mais o historico da sala, nem para apagar no prazo */
   else await excluidasRef.child(id).set({ name: sala.name, por: currentUser.username, em: AGORA }).catch(() => {}); /* ja registrada numa tentativa anterior */

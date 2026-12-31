@@ -16,6 +16,7 @@ const usersRef = db.ref("usuarios");
 const roomsRef = db.ref("salas");
 const msgsRef = db.ref("mensagens_salas");
 const historyRef = db.ref("historico_mensagens");
+const audiosRef = db.ref("audios"); /* o som de cada mensagem, baixado so ao tocar */
 const onlineRef = db.ref("online");
 const kickRef = db.ref("sessoes_derrubadas");
 const tasksRef = db.ref("tarefas_planilhas");

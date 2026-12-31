@@ -48,6 +48,7 @@ const ICONES = {
   clipe: '<path d="M20.5 11.5l-8.4 8.4a5 5 0 01-7.1-7.1l8.6-8.6a3.4 3.4 0 014.8 4.8l-8.5 8.5a1.7 1.7 0 01-2.4-2.4l7.7-7.7"/>',
   camera: '<path d="M3 8.5h3.2L7.8 6h8.4l1.6 2.5H21v10.5H3z"/><circle cx="12" cy="13.8" r="3.4"/>',
   microfone: '<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.6 11.2a6.4 6.4 0 0012.8 0M12 17.6V21M8.6 21h6.8"/>',
+  tocar: '<path d="M8 5.5v13l10.5-6.5z"/>',
   parar: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
   certo: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   certos: '<path d="M1.5 12.5L6 17l9.5-10M11 15.5l1.5 1.5L22 7"/>',

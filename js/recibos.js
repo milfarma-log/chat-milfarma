@@ -181,8 +181,9 @@ function botaoExcluir(msg) {
 
 async function excluirMensagem(sala, msg) {
   const minha = msg.sender === currentUser.username;
-  if (!await confirmar("Excluir mensagem?", `A mensagem${minha ? "" : ` de ${nomeDe(msg.sender)}`} some da conversa para todos. No lugar fica o aviso "Mensagem excluída". Uma cópia continua no histórico da gestão por até 3 meses.`, "Excluir mensagem")) return;
-  msgsRef.child(sala).child(msg.id).set({ sender: msg.sender, role: msg.role || "", time: msg.time || "", timestamp: msg.timestamp, excluida: true, excluidaPor: currentUser.username })
+  if (!await confirmar("Excluir mensagem?", `A mensagem${minha ? "" : ` de ${nomeDe(msg.sender)}`} some da conversa para todos. No lugar fica o aviso "Mensagem excluída". ${msg.audio ? "O áudio é apagado de vez." : "Uma cópia continua no histórico da gestão por até 3 meses."}`, "Excluir mensagem")) return;
+  const marca = { sender: msg.sender, role: msg.role || "", time: msg.time || "", timestamp: msg.timestamp, excluida: true, excluidaPor: currentUser.username };
+  db.ref().update({ [`mensagens_salas/${sala}/${msg.id}`]: marca, ...(msg.audio && { [`audios/${sala}/${msg.id}`]: null }) })
     .catch(falhou("Não foi possível excluir a mensagem."));
 }
 

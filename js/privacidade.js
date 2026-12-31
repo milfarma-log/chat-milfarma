@@ -5,6 +5,7 @@
 
 const VERSAO_AVISO = "2026-12";
 const PRAZO_MENSAGENS = 90 * 24 * 60 * 60 * 1000; /* 3 meses; igual nas regras do banco */
+const PRAZO_AUDIOS = 30 * 24 * 60 * 60 * 1000; /* 30 dias; igual nas regras do banco */
 const LOTE_LIMPEZA = 50;
 
 /* ---------- aviso ---------- */
@@ -51,9 +52,11 @@ function agendarLimpeza() {
 
 async function limparVencidas() {
   const limite = agoraNoServidor() - PRAZO_MENSAGENS;
+  const limiteAudios = agoraNoServidor() - PRAZO_AUDIOS;
   const admin = currentUser.role === "admin";
   for (const [id, sala] of Object.entries(allRooms)) {
     if (podeVerSala(sala) && (sala.dm || pode("historico"))) {
+      await apagarVencidas(audiosRef.child(id), limiteAudios, 10); /* apagar exige baixar: lote menor */
       await apagarVencidas(msgsRef.child(id), limite);
       await apagarVencidas(historyRef.child(id), limite);
     } else if (admin && sala.dm && (sala.ultima || sala.createdAt || Infinity) < limite) {
@@ -69,9 +72,9 @@ async function limparVencidas() {
   }
 }
 
-async function apagarVencidas(ref, limite) {
+async function apagarVencidas(ref, limite, lote = LOTE_LIMPEZA) {
   for (;;) {
-    const vencidas = (await ref.orderByChild("timestamp").startAt(1).endAt(limite).limitToFirst(LOTE_LIMPEZA).once("value")).val();
+    const vencidas = (await ref.orderByChild("timestamp").startAt(1).endAt(limite).limitToFirst(lote).once("value")).val();
     if (!vencidas) return;
     await ref.update(Object.fromEntries(Object.keys(vencidas).map((k) => [k, null])));
   }

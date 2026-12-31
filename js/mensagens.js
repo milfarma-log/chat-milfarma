@@ -6,6 +6,8 @@ const LIMITE_MENSAGENS = 50; /* cada uma pode trazer anexo; mais que isso pesa n
 const FOTO_NA_CONVERSA = false;
 const ARQUIVO_NA_CONVERSA = false; /* o clipe; a planilha de ordens entra por outro botao */
 const SEGUNDOS_AUDIO = 30;
+const LIMITE_AUDIO = 500 * 1024; /* em base64 cresce 1/3 e as regras do banco param em 700 mil */
+const audiosOuvidos = new Map(); /* nao baixa duas vezes na mesma sessao */
 const LIMITE_ARQUIVO = 1.7 * 1024 * 1024; /* em base64 cresce 1/3 e as regras do banco param em 2,5 milhoes */
 let ouvinteMensagens = null;
 let mensagens = [];
@@ -107,6 +109,7 @@ function balao(msg, junto) {
     div.appendChild(texto);
   }
   if (msg.orderRef) div.appendChild(cartaoDeOrdem(msg.orderRef));
+  if (msg.audio) div.appendChild(tocador(msg, currentRoomId));
   if (/^data:/.test(msg.fileData || "")) div.appendChild(anexo(msg));
   div.insertAdjacentHTML("beforeend", `<span class="msg-pe"><time>${msg.timestamp ? hora(msg.timestamp) : escapeHtml(msg.time)}</time></span>`);
   if (minha && !msg.excluida) div.lastChild.appendChild(criarRecibo(msg));
@@ -138,6 +141,36 @@ function anexo(msg) {
   return a;
 }
 
+/* O som so e baixado quando a pessoa toca: abrir a sala nao gasta o plano. */
+function tocador(msg, sala) {
+  const vencido = () => {
+    const aviso = document.createElement("span");
+    aviso.className = "audio-vencido";
+    aviso.textContent = "Áudio apagado depois de 30 dias";
+    return aviso;
+  };
+  if (msg.timestamp && msg.timestamp < agoraNoServidor() - PRAZO_AUDIOS) return vencido();
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "audio-ouvir";
+  b.innerHTML = `${icone("tocar")}<span>Ouvir áudio${msg.segundos ? ` (${Number(msg.segundos)} s)` : ""}</span>`;
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      const chave = `${sala}/${msg.id}`;
+      const dados = audiosOuvidos.get(chave) || (await audiosRef.child(chave).child("dados").once("value")).val();
+      if (!/^data:audio\//.test(dados || "")) { b.replaceWith(vencido()); return; }
+      audiosOuvidos.set(chave, dados);
+      const audio = document.createElement("audio");
+      audio.src = dados;
+      audio.controls = true;
+      b.replaceWith(audio);
+      audio.play().catch(() => {}); /* se o navegador barrar, fica o botao do proprio tocador */
+    } catch (e) { b.disabled = false; avisar("Não foi possível baixar o áudio. Tente de novo.", "erro"); }
+  });
+  return b;
+}
+
 /* ---------- envio ---------- */
 /* extra: outras gravacoes que vao junto, a partir do id da mensagem */
 function gravarMensagem(sala, msg, extra = () => ({})) {
@@ -167,6 +200,12 @@ function sendMessage(texto, arquivo = null, sala = currentRoomId, ordem = null) 
   gravarMensagem(sala, msg);
   pararDeDigitar();
   return true;
+}
+
+function enviarAudio(sala, dados, formato, segundos) {
+  if (!allRooms[sala] || !podeEnviarNaSala(allRooms[sala])) { avisar("Só membros enviam mensagens nesta sala.", "erro"); return; }
+  const msg = { sender: currentUser.username, role: currentUser.role, text: "", time: hora(Date.now()), timestamp: AGORA, audio: true, segundos, fileName: "Áudio", fileType: formato };
+  gravarMensagem(sala, msg, (id) => { audiosOuvidos.set(`${sala}/${id}`, dados); return { [`audios/${sala}/${id}`]: { dados, timestamp: AGORA } }; });
 }
 
 $("chat-form").addEventListener("submit", (e) => {
@@ -240,15 +279,17 @@ $("record-btn").addEventListener("click", async () => {
   gravador.onstop = () => {
     clearTimeout(limiteGravacao);
     fluxo.getTracks().forEach((t) => t.stop());
+    const segundos = Math.min(SEGUNDOS_AUDIO, Math.max(1, Math.round((Date.now() - inicio) / 1000)));
     const formato = gravador.mimeType || "audio/webm";
     gravador = null;
     mostrarGravacao(false);
     const blob = new Blob(partes, { type: formato });
-    if (blob.size < 500 || blob.size > LIMITE_ARQUIVO) { avisar("O áudio não foi enviado. Grave de novo.", "erro"); return; }
+    if (blob.size < 500 || blob.size > LIMITE_AUDIO) { avisar("O áudio não foi enviado. Grave de novo.", "erro"); return; }
     const leitor = new FileReader();
-    leitor.onload = () => sendMessage("", { data: leitor.result, name: `audio.${formato.includes("mp4") ? "m4a" : "webm"}`, type: formato }, sala);
+    leitor.onload = () => enviarAudio(sala, leitor.result, formato, segundos);
     leitor.readAsDataURL(blob);
   };
+  const inicio = Date.now();
   gravador.start();
   mostrarGravacao(true);
   limiteGravacao = setTimeout(() => { if (gravador) gravador.stop(); }, SEGUNDOS_AUDIO * 1000);
