@@ -2,7 +2,10 @@
 "use strict";
 
 const LIMITE_MENSAGENS = 50; /* cada uma pode trazer anexo; mais que isso pesa no coletor */
-const FOTO_NA_CONVERSA = false; /* desligada para poupar o plano gratuito; true religa a camera e o envio de imagens */
+/* desligados para poupar o plano gratuito; true religa */
+const FOTO_NA_CONVERSA = false;
+const ARQUIVO_NA_CONVERSA = false; /* o clipe; a planilha de ordens entra por outro botao */
+const SEGUNDOS_AUDIO = 30;
 const LIMITE_ARQUIVO = 1.7 * 1024 * 1024; /* em base64 cresce 1/3 e as regras do banco param em 2,5 milhoes */
 let ouvinteMensagens = null;
 let mensagens = [];
@@ -144,8 +147,9 @@ function gravarMensagem(sala, msg, extra = () => ({})) {
   /* a minha mensagem soma no total da sala e no que eu ja li: nao vira nao lida para mim */
   const mais1 = firebase.database.ServerValue.increment(1);
   const contagem = msg.systemNotice ? {} : { [`salas/${sala}/total`]: mais1, [`salas/${sala}/recibos/${currentUser.username}/lidas`]: mais1 };
+  const { fileData, ...copia } = msg; /* o historico mostra so o nome do anexo: gravar o conteudo de novo gastaria o dobro */
   /* tudo ou nada, e com a mesma hora: e ela que os recibos comparam */
-  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: msg, [`salas/${sala}/ultima`]: AGORA, ...contagem, ...extra(id) })
+  return db.ref().update({ [`mensagens_salas/${sala}/${id}`]: msg, [`historico_mensagens/${sala}/${id}`]: copia, [`salas/${sala}/ultima`]: AGORA, ...contagem, ...extra(id) })
     .catch(falhou("A mensagem não foi enviada. Tente de novo."))
     .finally(() => { enviando.delete(id); atualizarRecibos(); });
 }
@@ -184,6 +188,7 @@ async function escolherArquivo(e) {
   if (!arquivo) return;
   const ehImagem = arquivo.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif|svg)$/i.test(arquivo.name);
   if (ehImagem && !FOTO_NA_CONVERSA) { avisar("O envio de fotos está desligado. Use texto ou áudio.", "erro"); return; }
+  if (!ehImagem && !ARQUIVO_NA_CONVERSA) { avisar("O envio de arquivos está desligado. Use texto ou áudio.", "erro"); return; }
   if (ehImagem) {
     try {
       enviarComTexto({ data: await reduzirImagem(arquivo, { maximo: 1000, qualidade: 0.65 }), name: arquivo.name, type: "image/jpeg" }, sala);
@@ -199,6 +204,7 @@ async function escolherArquivo(e) {
 $("attach-btn").innerHTML = icone("clipe");
 $("camera-btn").innerHTML = icone("camera");
 $("camera-btn").hidden = !FOTO_NA_CONVERSA;
+$("attach-btn").hidden = !ARQUIVO_NA_CONVERSA;
 if (!FOTO_NA_CONVERSA) $("file-input").accept = $("file-input").accept.replace("image/*,", "");
 $("attach-btn").addEventListener("click", () => $("file-input").click());
 $("camera-btn").addEventListener("click", () => $("camera-input").click());
@@ -214,7 +220,7 @@ function mostrarGravacao(ligada) {
   $("record-btn").innerHTML = icone(ligada ? "parar" : "microfone");
   $("record-btn").title = ligada ? "Parar e enviar" : "Gravar áudio";
   $("record-btn").setAttribute("aria-label", $("record-btn").title);
-  $("msg-input").placeholder = ligada ? "Gravando, até 60 segundos" : "Escreva ou bipe um código";
+  $("msg-input").placeholder = ligada ? `Gravando, até ${SEGUNDOS_AUDIO} segundos` : "Escreva ou bipe um código";
 }
 mostrarGravacao(false);
 
@@ -245,7 +251,7 @@ $("record-btn").addEventListener("click", async () => {
   };
   gravador.start();
   mostrarGravacao(true);
-  limiteGravacao = setTimeout(() => { if (gravador) gravador.stop(); }, 60000);
+  limiteGravacao = setTimeout(() => { if (gravador) gravador.stop(); }, SEGUNDOS_AUDIO * 1000);
 });
 
 /* ---------- sugestoes ao digitar @ordem ---------- */
