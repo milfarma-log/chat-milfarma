@@ -34,10 +34,8 @@ function renderContas() {
     .sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR")).forEach((u) => {
       const acoes = [];
       if (podeEditarConta(u)) acoes.push(["Editar", "", () => editarConta(u)]);
-      if (currentUser.role === "admin" && u !== currentUser.username) {
-        acoes.push(["Senha", "btn-quieto", () => abrirSenhaDe(u)]);
-        acoes.push(["Excluir", "btn-perigo", () => excluirConta(u)]);
-      }
+      if (podeEditarConta(u) && u !== currentUser.username) acoes.push(["Senha", "btn-quieto", () => abrirSenhaDe(u)]);
+      if (pode("excluirContas") && u !== currentUser.username) acoes.push(["Excluir", "btn-perigo", () => excluirConta(u)]);
       const linha = linhaPessoa(u, `${rotuloCargo(cargoDe(u))}, ${rotuloSetor(allUsers[u].setor)}${allUsers[u].trocarSenha ? ". Vai trocar a senha ao entrar" : ""}`, acoes);
       linha.classList.add("conta-linha");
       linha.title = criadoPor(allUsers[u]);
@@ -57,7 +55,9 @@ function editarConta(login) {
   preencherSelect("conta-cargo", cargos);
   $("conta-cargo").value = u.role;
   /* tirar o proprio cargo de admin trancaria a pessoa para fora da gestao */
-  $("conta-cargo").disabled = login === currentUser.username;
+  const soNome = pode("editarContas") === "setor";
+  $("conta-cargo").disabled = soNome || login === currentUser.username;
+  $("conta-setor").disabled = soNome;
   preencherSelect("conta-setor", [...opcoesSetor("Sem setor"), ["todos", "Todos os setores"]]);
   $("conta-setor").value = u.setor === "todos" ? "todos" : (setorPorId(u.setor) || { id: "geral" }).id;
   abrirJanela("conta-modal");
@@ -68,8 +68,12 @@ $("conta-modal").querySelector("form").addEventListener("submit", async (e) => {
   const login = contaEmEdicao;
   const setor = $("conta-setor").value;
   try {
-    await usersRef.child(login).update({ displayName: $("conta-nome").value.trim() || null, role: $("conta-cargo").value, setor });
-    await entrarNaSalaDoSetor(login, setor);
+    const nome = { displayName: $("conta-nome").value.trim() || null };
+    if (pode("editarContas") === "setor") await usersRef.child(login).update(nome);
+    else {
+      await usersRef.child(login).update({ ...nome, role: $("conta-cargo").value, setor });
+      await entrarNaSalaDoSetor(login, setor);
+    }
     fecharJanela("conta-modal");
     avisar(`Conta de ${nomeDe(login)} salva`);
   } catch (erro) { avisar("Não foi possível salvar a conta.", "erro"); }
@@ -121,7 +125,7 @@ $("exigir-senhas-btn").addEventListener("click", async () => {
 });
 
 function explicarSenha(login) {
-  mostrarAviso("admin-user-msg", `Para dar uma senha nova a ${nomeDe(login)}: 1) exclua a conta aqui; 2) no Firebase, em Authentication, Usuários, exclua ${login}@logdis.app; 3) crie a conta de novo com o mesmo usuário.`, true);
+  mostrarAviso("admin-user-msg", !pode("excluirContas") ? `Peça a um administrador para refazer a conta de ${nomeDe(login)}. Só ele exclui e cria de novo com o mesmo usuário.` : `Para dar uma senha nova a ${nomeDe(login)}: 1) exclua a conta aqui; 2) no Firebase, em Authentication, Usuários, exclua ${login}@logdis.app; 3) crie a conta de novo com o mesmo usuário.`, true);
   $("tab-users").scrollTop = 0;
 }
 
@@ -198,6 +202,8 @@ function montarFormularioSala(id) {
   $("new-room-name").value = sala.name;
   preencherSelect("new-room-setor", opcoesSetor("Nenhum"));
   $("new-room-setor").value = setorIdDaSala(sala) || "geral";
+  $("sala-restrita").checked = Boolean(sala.restrita);
+  $("sala-restrita").parentElement.hidden = currentUser.role !== "admin";
   $("room-participants").innerHTML = Object.keys(allUsers).filter((u) => cargoDe(u) !== "admin").sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), "pt-BR"))
     .map((u) => `<label><input type="checkbox" value="${escapeHtml(u)}" ${ehMembro(sala, u) ? "checked" : ""}>${escapeHtml(nomeDe(u))}</label>`).join("");
 }
@@ -222,6 +228,7 @@ $("create-room-btn").addEventListener("click", async () => {
   $("room-participants").querySelectorAll("input:checked").forEach((i) => { members[i.value] = true; });
   const setor = setorPorId($("new-room-setor").value);
   const dados = { name, members, setor: setor ? setor.base : "", turno: setor ? setor.turno : "" };
+  if (currentUser.role === "admin") dados.restrita = $("sala-restrita").checked || null;
   try {
     if (editingRoomId) {
       Object.keys(allRooms[editingRoomId].members || {}).filter((u) => cargoDe(u) === "admin").forEach((u) => { members[u] = true; });

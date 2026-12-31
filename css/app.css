@@ -285,6 +285,7 @@ label.linha { color: var(--texto); font-size: 15px; font-weight: 400; cursor: po
 .bloco[open] summary { padding: 11px 0 0; }
 .bloco > .btn { justify-self: start; margin-top: 14px; }
 .marcaveis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); max-height: 210px; overflow-y: auto; }
+.marcar { display: flex; align-items: center; gap: 10px; color: var(--texto); font-weight: 400; }
 .marcaveis label { display: flex; align-items: center; gap: 10px; padding: 7px 2px; color: var(--texto); font-size: 15px; font-weight: 400; }
 
 /* ---------- ordens ---------- */

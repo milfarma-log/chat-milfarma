@@ -93,6 +93,7 @@ function renderDetalhe() {
   $("active-order-title").innerHTML = `${escapeHtml(numeroDaOrdem(id, ordem))} ${selos(ordem)}`;
   $("active-order-meta").textContent = `${ordem.title || ordem.sheetName || ""}. Para ${destinatario(ordem)}, enviada por ${nomeDe(ordem.createdBy)} em ${dataDaOrdem(ordem)}`;
   $("active-order-priority").value = prioridadeDe(ordem);
+  $("delete-batch-btn").hidden = !podeExcluirOrdem(ordem);
 
   const regioes = [...new Set(itensDe(ordem).map(([, i]) => i.sector).filter(Boolean))].sort();
   preencherSelect("task-sector-filter", [["", "Todas as regiões"], ...regioes.map((r) => [r, r])]);

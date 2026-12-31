@@ -21,18 +21,20 @@ Definido em `PERMISSOES`, no `js/regras.js`.
 
 | | Administrador | Supervisor | Líder | PC / Mesa | Coletor |
 | :-- | :-: | :-: | :-: | :-: | :-: |
-| Salas que vê | todas | as que participa e as não criadas por administrador | as que participa e as do seu setor | as que participa | as que participa |
+| Salas que vê | todas | as que participa, as de setor e as não criadas por administrador, menos as restritas | as que participa e as do seu setor, menos as restritas | as que participa | as que participa |
 | Criar, editar e excluir salas | sim | sim | sim | | |
 | Escolher membros da sala | sim | sim | só ao criar ou editar a sala | | |
 | Remover membro da sala | sim | sim | sim | | |
-| Criar contas | todos os cargos | | PC e Coletor | | |
-| Editar contas | sim | menos administradores | | | |
+| Marcar sala como restrita | sim | | | | |
+| Criar contas | todos os cargos | Líder, PC e Coletor | PC e Coletor | | |
+| Editar contas e exigir senha nova | sim | menos administradores | só o nome e a senha, de PC e Coletor do seu setor | | |
 | Excluir contas | sim | | | | |
 | Iniciar conversa direta | sim | sim | sim | | |
 | Chamar atenção | sim | sim | sim | | |
 | Usar foto no avatar | sim | sim | sim | | |
 | Derrubar do chat | sim | menos administradores | | | |
-| Enviar e excluir ordens | sim | sim | sim | sim | |
+| Enviar ordens | sim | sim | sim | sim | |
+| Excluir ordens | sim | sim | sim | só as que criou | |
 | Excluir mensagem dos outros | sim | | | | |
 | Limpar conversa da sala | sim | | | | |
 | Pesquisar o histórico | tudo | menos mensagens de administradores | só autores do seu setor | | |
@@ -49,7 +51,7 @@ Definido em `PERMISSOES`, no `js/regras.js`.
 - **Mensagens:** só lê a conversa quem é membro ou tem alcance pelo cargo. Conversa direta, só as duas pessoas, nem o administrador.
 - **Histórico:** só administrador, supervisor e líder, sala por sala. Ninguém altera, e só dá para apagar o que passou de 3 meses. A exceção é a conversa direta: encerrar apaga o histórico dela.
 - **Envio:** cada um só envia no próprio nome, com o próprio cargo e a hora do servidor.
-- **Ordens:** o coletor só marca itens das ordens dele ou enviadas para todos.
+- **Ordens:** o coletor só marca itens das ordens dele ou enviadas para todos. PC / Mesa muda e conclui qualquer ordem, mas só exclui as que criou.
 
 Continuam visíveis para qualquer login ativo, por fora da tela: o cadastro das pessoas (`usuarios`), quem está online, as ordens e a ficha das salas (`salas`: nome, membros, recibos e contadores, inclusive quem conversa com quem nas diretas). O conteúdo das conversas não. O filtro do histórico por **autor** (líder só vê autores do seu setor, supervisor não vê administradores) também é só da tela.
 
@@ -161,7 +163,7 @@ O acesso é `login@logdis.app` no Authentication, e só entra quem também tem p
 
 ### Exigir senha nova
 
-Em **Gestão > Contas**, o administrador usa **Senha > Exigir senha nova** em uma conta, ou **Exigir senha nova de todos**. Na próxima vez que abrir o chat, a pessoa só entra depois de criar uma senha diferente da atual. Quem já está com o chat aberto não é interrompido.
+Em **Gestão > Contas**, quem pode editar a conta usa **Senha > Exigir senha nova**. O administrador também tem **Exigir senha nova de todos**. Na próxima vez que abrir o chat, a pessoa só entra depois de criar uma senha diferente da atual. Quem já está com o chat aberto não é interrompido.
 
 ### Aviso de privacidade
 

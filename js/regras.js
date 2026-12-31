@@ -23,9 +23,9 @@ const VISUAL_SETOR = [
 ];
 
 const PERMISSOES = {
-  admin: { salas: "todas", enviarEmTodas: true, criarSalas: true, criarContas: ["coletor", "pc", "lider", "supervisor", "admin"], editarContas: true, excluirContas: true, escolherMembros: true, removerMembros: true, derrubar: true, conversaDireta: true, gerirOrdens: true, usarFoto: true, chamarAtencao: true, limparSala: true, excluirMensagens: true, historico: "todos" },
-  supervisor: { salas: "semAdmin", criarSalas: true, criarContas: [], editarContas: true, escolherMembros: true, removerMembros: true, derrubar: true, conversaDireta: true, gerirOrdens: true, usarFoto: true, chamarAtencao: true, historico: "semAdmin" },
-  lider: { salas: "setor", criarSalas: true, criarContas: ["coletor", "pc"], removerMembros: true, conversaDireta: true, gerirOrdens: true, usarFoto: true, chamarAtencao: true, historico: "setor" },
+  admin: { salas: "todas", enviarEmTodas: true, criarSalas: true, criarContas: ["coletor", "pc", "lider", "supervisor", "admin"], editarContas: "todas", excluirContas: true, escolherMembros: true, removerMembros: true, derrubar: true, conversaDireta: true, gerirOrdens: true, excluirOrdens: true, usarFoto: true, chamarAtencao: true, limparSala: true, excluirMensagens: true, historico: "todos" },
+  supervisor: { salas: "setores", criarSalas: true, criarContas: ["coletor", "pc", "lider"], editarContas: "semAdmin", escolherMembros: true, removerMembros: true, derrubar: true, conversaDireta: true, gerirOrdens: true, excluirOrdens: true, usarFoto: true, chamarAtencao: true, historico: "semAdmin" },
+  lider: { salas: "setor", criarSalas: true, criarContas: ["coletor", "pc"], editarContas: "setor", removerMembros: true, conversaDireta: true, gerirOrdens: true, excluirOrdens: true, usarFoto: true, chamarAtencao: true, historico: "setor" },
   pc: { salas: "membro", criarContas: [], gerirOrdens: true },
   coletor: { salas: "membro", criarContas: [] }
 };
@@ -76,7 +76,8 @@ function podeVerSala(sala) {
   if (ehMembro(sala, eu) || sala.createdBy === eu) return true;
   const alcance = pode("salas");
   if (alcance === "todas") return true;
-  if (alcance === "semAdmin") return sala.createdByRole !== "admin";
+  if (sala.restrita) return false; /* marcada pelo administrador: so membros */
+  if (alcance === "setores") return sala.createdByRole !== "admin" || Boolean(sala.setor);
   if (alcance === "setor") return Boolean(sala.setor) && setorIdDaSala(sala) === (allUsers[eu] || {}).setor;
   return false;
 }
@@ -92,9 +93,16 @@ const membrosDaSala = (sala) => Object.keys((sala && sala.members) || {}).filter
 const doRessuprimento = (login) => setorBase((allUsers[login] || {}).setor).includes("ressuprimento");
 const podeUsarPlanilhas = () => Boolean(currentUser) && (["admin", "supervisor"].includes(currentUser.role) || doRessuprimento(currentUser.username));
 
+const podeExcluirOrdem = (ordem) => Boolean(ordem) && (pode("excluirOrdens") || (pode("gerirOrdens") && ordem.createdBy === currentUser.username));
+
 /* ---------- gestao ---------- */
 const podeDerrubar = (login) => pode("derrubar") && login !== currentUser.username && (currentUser.role === "admin" || cargoDe(login) !== "admin");
-const podeEditarConta = (login) => pode("editarContas") && (currentUser.role === "admin" || cargoDe(login) !== "admin");
+/* o lider so corrige nome e exige senha nova de PC e Coletor do proprio setor */
+function podeEditarConta(login) {
+  const alcance = pode("editarContas");
+  if (alcance === "setor") return ["pc", "coletor"].includes(cargoDe(login)) && Boolean(setorPorId(allUsers[login].setor)) && allUsers[login].setor === (allUsers[currentUser.username] || {}).setor;
+  return alcance === "todas" || (alcance === "semAdmin" && cargoDe(login) !== "admin");
+}
 
 function podeVerHistorico(autor) {
   const h = pode("historico");
