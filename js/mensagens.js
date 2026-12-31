@@ -2,6 +2,7 @@
 "use strict";
 
 const LIMITE_MENSAGENS = 50; /* cada uma pode trazer anexo; mais que isso pesa no coletor */
+const FOTO_NA_CONVERSA = false; /* desligada para poupar o plano gratuito; true religa a camera e o envio de imagens */
 const LIMITE_ARQUIVO = 1.7 * 1024 * 1024; /* em base64 cresce 1/3 e as regras do banco param em 2,5 milhoes */
 let ouvinteMensagens = null;
 let mensagens = [];
@@ -181,7 +182,9 @@ async function escolherArquivo(e) {
   const sala = currentRoomId;
   e.target.value = "";
   if (!arquivo) return;
-  if (arquivo.type.startsWith("image/")) {
+  const ehImagem = arquivo.type.startsWith("image/") || /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif|svg)$/i.test(arquivo.name);
+  if (ehImagem && !FOTO_NA_CONVERSA) { avisar("O envio de fotos está desligado. Use texto ou áudio.", "erro"); return; }
+  if (ehImagem) {
     try {
       enviarComTexto({ data: await reduzirImagem(arquivo, { maximo: 1000, qualidade: 0.65 }), name: arquivo.name, type: "image/jpeg" }, sala);
     } catch (erro) { avisar("Não foi possível abrir essa imagem.", "erro"); }
@@ -195,6 +198,8 @@ async function escolherArquivo(e) {
 
 $("attach-btn").innerHTML = icone("clipe");
 $("camera-btn").innerHTML = icone("camera");
+$("camera-btn").hidden = !FOTO_NA_CONVERSA;
+if (!FOTO_NA_CONVERSA) $("file-input").accept = $("file-input").accept.replace("image/*,", "");
 $("attach-btn").addEventListener("click", () => $("file-input").click());
 $("camera-btn").addEventListener("click", () => $("camera-input").click());
 $("file-input").addEventListener("change", escolherArquivo);

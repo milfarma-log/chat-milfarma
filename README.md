@@ -8,7 +8,7 @@ Site: https://milfarma-log.github.io/chat-milfarma/
 
 ## O que tem
 
-- **Conversas:** salas por setor e conversas diretas, com foto, arquivo, áudio, contador de não lidas, aviso de quem está digitando e recibos de enviado, entregue e visto.
+- **Conversas:** salas por setor e conversas diretas, com arquivo, áudio, contador de não lidas, aviso de quem está digitando e recibos de enviado, entregue e visto.
 - **Ordens:** importação de Excel, prioridade, acompanhamento item a item, QR Code de endereço e UA, e menção no chat com `@ordem1234`.
 - **Chamar atenção:** faz o aparelho da equipe tocar e vibrar.
 - **Gestão:** contas, salas, histórico com exportação em CSV, quem está online e derrubar sessão.
@@ -143,7 +143,8 @@ De fora vêm só o SDK do Firebase 10.12.2 e o leitor de Excel (SheetJS 0.20.2),
 | Mensagens carregadas por conversa | as últimas 50 |
 | Texto da mensagem | 5.000 letras |
 | Arquivo ou áudio | 1,7 MB; áudio de até 60 segundos |
-| Foto na conversa e no avatar | reduzida para 1000 px e 160 px |
+| Foto na conversa | desligada para poupar o plano gratuito; religa em `FOTO_NA_CONVERSA`, no `js/mensagens.js` (vai reduzida para 1000 px) |
+| Foto no avatar | reduzida para 160 px |
 | Itens por ordem | 500; acima disso, filtre por região |
 | Resultado do histórico na tela | 300; o CSV leva todos |
 | Chamar atenção | toca por cerca de 30 segundos, vale por 10 minutos para quem entrar depois, e a mesma pessoa espera 20 segundos para repetir na sala |
